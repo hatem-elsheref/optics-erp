@@ -14,7 +14,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Audited writes run `RecordAudit` inside the same `DB::transaction`.
 - Responses: `{data, meta}`; lists use cursor pagination.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
-  `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `beyond_own`.
+  `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `beyond_own`, `invalid_credentials`,
+  `too_many_attempts` (429), `unauthenticated` (401), `forbidden` (403), `not_found` (404).
+- Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Active branch header: `X-Branch-Id`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
   `reports.all_branches`; `*` = all.

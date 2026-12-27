@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Shared\Http;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ClosureValidationRule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * The one error shape of the API: {message, errors: {field: [{code, params}]}}.
@@ -38,7 +40,14 @@ final class ErrorEnvelope
         'required_with', 'required_with_all', 'required_without', 'required_without_all', 'required_array_keys',
     ];
 
-    public static function render(ApiError|ValidationException $e, Request $request): ?JsonResponse
+    /** Refusals Laravel raises itself: status => [field, code]. */
+    private const REFUSALS = [
+        401 => ['auth', 'unauthenticated'],
+        403 => ['auth', 'forbidden'],
+        404 => ['resource', 'not_found'],
+    ];
+
+    public static function render(ApiError|ValidationException|AuthenticationException|HttpException $e, Request $request): ?JsonResponse
     {
         if ($e instanceof ApiError) {
             return self::response($e->getMessage(), [$e->field => [self::entry($e->errorCode, $e->params)]], $e->status);
@@ -49,7 +58,23 @@ final class ErrorEnvelope
             return null;
         }
 
+        if (! $e instanceof ValidationException) {
+            return self::refusal($e instanceof HttpException ? $e->getStatusCode() : 401);
+        }
+
         return self::response('The given data was invalid.', self::validationErrors($e), $e->status);
+    }
+
+    /** Null for a status without a code, which leaves Laravel's own answer. */
+    private static function refusal(int $status): ?JsonResponse
+    {
+        if (! isset(self::REFUSALS[$status])) {
+            return null;
+        }
+
+        [$field, $code] = self::REFUSALS[$status];
+
+        return self::response('The request could not be completed.', [$field => [self::entry($code, [])]], $status);
     }
 
     /**

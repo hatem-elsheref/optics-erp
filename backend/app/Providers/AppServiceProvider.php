@@ -6,6 +6,7 @@ use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
         // Part of the "tenant" group, so every module's tenant routes get it.
         $router->aliasMiddleware('tenant.usable', EnsureTenantIsUsable::class);
         $router->pushMiddlewareToGroup('tenant', 'tenant.usable');
+
+        // Replaces the blueprint's language switch, which needs a web session and would start one on central, where
+        // there is no sessions table. The SPA sends Accept-Language instead.
+        Route::get('locale/{locale}', static fn () => abort(404))->name('blueprint.locale');
 
         // ErrorEnvelope needs to know which rule produced each message.
         Validator::resolver(fn (...$arguments) => new CodedValidator(...$arguments));

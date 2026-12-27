@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Auth\Actions;
+
+use App\Modules\Audit\Actions\RecordAudit;
+use App\Modules\Audit\Data\AuditEntry;
+use App\Modules\Auth\Data\NewPassword;
+use App\Modules\Auth\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/** Sets the signed-in person's password and signs out their other devices. */
+final class ChangeOwnPassword
+{
+    public function __construct(
+        private readonly RevokeUserSessions $revokeSessions,
+        private readonly RecordAudit $audit,
+    ) {}
+
+    public function handle(User $user, NewPassword $data): void
+    {
+        DB::transaction(function () use ($user, $data): void {
+            $user->update(['password' => $data->password]);
+            $this->revokeSessions->handle($user, $data->keepSessionId);
+            $this->audit->handle(new AuditEntry('auth.password_changed', subject: $user, subjectLabel: $user->name));
+        });
+    }
+}

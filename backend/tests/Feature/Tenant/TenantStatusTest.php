@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Auth\Models\User;
 use App\Modules\Platform\Enums\TenantStatus;
 use App\Modules\Platform\Models\Tenant;
 use App\Shared\Tenancy\TenantProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\SpaBrowser;
 
 // The tenant record is central, so the wrapping tenant transaction does not roll these changes back.
 $columns = ['name', 'status', 'trial_ends_at', 'max_branches', 'max_users'];
@@ -14,12 +16,8 @@ $columns = ['name', 'status', 'trial_ends_at', 'max_branches', 'max_users'];
 beforeEach(function () use ($columns) {
     $this->original = Tenant::findOrFail('test')->only($columns);
 
-    // Stand-ins until the real auth routes exist; only their names matter to the middleware.
     Route::middleware(['api', 'tenant'])->prefix('api/_probe')->group(function (): void {
         Route::match(['get', 'post', 'put', 'patch', 'delete'], 'thing', fn () => ['data' => 'ok']);
-        Route::post('login', fn () => ['data' => 'ok'])->name('auth.login');
-        Route::post('logout', fn () => ['data' => 'ok'])->name('auth.logout');
-        Route::put('password', fn () => ['data' => 'ok'])->name('auth.password');
     });
 });
 
@@ -71,11 +69,20 @@ it('keeps reads open when suspended', function () {
 });
 
 it('keeps login, logout and own password change open when suspended', function () {
+    User::factory()->owner()->create(['username' => 'karim', 'password' => 'secret-pass']);
+    $browser = new SpaBrowser($this, rtrim($this->tenantUrl('/'), '/'));
     setTenant(['status' => TenantStatus::Suspended]);
 
-    $this->postJson($this->tenantUrl('/api/_probe/login'))->assertOk();
-    $this->postJson($this->tenantUrl('/api/_probe/logout'))->assertOk();
-    $this->putJson($this->tenantUrl('/api/_probe/password'))->assertOk();
+    $browser->send('POST', '/api/auth/login', ['login' => 'karim', 'password' => 'secret-pass'])->assertOk();
+    $browser->send('PUT', '/api/auth/password', [
+        'current_password' => 'secret-pass',
+        'password' => 'brand-new-pass',
+        'password_confirmation' => 'brand-new-pass',
+    ])->assertNoContent();
+    // Every other write on the same module stays closed.
+    $browser->send('PUT', '/api/auth/preferences', ['locale' => 'en'])->assertStatus(402);
+
+    $browser->send('POST', '/api/auth/logout')->assertNoContent();
 });
 
 it('caches the profile until it is forgotten', function () {

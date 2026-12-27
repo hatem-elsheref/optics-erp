@@ -1,7 +1,10 @@
 <?php
 
+use App\Modules\Auth\Middleware\EnsureUserIsActive;
 use App\Shared\Http\ApiError;
 use App\Shared\Http\ErrorEnvelope;
+use Best\Blueprint\Http\Middleware\ScopeSessionToDomain;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,7 +17,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // The SPA signs in with a session cookie. Tenancy middleware is ahead of it in the priority list
+        // (TenancyServiceProvider), so the session is read from the tenant's database.
+        $middleware->statefulApi();
+        // A session opened on one shop is refused on another, whatever the session store.
+        $middleware->appendToGroup('api', ScopeSessionToDomain::class);
+        // Signed out before anything is looked up for them.
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureUserIsActive::class);
+        // There is no login page to redirect to: a guest gets 401.
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use App\Shared\Http\ApiError;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rules\Password;
@@ -104,3 +108,36 @@ it('keeps rule names right after several failing closures', function () {
         ['code' => 'min', 'params' => ['min' => 10]],
     ]);
 });
+
+it('puts 401, 403 and 404 in the envelope', function (Closure $throw, int $status, string $field, string $code) {
+    Route::get('api/_probe/refused', $throw);
+
+    $this->getJson('/api/_probe/refused')
+        ->assertStatus($status)
+        ->assertJsonPath("errors.{$field}.0.code", $code)
+        ->assertJsonStructure(['message', 'errors']);
+})->with([
+    'unauthenticated' => [fn () => throw new AuthenticationException, 401, 'auth', 'unauthenticated'],
+    'authorization' => [fn () => throw new AuthorizationException, 403, 'auth', 'forbidden'],
+    'abort 403' => [fn () => abort(403), 403, 'auth', 'forbidden'],
+    'model not found' => [fn () => throw new ModelNotFoundException, 404, 'resource', 'not_found'],
+    'abort 404' => [fn () => abort(404), 404, 'resource', 'not_found'],
+]);
+
+it('envelopes an unknown API path as 404', function () {
+    $this->getJson('/api/_probe/missing')->assertStatus(404)->assertJsonPath('errors.resource.0.code', 'not_found');
+});
+
+it('envelopes a form request that does not authorize as 403', function () {
+    Route::post('api/_probe/denied', fn (DeniedRequest $request) => 'ok');
+
+    $this->postJson('/api/_probe/denied')->assertStatus(403)->assertJsonPath('errors.auth.0.code', 'forbidden');
+});
+
+class DeniedRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return false;
+    }
+}

@@ -143,8 +143,9 @@ class TenancyServiceProvider extends ServiceProvider
             Middleware\InitializeTenancyByRequestData::class,
         ];
 
-        foreach (array_reverse($tenancyMiddleware) as $middleware) {
-            $this->app[Kernel::class]->prependToMiddlewarePriority($middleware);
-        }
+        // Set as a whole: prepending leaves a middleware already listed where it is, and Sanctum has put its
+        // session-starting middleware ahead of the ones the blueprint listed. Sessions are in the tenant database.
+        $kernel = $this->app->make(Kernel::class);
+        $kernel->setMiddlewarePriority(array_values(array_unique([...$tenancyMiddleware, ...$kernel->getMiddlewarePriority()])));
     }
 }
