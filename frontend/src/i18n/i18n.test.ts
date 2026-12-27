@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+
+import i18n from '.'
+import ar from './ar.json'
+import en from './en.json'
+
+const keys = (node: object, prefix = ''): string[] =>
+  Object.entries(node).flatMap(([key, value]) =>
+    typeof value === 'string' ? [prefix + key] : keys(value as object, `${prefix}${key}.`),
+  )
+
+/** backend/CLAUDE.md, then the Laravel rules the Phase 0 requests use, then the two the SPA adds itself. */
+const CODES = [
+  ...['tenant_suspended', 'branch_required', 'branch_unknown', 'branch_forbidden', 'account_inactive'],
+  ...['limit_branches', 'limit_users', 'code_locked', 'role_system', 'role_in_use', 'beyond_own', 'branches_required'],
+  ...['last_owner', 'self_deactivate', 'self_password', 'phone_invalid', 'login_required', 'username_phone_like'],
+  ...['invalid_credentials', 'too_many_attempts', 'unauthenticated', 'forbidden', 'not_found', 'method_not_allowed'],
+  ...['csrf_mismatch', 'too_many_requests', 'invalid'],
+  ...['required', 'present', 'string', 'integer', 'array', 'distinct', 'in', 'ulid', 'max', 'min', 'unique', 'exists'],
+  ...['confirmed', 'current_password', 'date_format', 'after', 'alpha_dash'],
+  ...['unknown', 'network'],
+]
+
+describe('translations', () => {
+  it('has the same keys in Arabic and English', () => {
+    expect(keys(en).sort()).toEqual(keys(ar).sort())
+  })
+
+  it('has a sentence for every error code', () => {
+    expect(Object.keys(ar.errors).sort()).toEqual([...CODES].sort())
+  })
+
+  it('keeps <html> in step with the language, Arabic first', async () => {
+    expect(i18n.language).toBe('ar')
+    expect(document.documentElement).toMatchObject({ lang: 'ar', dir: 'rtl' })
+
+    await i18n.changeLanguage('en')
+
+    expect(document.documentElement).toMatchObject({ lang: 'en', dir: 'ltr' })
+    expect(i18n.t('errors.network')).toBe(en.errors.network)
+    expect(localStorage.getItem('optics.lang')).toBe('en')
+  })
+})

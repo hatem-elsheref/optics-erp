@@ -1,0 +1,22 @@
+import { cleanup } from '@testing-library/react'
+import { afterAll, afterEach, beforeAll } from 'vitest'
+
+import { resetHttpState } from '@/api/http'
+import i18n from '@/i18n'
+import { branchStore } from '@/lib/branchStore'
+
+import { server } from './server'
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+
+afterEach(async () => {
+  cleanup()
+  server.resetHandlers()
+  resetHttpState()
+  branchStore.clear()
+  localStorage.clear()
+  document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+  if (i18n.language !== 'ar') await i18n.changeLanguage('ar')
+})
+
+afterAll(() => server.close())
