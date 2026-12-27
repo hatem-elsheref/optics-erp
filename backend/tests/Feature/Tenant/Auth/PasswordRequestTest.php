@@ -299,3 +299,42 @@ it('counts waiting requests on the dashboard for those who can act on them', fun
         ->and($attention(prPerson(['audit.view'], [$this->mine])))->toBeNull()
         ->and($attention(prPerson(['users.manage'], [Branch::factory()->create()])))->toBeNull();
 });
+
+it('resolves their pending request when the person changes their own password', function () {
+    $hany = prPerson([], [$this->mine], ['username' => 'hany', 'password' => 'secret-pass']);
+    $request = prPending($hany);
+    $browser = prBrowser();
+    $browser->send('POST', '/api/auth/login', ['login' => 'hany', 'password' => 'secret-pass'])->assertOk();
+
+    $browser->send('PUT', '/api/auth/password', [
+        'current_password' => 'secret-pass', 'password' => 'brand-new-pass', 'password_confirmation' => 'brand-new-pass',
+    ])->assertNoContent();
+
+    expect($request->fresh())
+        ->status->toBe(PasswordRequestStatus::Resolved)
+        ->resolved_by->toBe($hany->id)
+        ->resolved_at->not->toBeNull();
+});
+
+it('leaves out of the list and the count those holding more than the viewer', function () {
+    $admin = prPerson(['users.manage'], [$this->mine]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00:00', 'UTC'));
+    prPending(prPerson([], [$this->mine], ['name' => 'Older']));
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 11:00:00', 'UTC'));
+    prPending(prPerson(['audit.view'], [$this->mine], ['name' => 'Stronger']));
+    prPending(prPerson([], [$this->mine], ['name' => 'Granted', 'permissions_grant' => ['audit.view']]));
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 12:00:00', 'UTC'));
+    prPending(prPerson([], [$this->mine], ['name' => 'Newer']));
+
+    $this->actingAs($admin, 'sanctum');
+    foreach (['Newer', 'Older'] as $index => $name) {
+        $this->getJson($this->tenantUrl('/api/password-requests?per_page=10&page=1'))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath("data.{$index}.user.name", $name)
+            ->assertJsonCount(2, 'data');
+    }
+
+    $attention = collect($this->getJson($this->tenantUrl('/api/dashboard'))->assertOk()->json('data.attention'));
+    expect($attention->firstWhere('code', 'password_reset_requests')['params'])->toBe(['count' => 2]);
+});

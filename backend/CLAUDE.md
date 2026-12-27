@@ -37,19 +37,19 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   through that Action.
 - Passwords: one policy for every password chosen for a person (`PasswordRules`): at least 8 (`min`), never their
   phone in any form or their username, case ignored (`password_like_login`). An own change also refuses the current one
-  (`different`). Used by `PUT /api/auth/password` and `PUT /api/users/{user}/password`.
+  (`different`). Used by `PUT /api/auth/password`, `PUT /api/users/{user}/password` and `POST /api/users`.
 - Forgot password (no email or SMS yet): `POST /api/auth/password-requests {login}` (guest, SPA session + CSRF like
   login; `throttle:password-requests` = 5 per login and 20 per address per 15 min, per shop, 429 `too_many_requests`).
   Always 202 `{data: null}`, in at least 300 ms (`Timebox`), whether the login is unknown, switched off or active. For an
   active person it adds or refreshes their one pending `password_reset_requests` row (unique generated
   `pending_user_id`) and audits `auth.password_reset_requested` (no actor). Managers see them at
-  `GET /api/password-requests` (`users.manage`; the staff list's reach, an owner's only for an owner, never one's own,
-  active people only; paged, newest first) and as attention `password_reset_requests {count}`; `UserResource` carries
-  `pending_password_request {created_at}|null`. A manager's reset (and `platform:reset-password`) marks it `resolved`
-  in its transaction; `POST /api/password-requests/{id}/dismiss` marks it `cancelled` (same permission, 404 out of
+  `GET /api/password-requests` (`users.manage`; only those the viewer could resolve: the staff list's reach and
+  GuardDelegation, so none of anyone holding more, an owner's only for an owner; never one's own, active people only; paged, newest first) and as attention `password_reset_requests {count}`; `UserResource` carries
+  `pending_password_request {created_at}|null`. A manager's reset, `platform:reset-password` and the person's own
+  change mark it `resolved` in their transaction; `POST /api/password-requests/{id}/dismiss` marks it `cancelled` (same permission, 404 out of
   sight, `beyond_own` past GuardDelegation, `not_pending` if closed), audited `user.password_request_dismissed`.
-- Forced change: `users.must_change_password`, set by a manager's reset and `platform:reset-password`, cleared by an own
-  change; in `MeResource` and `UserResource`. While set, `EnsurePasswordIsChosen` (in `staff`) answers every route but
+- Forced change: `users.must_change_password`, set when a manager creates the person (`SaveUser`), by a manager's reset
+  and `platform:reset-password` (not for `platform:onboard`'s owner), cleared by an own change; in `MeResource` and `UserResource`. While set, `EnsurePasswordIsChosen` (in `staff`) answers every route but
   `auth.me`, `auth.logout`, `auth.password` with 403 `errors.auth[0].code = password_change_required`.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,

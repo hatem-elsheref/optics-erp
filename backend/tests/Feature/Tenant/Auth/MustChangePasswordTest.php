@@ -116,3 +116,27 @@ it('is set by a manager\'s reset and the person is sent to choose their own', fu
     ($this->change)(['current_password' => 'given-pass'])->assertNoContent();
     $this->browser->send('GET', '/api/dashboard')->assertOk();
 });
+
+it('is set on a person a manager creates', function () {
+    $admin = User::factory()->owner()->create();
+
+    $this->actingAs($admin, 'sanctum')->postJson($this->tenantUrl('/api/users'), [
+        'name' => 'New', 'username' => 'newcomer', 'password' => 'given-pass',
+        'role_id' => $this->user->role_id, 'branch_ids' => [$this->branch->id],
+        'permissions_grant' => [], 'permissions_deny' => [],
+    ])->assertCreated()->assertJsonPath('data.must_change_password', true);
+
+    $this->browser->send('POST', '/api/auth/login', ['login' => 'newcomer', 'password' => 'given-pass'])
+        ->assertOk()
+        ->assertJsonPath('data.must_change_password', true);
+});
+
+it('applies the password rules to a new person', function (string $password) {
+    $admin = User::factory()->owner()->create();
+
+    $this->actingAs($admin, 'sanctum')->postJson($this->tenantUrl('/api/users'), [
+        'name' => 'New', 'username' => 'newcomer', 'phone' => '01098765432', 'password' => $password,
+        'role_id' => $this->user->role_id, 'branch_ids' => [$this->branch->id],
+        'permissions_grant' => [], 'permissions_deny' => [],
+    ])->assertStatus(422)->assertJsonPath('errors.password.0.code', 'password_like_login');
+})->with(['NewComer', '01098765432', '+201098765432']);

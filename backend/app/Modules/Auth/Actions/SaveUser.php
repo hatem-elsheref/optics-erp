@@ -65,6 +65,8 @@ final class SaveUser
             if ($created) {
                 $this->limit->handle();
                 $user->password = (string) $data->password;
+                // The creator knows it, so the person picks their own on the way in.
+                $user->must_change_password = true;
             } elseif ($user->is_active && $user->isOwner() && ! $role->is_system) {
                 $this->lastOwner->handle($user);
             }

@@ -8,7 +8,7 @@ use App\Modules\Auth\Enums\PasswordRequestStatus;
 use App\Modules\Auth\Models\PasswordResetRequest;
 use App\Modules\Auth\Models\User;
 
-/** Marks the person's pending request answered once a new password is set for them. Call it inside that write's transaction. */
+/** Marks the person's pending request answered once a new password is set, by them or for them. Call it inside that write's transaction. */
 final class ResolvePasswordRequests
 {
     public function handle(User $user, ?User $by): void

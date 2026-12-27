@@ -39,20 +39,26 @@ final class GuardDelegation
         $this->permissions($actor, $role->permissions, $field);
     }
 
+    /** Whether the actor may act on this person at all. */
+    public function reach(User $actor, User $target, string $field): void
+    {
+        if (! $this->reaches($actor, $target)) {
+            ApiError::make($field, 'beyond_own');
+        }
+    }
+
     /**
-     * Whether the actor may act on this person at all. Without `branches.all` that leaves out anyone with no branch:
+     * The same question without the refusal, for lists. Without `branches.all` it leaves out anyone with no branch:
      * they are in none of the actor's.
      */
-    public function reach(User $actor, User $target, string $field): void
+    public function reaches(User $actor, User $target): bool
     {
         $branchIds = $target->branches->modelKeys();
 
-        if (($target->isOwner() && ! $actor->isOwner())
-            || $this->missingPermissions($actor, $target->permissions()) !== []
-            || $this->missingBranches($actor, $branchIds) !== []
-            || ($branchIds === [] && ! $actor->seesAllBranches())) {
-            ApiError::make($field, 'beyond_own');
-        }
+        return (! $target->isOwner() || $actor->isOwner())
+            && $this->missingPermissions($actor, $target->permissions()) === []
+            && $this->missingBranches($actor, $branchIds) === []
+            && ($branchIds !== [] || $actor->seesAllBranches());
     }
 
     /**
