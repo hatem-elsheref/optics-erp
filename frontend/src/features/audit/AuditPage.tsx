@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 
 import { ListStatus } from '@/components/ListStatus'
 import { useAllBranches } from '@/lib/branches'
@@ -14,7 +15,12 @@ const NONE: AuditFilters = { branch_id: '', actor_id: '', event: '', from: '', t
 /** The activity log, newest first. The route asks for `audit.view`. */
 export function AuditPage() {
   const { t } = useTranslation()
-  const [filters, setFilters] = useState(NONE)
+  // A link may open the log already filtered (`/audit?event=auth.login_failed`); the URL is read once.
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState<AuditFilters>(() => {
+    const given = Object.keys(NONE).map((name) => [name, params.get(name) ?? ''])
+    return { ...NONE, ...Object.fromEntries(given) }
+  })
   const list = useAuditEvents(filters)
   const events = list.data?.pages.flatMap((page) => page.data)
   // Every branch with `branches.all`, else the person's own.

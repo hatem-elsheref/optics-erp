@@ -1,14 +1,104 @@
+import { TriangleAlertIcon, UserPlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
+import { errorMessage } from '@/api/errors'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/lib/session'
+import { cairoDay, isPast } from '@/lib/time'
 
-export function HomePage() {
-  const { t } = useTranslation()
-  const { me } = useAuth()
+import type { Dashboard } from './api'
+import { DashboardSkeleton } from './DashboardSkeleton'
+import { dayPart, firstName } from './greeting'
+import { useDashboard } from './hooks'
+import { KpiTiles } from './KpiTiles'
+import { LatestActivity } from './LatestActivity'
+import { NeedsAttention } from './NeedsAttention'
+
+/** The shop's name, today in Cairo, and the trial when there is one. */
+function ShopLine({ tenant }: { tenant: Dashboard['tenant'] }) {
+  const { t, i18n } = useTranslation()
+  const trialEnded = tenant.trial_ends_at !== null && isPast(tenant.trial_ends_at)
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <bdi className="font-semibold text-foreground">{tenant.name}</bdi>
+      <span aria-hidden>·</span>
+      <span>{cairoDay(i18n.language)}</span>
+      {tenant.status === 'trial' && tenant.trial_ends_at && (
+        <Badge tone="warning" dot className="ms-1">
+          {trialEnded
+            ? t('home.trialEnded')
+            : t('home.trial', { date: cairoDay(i18n.language, tenant.trial_ends_at, true) })}
+        </Badge>
+      )}
+    </span>
+  )
+}
+
+function Body({ data }: { data: Dashboard }) {
   return (
     <>
-      <h1 className="text-2xl font-bold">{t('home.title')}</h1>
-      <p className="text-muted-foreground">{me.name}</p>
+      <KpiTiles data={data} />
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        {data.activity && <LatestActivity events={data.activity.latest} className="lg:col-span-2" />}
+        {/* First on a phone: what needs doing before what happened. */}
+        <NeedsAttention
+          items={data.attention}
+          className={data.activity ? 'order-first lg:order-none' : 'lg:col-span-3'}
+        />
+      </div>
     </>
+  )
+}
+
+/** Home: a greeting, the figures the shop really has, its latest activity and what needs attention. */
+export function HomePage() {
+  const { t } = useTranslation()
+  const { me, can } = useAuth()
+  const dashboard = useDashboard()
+  const tenant = dashboard.data?.tenant ?? me.tenant
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t(`home.greeting.${dayPart()}`, { name: firstName(me.name) })}
+        description={<ShopLine tenant={tenant} />}
+        actions={
+          can('users.manage') && (
+            <Button asChild>
+              <Link to="/users" state={{ add: true }}>
+                <UserPlusIcon aria-hidden />
+                {t('home.addStaff')}
+              </Link>
+            </Button>
+          )
+        }
+      />
+      {dashboard.data ? (
+        <Body data={dashboard.data} />
+      ) : dashboard.isError ? (
+        <EmptyState
+          tone="danger"
+          icon={TriangleAlertIcon}
+          title={t('home.error')}
+          description={errorMessage(dashboard.error)}
+          action={
+            <Button
+              variant="outline"
+              loading={dashboard.isFetching}
+              aria-disabled={dashboard.isFetching || undefined}
+              onClick={() => !dashboard.isFetching && void dashboard.refetch()}
+            >
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      ) : (
+        <DashboardSkeleton />
+      )}
+    </div>
   )
 }

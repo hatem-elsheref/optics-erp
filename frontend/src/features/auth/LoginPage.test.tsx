@@ -7,6 +7,7 @@ import { AppRoutes } from '@/AppRoutes'
 import i18n from '@/i18n'
 import ar from '@/i18n/ar.json'
 import { branchStore } from '@/lib/branchStore'
+import { greeting } from '@/test/home'
 import { csrf, makeMe, signedIn, unauthenticated } from '@/test/me'
 import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
@@ -53,7 +54,7 @@ describe('signing in', () => {
 
     await signIn(user)
 
-    expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
     expect(path()).toBe('/')
     expect(body).toEqual({ login: '01012345678', password: 'secret123' })
     expect(client.getQueryData(queryKeys.auth.me())).toMatchObject({ id: 'u1' })
@@ -81,7 +82,7 @@ describe('signing in', () => {
 
       await signIn(user)
 
-      expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+      expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
       expect(path()).toBe('/')
     },
   )
@@ -178,7 +179,7 @@ describe('leaving', () => {
     server.use(http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe({ id: 'u2' }) })))
     await signIn(user)
 
-    expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
     expect(path()).toBe('/')
   })
 

@@ -9,7 +9,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/AppRoutes'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import ar from '@/i18n/ar.json'
-import en from '@/i18n/en.json'
+import { greeting } from '@/test/home'
 import { csrf, makeMe, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
@@ -35,7 +35,7 @@ describe('app shell', () => {
 
     await user.click(await screen.findByRole('button', { name: ar.common.language }))
 
-    expect(await screen.findByRole('heading', { name: en.home.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: greeting('en') })).toBeTruthy()
     expect(document.documentElement.dir).toBe('ltr')
     await waitFor(() => expect(body).toEqual({ locale: 'en' }))
   })
@@ -54,7 +54,7 @@ describe('app shell', () => {
     )
     const { user, client } = renderApp(<AppRoutes />)
     await user.click(await screen.findByRole('button', { name: ar.common.language }))
-    await screen.findByRole('heading', { name: en.home.title })
+    await screen.findByRole('heading', { level: 1, name: greeting('en') })
 
     client.removeQueries({ queryKey: queryKeys.auth.me() })
     answer()
@@ -117,6 +117,6 @@ describe('app shell', () => {
     down = false
     await user.click(screen.getByRole('button', { name: ar.common.retry }))
 
-    expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
   })
 })

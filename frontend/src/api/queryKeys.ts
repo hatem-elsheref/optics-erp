@@ -23,6 +23,8 @@ export const queryKeys = {
   users: domain('users'),
   roles: domain('roles'),
   auditEvents: domain('audit-events'),
+  /** The home screen's summary, always shop-wide (asked without a branch). */
+  dashboard: () => [...root(), 'dashboard'] as const,
   /**
    * For data fetched with a `branchId`: give the key and the request the same one (see `useActiveBranch`).
    */

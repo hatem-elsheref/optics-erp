@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { branchStore } from '@/lib/branchStore'
+import { greeting } from '@/test/home'
 import { makeMe, signedIn } from '@/test/me'
 import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
@@ -17,7 +18,7 @@ const app = () =>
   )
 
 async function openPalette(user: ReturnType<typeof app>['user']) {
-  await screen.findByRole('heading', { name: ar.home.title })
+  await screen.findByRole('heading', { level: 1, name: greeting() })
   await user.keyboard('{Control>}k{/Control}')
   return within(await screen.findByRole('dialog', { name: ar.command.title }))
 }

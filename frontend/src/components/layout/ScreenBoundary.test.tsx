@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
+import { greeting } from '@/test/home'
 import { signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
 
@@ -25,7 +26,7 @@ describe('a screen that fails to load', () => {
     expect(reload).toHaveBeenCalledOnce()
 
     await user.click(screen.getByRole('link', { name: ar.nav.home }))
-    expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
     vi.restoreAllMocks()
   })

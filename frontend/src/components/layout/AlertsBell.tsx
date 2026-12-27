@@ -13,30 +13,12 @@ import { RowsSkeleton } from '@/components/ui/skeleton'
 import { Hint } from '@/components/ui/tooltip'
 import { eventName, listAuditEvents, type AuditEvent } from '@/lib/audit'
 import { useAuth } from '@/lib/session'
+import { ago } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 import { screens } from './screens'
 
 const SHOWN = 6
-
-/** "5 minutes ago", in the page's language with Latin digits. */
-function ago(iso: string, language: string): string {
-  const seconds = Math.round((Date.parse(iso) - Date.now()) / 1000)
-  const format = new Intl.RelativeTimeFormat(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { numeric: 'auto' })
-  const steps: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['second', 60],
-    ['minute', 60],
-    ['hour', 24],
-    ['day', 30],
-    ['month', 12],
-  ]
-  let value = seconds
-  for (const [unit, size] of steps) {
-    if (Math.abs(value) < size) return format.format(value, unit)
-    value = Math.round(value / size)
-  }
-  return format.format(value, 'year')
-}
 
 function EventRow({ event }: { event: AuditEvent }) {
   const { t, i18n } = useTranslation()

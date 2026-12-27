@@ -20,7 +20,56 @@
     "shown": "المعروض: {{count}}"
   },
   "home": {
-    "title": "أهلاً بك"
+    "greeting": {
+      "morning": "صباح الخير، {{name}}",
+      "afternoon": "نهارك سعيد، {{name}}",
+      "evening": "مساء الخير، {{name}}"
+    },
+    "trial": "فترة تجريبية حتى {{date}}",
+    "trialEnded": "انتهت الفترة التجريبية",
+    "addStaff": "موظف جديد",
+    "kpis": "مؤشرات اليوم",
+    "kpi": {
+      "staff": "الموظفون النشطون",
+      "staffOf": "من {{max}} مسموح بها في خطتك",
+      "branches": "الفروع النشطة",
+      "branchesOf": "من {{max}} مسموح بها في خطتك",
+      "today": "نشاط اليوم",
+      "todayHint": "حدث مسجّل منذ منتصف الليل",
+      "failed": "دخول فاشل",
+      "failedHint": "آخر 24 ساعة",
+      "failedHigh": "يستحق المراجعة",
+      "nearLimit": "قريب من الحد",
+      "atLimit": "وصلت للحد"
+    },
+    "activity": {
+      "title": "آخر النشاط",
+      "sub": "آخر ما حدث في المحل",
+      "viewAll": "عرض الكل",
+      "empty": "لا يوجد نشاط بعد",
+      "emptyHint": "كل عملية في المحل تظهر هنا فور حدوثها.",
+      "shop": "المحل"
+    },
+    "attention": {
+      "title": "يحتاج انتباهك",
+      "clearTitle": "كل شيء على ما يرام",
+      "clearHint": "لا شيء يحتاج تدخّلك الآن.",
+      "trial_ending": "الأيام المتبقية في الفترة التجريبية: {{days}}",
+      "trial_endingHint": "تواصل معنا لتفعيل الاشتراك قبل نهاية التجربة.",
+      "failed_logins": "محاولات دخول فاشلة في آخر 24 ساعة: {{n}}",
+      "failed_loginsHint": "راجع الحسابات والأجهزة التي حاولت الدخول.",
+      "failed_loginsAction": "راجع المحاولات",
+      "users_without_branch": "موظفون نشطون بلا فرع: {{n}}",
+      "users_without_branchHint": "لن يستطيعوا العمل حتى تحدّد لهم فرعاً.",
+      "users_without_branchAction": "حدّد الفروع",
+      "limit_users_near": "اقتربت من حد الموظفين: {{active}} من {{max}}",
+      "limit_users_nearHint": "أوقف حسابات من تركوا العمل، أو اطلب زيادة الحد.",
+      "limit_users_nearAction": "إدارة الموظفين",
+      "limit_branches_reached": "وصلت إلى حد الفروع: {{active}} من {{max}}",
+      "limit_branches_reachedHint": "لفتح فرع جديد أوقف فرعاً أو اطلب زيادة الحد.",
+      "limit_branches_reachedAction": "إدارة الفروع"
+    },
+    "error": "تعذّر تحميل الرئيسية"
   },
   "auth": {
     "title": "تسجيل الدخول",

@@ -20,7 +20,56 @@
     "shown": "Showing {{count}}"
   },
   "home": {
-    "title": "Welcome"
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "trial": "Trial until {{date}}",
+    "trialEnded": "Trial ended",
+    "addStaff": "New staff member",
+    "kpis": "Today at a glance",
+    "kpi": {
+      "staff": "Active staff",
+      "staffOf": "of {{max}} allowed on your plan",
+      "branches": "Active branches",
+      "branchesOf": "of {{max}} allowed on your plan",
+      "today": "Today's activity",
+      "todayHint": "events recorded since midnight",
+      "failed": "Failed sign-ins",
+      "failedHint": "last 24 hours",
+      "failedHigh": "Worth a look",
+      "nearLimit": "Near the limit",
+      "atLimit": "At the limit"
+    },
+    "activity": {
+      "title": "Latest activity",
+      "sub": "What just happened in your shop",
+      "viewAll": "View all",
+      "empty": "No activity yet",
+      "emptyHint": "Everything done in your shop shows here as it happens.",
+      "shop": "Shop"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "clearTitle": "All clear",
+      "clearHint": "Nothing needs you right now.",
+      "trial_ending": "Days left in your trial: {{days}}",
+      "trial_endingHint": "Contact us to activate your subscription before the trial ends.",
+      "failed_logins": "Failed sign-ins in the last 24 hours: {{n}}",
+      "failed_loginsHint": "Check which accounts and devices tried to sign in.",
+      "failed_loginsAction": "Review attempts",
+      "users_without_branch": "Active staff with no branch: {{n}}",
+      "users_without_branchHint": "They cannot work until you give them a branch.",
+      "users_without_branchAction": "Assign branches",
+      "limit_users_near": "Near your staff limit: {{active}} of {{max}}",
+      "limit_users_nearHint": "Deactivate people who left, or ask for a higher limit.",
+      "limit_users_nearAction": "Manage staff",
+      "limit_branches_reached": "Branch limit reached: {{active}} of {{max}}",
+      "limit_branches_reachedHint": "To open a branch, close one or ask for a higher limit.",
+      "limit_branches_reachedAction": "Manage branches"
+    },
+    "error": "Could not load the home screen"
   },
   "auth": {
     "title": "Sign in",
