@@ -179,6 +179,19 @@ it('refuses changing a role that holds more than the actor', function () {
     expect($role->fresh()->permissions)->toBe(['settings.manage']);
 });
 
+it('refuses deleting a role that holds more than the actor', function () {
+    $role = Role::factory()->create(['name' => 'Manager', 'permissions' => ['settings.manage', 'audit.view']]);
+
+    $this->actingAs(roleActor(['roles.manage', 'branches.all', 'audit.view']), 'sanctum')
+        ->deleteJson($this->tenantUrl("/api/roles/{$role->id}"))
+        ->assertStatus(422)
+        ->assertJsonPath('errors.permissions.0.code', 'beyond_own')
+        ->assertJsonPath('errors.permissions.0.params.permissions', ['settings.manage']);
+
+    expect($role->fresh())->not->toBeNull()
+        ->and(AuditEvent::query()->count())->toBe(0);
+});
+
 it('lets the owner grant anything', function () {
     $this->actingAs(User::factory()->owner()->create(), 'sanctum')
         ->postJson($this->tenantUrl('/api/roles'), ['name' => 'Everything', 'permissions' => Permissions::all()])

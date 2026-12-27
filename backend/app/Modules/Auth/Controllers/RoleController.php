@@ -49,7 +49,7 @@ final class RoleController extends Controller
 
     public function destroy(DeleteRoleRequest $request, Role $role, DeleteRole $deleteRole): Response
     {
-        $deleteRole->handle($role);
+        $deleteRole->handle($role, $request->user());
 
         return response()->noContent();
     }

@@ -60,7 +60,7 @@ Route::middleware('staff')->group(function (): void {
     | POST   /roles           Create
     | GET    /roles/{role}    Show
     | PUT    /roles/{role}    Full replace (never the owner role)
-    | DELETE /roles/{role}    Delete (never the owner role, nor one in use)
+    | DELETE /roles/{role}    Delete (never the owner role, one in use, or one holding more than the actor)
     |
     */
     Route::get('permissions', PermissionCatalogueController::class)->name('permissions.index');
