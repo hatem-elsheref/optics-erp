@@ -1,0 +1,352 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { delay, http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { queryKeys } from '@/api/queryKeys'
+import { AppRoutes } from '@/AppRoutes'
+import i18n from '@/i18n'
+import ar from '@/i18n/ar.json'
+import en from '@/i18n/en.json'
+import { csrf, makeMe, signedIn } from '@/test/me'
+import { renderApp } from '@/test/render'
+import { server, url } from '@/test/server'
+
+import type { Role } from './api'
+
+/** Backend `Permissions::GROUPS`. */
+const catalogue = {
+  branches: ['branches.manage', 'branches.all'],
+  staff: ['users.manage', 'roles.manage'],
+  settings: ['settings.manage'],
+  audit: ['audit.view'],
+  reports: ['reports.all_branches'],
+}
+const everything = Object.values(catalogue).flat()
+
+const owner: Role = { id: 'r1', slug: 'owner', name: 'المدير', permissions: ['*'], is_system: true, users_count: 1 }
+const cashier: Role = {
+  id: 'r2',
+  slug: 'cashier',
+  name: 'كاشير',
+  permissions: ['audit.view'],
+  is_system: false,
+  users_count: 2,
+}
+const keeper: Role = { ...cashier, id: 'r3', name: 'أمين مخزن', permissions: ['settings.manage'], users_count: 0 }
+
+const page = (data: Role[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+const list = (...roles: Role[]) => server.use(http.get(url('/api/roles'), () => page(roles)))
+const refuse = (field: string, code: string, params: Record<string, unknown> = {}) =>
+  HttpResponse.json({ message: 'no', errors: { [field]: [{ code, params }] } }, { status: 422 })
+
+const open = () => renderApp(<AppRoutes />, { route: '/roles' })
+
+const row = async (name: string) => (await screen.findByRole('cell', { name: new RegExp(name) })).closest('tr')!
+const button = (name: string, scope: HTMLElement = document.body) => within(scope).queryByRole('button', { name })
+const dialog = () => screen.findByRole('dialog')
+const box = (scope: HTMLElement, name: string) => within(scope).getByRole<HTMLButtonElement>('checkbox', { name })
+const nameField = () => screen.getByLabelText<HTMLInputElement>(ar.roles.name)
+
+beforeEach(() => {
+  server.use(
+    csrf(),
+    http.get(url('/api/permissions'), () => HttpResponse.json({ data: catalogue })),
+  )
+})
+
+/** Opens a role's dialog from its row, once the checklist is there. */
+async function openRole(role: Role, label: string) {
+  const view = open()
+  await view.user.click(within(await row(role.name)).getByRole('button', { name: label }))
+  const box = await dialog()
+  await within(box).findByRole('checkbox', { name: ar.permissions.audit.view })
+  return { ...view, dialog: box }
+}
+
+describe('roles list', () => {
+  it('lists the roles with how many have each, and loads more', async () => {
+    signedIn()
+    server.use(
+      http.get(url('/api/roles'), ({ request }) => {
+        expect(request.headers.get('X-Branch-Id')).toBeNull()
+        return new URL(request.url).searchParams.has('cursor') ? page([keeper]) : page([cashier], 'abc')
+      }),
+    )
+    const { user } = open()
+
+    expect(within(await row(cashier.name)).getByRole('cell', { name: '2' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: ar.common.loadMore }))
+
+    expect(await row(keeper.name)).toBeTruthy()
+    expect(button(ar.common.loadMore)).toBeNull()
+  })
+
+  it('has a label for every permission and group, in both languages', () => {
+    for (const lang of ['ar', 'en']) {
+      const t = i18n.getFixedT(lang)
+      for (const key of everything) expect(t(`permissions.${key}` as never)).not.toBe(`permissions.${key}`)
+      for (const key of Object.keys(catalogue)) {
+        expect(t(`permissionGroups.${key}` as never)).not.toBe(`permissionGroups.${key}`)
+      }
+    }
+    expect(Object.keys(en.permissions)).toEqual(Object.keys(ar.permissions))
+  })
+
+  it('groups the checklist as the catalogue does', async () => {
+    signedIn()
+    list(cashier)
+    const { dialog } = await openRole(cashier, ar.common.edit)
+
+    const staff = within(dialog).getByRole('group', { name: ar.permissionGroups.staff })
+    expect(box(staff, ar.permissions.users.manage)).toBeTruthy()
+    expect(box(staff, ar.permissions.roles.manage)).toBeTruthy()
+    expect(within(staff).getAllByRole('checkbox')).toHaveLength(2)
+  })
+})
+
+describe('read only', () => {
+  it.each([
+    ['without branches.all', ['roles.manage']],
+    ['without roles.manage', ['users.manage', 'branches.all']],
+  ])('%s', async (_name, permissions) => {
+    signedIn(makeMe({ permissions }))
+    list(cashier)
+    const { dialog } = await openRole(cashier, ar.roles.view)
+
+    expect(button(ar.roles.add)).toBeNull()
+    // The modal hides the table from role queries.
+    expect(within(document.querySelector('tbody')!).queryByText(ar.roles.delete)).toBeNull()
+    for (const checkbox of within(dialog).getAllByRole<HTMLButtonElement>('checkbox')) {
+      expect(checkbox.disabled).toBe(true)
+    }
+    expect(box(dialog, ar.permissions.audit.view).getAttribute('aria-checked')).toBe('true')
+    expect(nameField().readOnly).toBe(true)
+    expect(button(ar.common.save, dialog)).toBeNull()
+    expect(within(dialog).queryByText(ar.roles.notYours)).toBeNull()
+  })
+
+  it('locks the owner role and says why', async () => {
+    signedIn(makeMe({ permissions: everything }))
+    list(owner, cashier)
+    const { dialog } = await openRole(owner, ar.roles.view)
+
+    expect(within(dialog).getByText(ar.roles.systemNote)).toBeTruthy()
+    for (const checkbox of within(dialog).getAllByRole<HTMLButtonElement>('checkbox')) {
+      expect(checkbox.disabled).toBe(true)
+      expect(checkbox.getAttribute('aria-checked')).toBe('true')
+    }
+    expect(button(ar.common.save, dialog)).toBeNull()
+    const ownerRow = document.querySelector<HTMLElement>('tbody tr')!
+    expect(button(ar.roles.delete, ownerRow)).toBeNull()
+    expect(button(ar.common.edit, ownerRow)).toBeNull()
+  })
+
+  it('locks a role that holds more than the person does', async () => {
+    signedIn()
+    list(keeper)
+    const { dialog } = await openRole(keeper, ar.roles.view)
+
+    expect(within(dialog).getByText(ar.roles.beyondNote)).toBeTruthy()
+    expect(box(dialog, ar.permissions.audit.view).disabled).toBe(true)
+    expect(button(ar.common.save, dialog)).toBeNull()
+  })
+})
+
+describe('adding and editing', () => {
+  beforeEach(() => void signedIn())
+
+  it('disables what the person does not hold, and says why', async () => {
+    list(cashier)
+    const { dialog } = await openRole(cashier, ar.common.edit)
+
+    const lacked = box(dialog, ar.permissions.settings.manage)
+    expect(lacked.disabled).toBe(true)
+    const hint = document.getElementById(lacked.getAttribute('aria-describedby')!)
+    expect(hint?.textContent).toBe(ar.roles.notYours)
+    expect(box(dialog, ar.permissions.users.manage).disabled).toBe(false)
+  })
+
+  it('creates a role and reads the list again', async () => {
+    let roles = [cashier]
+    let body: unknown
+    server.use(
+      http.get(url('/api/roles'), () => page(roles)),
+      http.post(url('/api/roles'), async ({ request }) => {
+        body = await request.json()
+        roles = [cashier, keeper]
+        return HttpResponse.json({ data: keeper }, { status: 201 })
+      }),
+    )
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: ar.roles.add }))
+    const form = await dialog()
+
+    await user.type(nameField(), keeper.name)
+    await user.click(await within(form).findByRole('checkbox', { name: ar.permissions.audit.view }))
+    await user.click(within(form).getByRole('button', { name: ar.common.save }))
+
+    expect(await row(keeper.name)).toBeTruthy()
+    expect(body).toEqual({ name: keeper.name, permissions: ['audit.view'] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the saved row at once, before the list is read again', async () => {
+    let saved = false
+    server.use(
+      http.get(url('/api/roles'), async () => {
+        if (saved) await delay('infinite')
+        return page([cashier])
+      }),
+      http.put(url('/api/roles/r2'), () => {
+        saved = true
+        return HttpResponse.json({ data: { ...cashier, name: 'بائع' } })
+      }),
+    )
+    const { user, client, dialog } = await openRole(cashier, ar.common.edit)
+
+    await user.clear(nameField())
+    await user.type(nameField(), 'بائع')
+    await user.click(within(dialog).getByRole('button', { name: ar.common.save }))
+
+    expect(await row('بائع')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(client.getQueryState(queryKeys.auth.me())?.isInvalidated).toBe(false)
+  })
+
+  it('reads the person again after their own role is saved', async () => {
+    const mine: Role = { ...cashier, id: 'r1' }
+    let reads = 0
+    server.use(
+      http.get(url('/api/auth/me'), () => {
+        reads += 1
+        return HttpResponse.json({ data: makeMe() })
+      }),
+      http.put(url('/api/roles/r1'), () => HttpResponse.json({ data: mine })),
+    )
+    list(mine)
+    const { user, dialog } = await openRole(mine, ar.common.edit)
+
+    await user.click(within(dialog).getByRole('button', { name: ar.common.save }))
+
+    await waitFor(() => expect(reads).toBe(2))
+  })
+
+  it.each([
+    ['name', 'unique', ar.errors.unique],
+    ['permissions', 'beyond_own', ar.errors.beyond_own],
+  ])('shows a refused %s in the form', async (field, code, message) => {
+    list(cashier)
+    server.use(http.put(url('/api/roles/r2'), () => refuse(field, code, { permissions: ['settings.manage'] })))
+    const { user, dialog } = await openRole(cashier, ar.common.edit)
+
+    await user.click(within(dialog).getByRole('button', { name: ar.common.save }))
+
+    expect(await within(dialog).findByText(message)).toBeTruthy()
+  })
+
+  it('asks for a name before sending', async () => {
+    list()
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: ar.roles.add }))
+
+    await user.click(within(await dialog()).getByRole('button', { name: ar.common.save }))
+
+    expect(await screen.findByText(ar.errors.required)).toBeTruthy()
+  })
+})
+
+describe('deleting', () => {
+  beforeEach(() => void signedIn())
+
+  const title = (role: Role) => ar.roles.deleteTitle.replace('{{name}}', role.name)
+
+  async function ask(role: Role) {
+    const view = open()
+    const opener = within(await row(role.name)).getByRole('button', { name: ar.roles.delete })
+    await view.user.click(opener)
+    const box = await screen.findByRole('dialog', { name: title(role) })
+    return { ...view, opener, dialog: box, confirm: () => within(box).getByRole('button', { name: ar.roles.delete }) }
+  }
+
+  it('asks first, and cancel sends nothing', async () => {
+    list(keeper)
+    const { user, opener, dialog } = await ask(keeper)
+
+    await user.click(within(dialog).getByRole('button', { name: ar.common.cancel }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
+  it('removes the row once deleted and keeps the focus on the page', async () => {
+    let deleted = false
+    server.use(
+      http.get(url('/api/roles'), async () => {
+        if (deleted) await delay('infinite')
+        return page([cashier, keeper])
+      }),
+      http.delete(url('/api/roles/r3'), () => {
+        deleted = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { user, confirm } = await ask(keeper)
+
+    await user.click(confirm())
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('cell', { name: keeper.name })).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: ar.nav.roles })))
+  })
+
+  it('says in the dialog how many still have the role', async () => {
+    list(cashier)
+    server.use(http.delete(url('/api/roles/r2'), () => refuse('role', 'role_in_use', { users: 2 })))
+    const { user, dialog, confirm } = await ask(cashier)
+
+    await user.click(confirm())
+
+    const message = await within(dialog).findByRole('alert')
+    expect(message.textContent).toBe(ar.errors.role_in_use.replace('{{users}}', '2'))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('sends once while busy', async () => {
+    list(keeper)
+    let sent = 0
+    server.use(
+      http.delete(url('/api/roles/r3'), async () => {
+        sent += 1
+        await delay('infinite')
+      }),
+    )
+    const { user, confirm } = await ask(keeper)
+
+    await user.click(confirm())
+    await waitFor(() => expect(confirm().getAttribute('aria-disabled')).toBe('true'))
+    await user.click(confirm())
+    await user.keyboard('{Escape}')
+
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(sent).toBe(1)
+  })
+})
+
+describe('who may open the screen', () => {
+  it('lets a staff manager read it, and links to it', async () => {
+    signedIn(makeMe({ permissions: ['users.manage'] }))
+    list(cashier)
+    open()
+
+    expect(await row(cashier.name)).toBeTruthy()
+    expect(screen.getByRole('link', { name: ar.nav.roles })).toBeTruthy()
+  })
+
+  it('refuses someone with neither permission', async () => {
+    signedIn(makeMe({ permissions: ['audit.view'] }))
+    open()
+
+    expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: ar.nav.roles })).toBeNull()
+  })
+})

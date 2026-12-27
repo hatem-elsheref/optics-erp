@@ -2,7 +2,7 @@ import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { errorMessage } from '@/api/errors'
+import { ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/session'
 
@@ -40,28 +40,7 @@ export function BranchesPage() {
       )}
       {branches?.length === 0 && <p className="text-muted-foreground">{t('branches.empty')}</p>}
 
-      {list.isPending && <output>{t('common.loading')}</output>}
-      {list.isError && !list.isFetching && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="alert">{errorMessage(list.error)}</p>
-          <Button
-            variant="outline"
-            onClick={() => void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())}
-          >
-            {t('common.retry')}
-          </Button>
-        </div>
-      )}
-      {list.hasNextPage && !list.isFetchNextPageError && (
-        <Button
-          variant="outline"
-          className="self-center"
-          aria-disabled={list.isFetching || undefined}
-          onClick={() => void (list.isFetching || list.fetchNextPage())}
-        >
-          {t('common.loadMore')}
-        </Button>
-      )}
+      <ListStatus list={list} />
 
       {editing && <BranchForm branch={editing.branch} returnFocus={editing.opener} onClose={() => setEditing(null)} />}
     </div>

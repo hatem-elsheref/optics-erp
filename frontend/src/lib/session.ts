@@ -47,6 +47,9 @@ export const useMe = () =>
     },
   })
 
+/** Whether the person has the permission, or any one of a list (as a backend policy that takes either). */
+export const canAny = (can: Auth['can'], permission: string | readonly string[]) => [permission].flat().some(can)
+
 export type Auth = {
   me: Me
   can: (permission: string) => boolean

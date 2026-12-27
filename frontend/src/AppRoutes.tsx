@@ -11,6 +11,7 @@ import { HomePage } from '@/features/home/HomePage'
 
 // Admin screens load on first visit. `AppShell` holds the Suspense.
 const BranchesPage = lazy(async () => ({ default: (await import('@/features/branches/BranchesPage')).BranchesPage }))
+const RolesPage = lazy(async () => ({ default: (await import('@/features/roles/RolesPage')).RolesPage }))
 
 /** A new screen replaces its `EmptyPage` here. */
 export function AppRoutes() {
@@ -25,7 +26,7 @@ export function AppRoutes() {
             <Route path={screens.branches.path} element={<BranchesPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.roles.permission} />}>
-            <Route path={screens.roles.path} element={<EmptyPage title={screens.roles.label} />} />
+            <Route path={screens.roles.path} element={<RolesPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.users.permission} />}>
             <Route path={screens.users.path} element={<EmptyPage title={screens.users.label} />} />

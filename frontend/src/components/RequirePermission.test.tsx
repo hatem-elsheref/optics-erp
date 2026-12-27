@@ -18,7 +18,8 @@ describe('permissions', () => {
     expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
     expect(screen.queryByRole('heading', { name: ar.nav.branches })).toBeNull()
     expect(link(ar.nav.branches)).toBeNull()
-    expect(link(ar.nav.roles)).toBeNull()
+    // A staff manager reads the roles.
+    expect(link(ar.nav.roles)).toBeTruthy()
     expect(link(ar.nav.audit)).toBeNull()
     expect(link(ar.nav.users)).toBeTruthy()
     expect(link(ar.nav.profile)).toBeTruthy()
@@ -33,6 +34,7 @@ describe('permissions', () => {
   ] as const)('opens %s for someone who may', async (route, name) => {
     signedIn()
     server.use(http.get(url('/api/branches'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
+    server.use(http.get(url('/api/roles'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
     renderApp(<AppRoutes />, { route })
 
     expect(await screen.findByRole('heading', { name: ar.nav[name] })).toBeTruthy()

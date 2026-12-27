@@ -54,6 +54,52 @@
     "deactivateBody": "No one can work in this branch until it is activated again.",
     "deactivateNoReopen": "You will not be able to reopen it yourself."
   },
+  "roles": {
+    "add": "Add role",
+    "edit": "Edit role",
+    "details": "Role details",
+    "view": "View",
+    "delete": "Delete",
+    "name": "Role name",
+    "users": "Users",
+    "actions": "Actions",
+    "system": "System role",
+    "empty": "No roles.",
+    "permissions": "Permissions",
+    "systemNote": "This is a system role with every permission. It cannot be changed or deleted.",
+    "beyondNote": "This role has permissions you do not have, so you cannot edit it.",
+    "notYours": "You do not have this permission.",
+    "deleteTitle": "Delete the role {{name}}?",
+    "deleteBody": "A deleted role cannot be brought back."
+  },
+  "permissionGroups": {
+    "branches": "Branches",
+    "staff": "Staff",
+    "settings": "Settings",
+    "audit": "Activity log",
+    "reports": "Reports"
+  },
+  "permissions": {
+    "branches": {
+      "manage": "Manage branches",
+      "all": "Access all branches"
+    },
+    "users": {
+      "manage": "Manage users"
+    },
+    "roles": {
+      "manage": "Manage roles"
+    },
+    "settings": {
+      "manage": "Manage settings"
+    },
+    "audit": {
+      "view": "View the activity log"
+    },
+    "reports": {
+      "all_branches": "Reports across all branches"
+    }
+  },
   "errors": {
     "tenant_suspended": "The shop's subscription is suspended. You can only view data.",
     "branch_required": "Choose a branch first.",

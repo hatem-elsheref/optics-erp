@@ -32,10 +32,12 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - A write closes the dialog on success; invalidate without awaiting.
 - A button that is busy takes `aria-disabled` and a guard, not `disabled`, so the keyboard keeps its place.
 - An action that takes something away (deactivate) is confirmed in a dialog that names the item.
+- `<ListStatus list={…} />` (`src/components`) under an infinite list: loading, error with retry, load more.
 - `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
 - An infinite list adds `{ paged: true }` to its key.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
-  from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`.
+  from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`
+  (a list of permissions means any one of them).
 
 ## HTTP
 

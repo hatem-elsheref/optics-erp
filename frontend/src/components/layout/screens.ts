@@ -4,7 +4,7 @@ import { BuildingIcon, HistoryIcon, HomeIcon, ShieldIcon, UserIcon, UsersIcon } 
 export const screens = {
   home: { path: '/', label: 'nav.home', icon: HomeIcon, permission: null },
   branches: { path: '/branches', label: 'nav.branches', icon: BuildingIcon, permission: 'branches.manage' },
-  roles: { path: '/roles', label: 'nav.roles', icon: ShieldIcon, permission: 'roles.manage' },
+  roles: { path: '/roles', label: 'nav.roles', icon: ShieldIcon, permission: ['roles.manage', 'users.manage'] },
   users: { path: '/users', label: 'nav.users', icon: UsersIcon, permission: 'users.manage' },
   audit: { path: '/audit', label: 'nav.audit', icon: HistoryIcon, permission: 'audit.view' },
   profile: { path: '/profile', label: 'nav.profile', icon: UserIcon, permission: null },

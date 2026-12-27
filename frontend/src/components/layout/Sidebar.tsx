@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
-import { useAuth } from '@/lib/session'
+import { canAny, useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 import { screens } from './screens'
@@ -10,7 +10,9 @@ import { screens } from './screens'
 export function Sidebar() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const allowed = Object.values(screens).filter((screen) => screen.permission === null || can(screen.permission))
+  const allowed = Object.values(screens).filter(
+    (screen) => screen.permission === null || canAny(can, screen.permission),
+  )
 
   return (
     <nav
