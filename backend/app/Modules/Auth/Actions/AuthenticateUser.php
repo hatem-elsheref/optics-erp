@@ -68,6 +68,8 @@ final class AuthenticateUser
         });
 
         $guard->login($user);
+        // A new session id and CSRF token. The guard does this itself today; said here so it does not rest on that.
+        session()->regenerate();
 
         return $user;
     }

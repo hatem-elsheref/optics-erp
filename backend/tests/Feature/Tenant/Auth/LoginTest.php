@@ -9,6 +9,7 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Platform\Enums\TenantStatus;
 use App\Modules\Platform\Models\Tenant;
 use App\Shared\Tenancy\TenantProfile;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SpaBrowser;
 
@@ -42,6 +43,17 @@ it('gives the session a new id on login', function () {
 
     expect($before)->not->toBeNull()
         ->and(DB::table('sessions')->where('id', $before)->exists())->toBeFalse();
+});
+
+it('rotates the CSRF token on login', function () {
+    // The cookie is encrypted afresh each time, so the token inside it is what is compared.
+    $token = fn (): string => CookieValuePrefix::remove(app('encrypter')->decrypt($this->browser->cookies['XSRF-TOKEN'], false));
+    $this->browser->send('GET', '/sanctum/csrf-cookie');
+    $before = $token();
+
+    ($this->login)('mona')->assertOk();
+
+    expect($token())->not->toBe($before);
 });
 
 it('rejects a wrong password with invalid_credentials', function (string $login) {

@@ -120,6 +120,18 @@ describe('apiJson', () => {
     })
   })
 
+  it('sends the token the server set last, as it does when signing in', async () => {
+    const requests = record()
+
+    await apiJson('/api/auth/login', { body: {} })
+    // Laravel sends a new cookie with the answer that rotates the token.
+    document.cookie = 'XSRF-TOKEN=rotated'
+    await apiJson('/api/thing', { body: {} })
+
+    expect(paths(requests).filter((path) => path.includes('csrf'))).toHaveLength(1)
+    expect(requests.at(-1)!.headers.get('X-XSRF-TOKEN')).toBe('rotated')
+  })
+
   it('takes a fresh CSRF cookie and repeats a write once on 419', async () => {
     const requests = record()
     let refused = 0
