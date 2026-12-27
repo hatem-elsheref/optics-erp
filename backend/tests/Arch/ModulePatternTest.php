@@ -34,7 +34,8 @@ test('controllers read through queries and write through actions', function () u
 
 test('what changes data and writes it in the log does both or neither', function () {
     // Actions listed here log on purpose outside a transaction.
-    $onTheirOwn = [];
+    // OnboardTenant spans CREATE DATABASE and two databases: it removes what it made instead.
+    $onTheirOwn = ['Platform/OnboardTenant.php'];
     $loose = [];
     foreach (ModuleFiles::in('Actions') as $path => $file) {
         $code = $file->getContents();

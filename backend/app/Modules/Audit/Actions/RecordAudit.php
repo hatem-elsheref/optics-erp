@@ -11,6 +11,7 @@ use App\Modules\Branches\Models\Branch;
 use App\Shared\Branching\CurrentBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 
 /**
@@ -19,6 +20,9 @@ use Illuminate\Support\Str;
  */
 final class RecordAudit
 {
+    /** Hidden Context key naming who acts when nobody is signed in, e.g. the platform CLI. */
+    public const ACTOR_NAME = 'audit.actor_name';
+
     public function handle(AuditEntry $entry): AuditEvent
     {
         $request = request();
@@ -28,7 +32,7 @@ final class RecordAudit
         return AuditEvent::query()->create([
             'occurred_at' => now(),
             'actor_id' => $actor?->id,
-            'actor_name' => $actor?->name,
+            'actor_name' => $actor === null ? Context::getHidden(self::ACTOR_NAME) : $actor->name,
             'branch_id' => $this->branchId($entry->subject),
             'event' => $entry->event,
             'severity' => $entry->severity,

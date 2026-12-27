@@ -93,7 +93,8 @@ it('caches the profile until it is forgotten', function () {
         ->maxBranches->toBe(3)
         ->maxUsers->toBe(9);
 
-    Tenant::findOrFail('test')->update(['name' => 'After']);
+    // Past the model, whose saved hook would forget the profile itself.
+    Tenant::query()->whereKey('test')->toBase()->update(['name' => 'After']);
     expect(TenantProfile::current()->name)->toBe('Before');
 
     TenantProfile::forget('test');

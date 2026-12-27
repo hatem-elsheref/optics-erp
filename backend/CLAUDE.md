@@ -35,4 +35,6 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 
 ## Checks
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
-- New tenant: `php artisan migrate && php artisan tenant:create <name>` (served at `<name>.optics.test`).
+- New shop: `php artisan migrate && php artisan platform:onboard <name> --owner-name= --owner-phone= --branch-name= --branch-code=`
+  (served at `<name>.optics.test`; prints the owner's password once). Manage: `platform:tenants`, `platform:suspend <name>`,
+  `platform:activate <name>`, `platform:limits <name> --max-branches= --max-users= --trial-ends=YYYY-MM-DD`.

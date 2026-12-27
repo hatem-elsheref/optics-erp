@@ -9,6 +9,7 @@ use App\Modules\Auth\Data\UserData;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Support\PhoneNumber;
+use App\Modules\Auth\Support\UserRules;
 use App\Modules\Branches\Models\Branch;
 use Closure;
 use Illuminate\Validation\Rule;
@@ -33,26 +34,9 @@ trait ValidatesUserInput
         $user = $this->route('user');
 
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => [
-                'nullable', 'bail', 'string',
-                static function (string $attribute, mixed $value, Closure $fail): void {
-                    if (PhoneNumber::normalise($value) === null) {
-                        $fail('phone_invalid');
-                    }
-                },
-                Rule::unique(User::class, 'phone')->ignore($user),
-            ],
-            'username' => [
-                'nullable', 'bail', 'string', 'max:64',
-                // Signing in tells the two apart by shape, so a username never has a phone number's.
-                static function (string $attribute, mixed $value, Closure $fail): void {
-                    if (PhoneNumber::normalise($value) !== null) {
-                        $fail('username_phone_like');
-                    }
-                },
-                Rule::unique(User::class, 'username')->ignore($user),
-            ],
+            'name' => UserRules::name(),
+            'phone' => ['nullable', ...UserRules::phone(), Rule::unique(User::class, 'phone')->ignore($user)],
+            'username' => ['nullable', ...UserRules::username(), Rule::unique(User::class, 'username')->ignore($user)],
             'role_id' => ['required', 'string', Rule::exists(Role::class, 'id')],
             // The three lists are always sent: leaving one out must not quietly lift a deny.
             'branch_ids' => ['present', 'array'],

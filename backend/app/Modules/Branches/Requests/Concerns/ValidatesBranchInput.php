@@ -6,17 +6,16 @@ namespace App\Modules\Branches\Requests\Concerns;
 
 use App\Modules\Branches\Data\BranchData;
 use App\Modules\Branches\Models\Branch;
-use Illuminate\Support\Str;
+use App\Modules\Branches\Support\BranchRules;
 use Illuminate\Validation\Rule;
 
 /** What a branch may hold, the same for creating and replacing one. */
 trait ValidatesBranchInput
 {
-    /** Stored uppercase, so it is checked uppercase. */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('code'))) {
-            $this->merge(['code' => Str::upper($this->input('code'))]);
+            $this->merge(['code' => BranchRules::normaliseCode($this->input('code'))]);
         }
     }
 
@@ -26,9 +25,8 @@ trait ValidatesBranchInput
         $branch = $this->route('branch');
 
         return [
-            // Goes into document numbers: letters, digits, dashes and underscores.
-            'code' => ['required', 'string', 'max:16', 'alpha_dash:ascii', Rule::unique(Branch::class, 'code')->ignore($branch)],
-            'name' => ['required', 'string', 'max:255'],
+            'code' => [...BranchRules::code(), Rule::unique(Branch::class, 'code')->ignore($branch)],
+            'name' => BranchRules::name(),
             'phone' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
         ];
