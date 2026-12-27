@@ -8,6 +8,7 @@ import ar from '@/i18n/ar.json'
 import { maadi, makeMe, signedIn } from '@/test/me'
 import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
+import { meta, paged } from '@/test/paged'
 import { server, url } from '@/test/server'
 
 const app = (route = '/') =>
@@ -137,7 +138,7 @@ describe('header', () => {
   it('says where you are', async () => {
     signedIn()
     app('/audit')
-    server.use(http.get(url('/api/audit-events'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
+    server.use(http.get(url('/api/audit-events'), () => paged([])))
 
     const crumbs = within(await screen.findByRole('navigation', { name: ar.shell.breadcrumb }))
     expect(crumbs.getByText(ar.nav.audit).getAttribute('aria-current')).toBe('page')
@@ -175,7 +176,7 @@ describe('header', () => {
               reason: null,
             },
           ],
-          meta: { next_cursor: null },
+          meta: meta({ total: 1 }),
         }),
       ),
     )

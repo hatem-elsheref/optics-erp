@@ -336,7 +336,13 @@
     "changes": "What changed",
     "recorded": "Recorded",
     "changed": "changed",
-    "diffHint": "Changed fields come first, before in red and after in green."
+    "diffHint": "Changed fields come first, before in red and after in green.",
+    "groups": {
+      "auth": "Sign-in",
+      "user": "Staff",
+      "role": "Roles",
+      "branch": "Branches"
+    }
   },
   "profile": {
     "changePassword": "Change password",
@@ -447,7 +453,21 @@
     "clearDates": "Clear",
     "fromDay": "From {{date}}",
     "untilDay": "Until {{date}}",
-    "dateRanges": "Quick ranges"
+    "dateRanges": "Quick ranges",
+    "columns": "Columns",
+    "showColumns": "Show columns",
+    "resetColumns": "Show all columns",
+    "showResults": "Show results",
+    "pagination": "Pages",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "rangeEmpty": "No rows",
+    "perPage": "Rows per page",
+    "firstPage": "First page",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "lastPage": "Last page",
+    "page": "Page {{page}}",
+    "pageOf": "Page {{page}} of {{last}}"
   },
   "settings": {
     "title": "Settings",
@@ -571,6 +591,13 @@
     "branchName": "e.g. Maadi branch",
     "branchPhone": "0225250000",
     "address": "e.g. 12 Street 9, Maadi",
-    "hex": "#2563EB"
+    "hex": "#2563EB",
+    "branches": "Choose branches"
+  },
+  "select": {
+    "clear": "Clear choice",
+    "empty": "No matches",
+    "remove": "Remove {{name}}",
+    "addMore": "Add more…"
   }
 }

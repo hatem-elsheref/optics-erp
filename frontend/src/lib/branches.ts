@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { apiJson } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
 
-import { allPages, pageQuery } from './allPages'
+import { allPages } from './allPages'
+import { withQuery, type Paged } from './paging'
 
 /** Backend `BranchResource`. */
 export type Branch = {
@@ -16,15 +17,15 @@ export type Branch = {
   is_active: boolean
 }
 
-export type BranchPage = { data: Branch[]; meta: { next_cursor: string | null } }
+export type BranchPage = Paged<Branch>
 
-export const listBranches = (cursor: string | null, signal: AbortSignal, perPage?: number) =>
-  apiJson<BranchPage>(`/api/branches${pageQuery(cursor, perPage)}`, { signal })
+export const listBranches = (page: number, signal: AbortSignal, perPage = 100) =>
+  apiJson<BranchPage>(withQuery('/api/branches', { page, per_page: perPage }), { signal })
 
 /** All of them with `branches.all`, else the person's own. */
 export const useAllBranches = (enabled: boolean) =>
   useQuery({
     queryKey: queryKeys.branches.list({ all: true }),
-    queryFn: ({ signal }) => allPages((cursor) => listBranches(cursor, signal, 100)),
+    queryFn: ({ signal }) => allPages((page) => listBranches(page, signal)),
     enabled,
   })

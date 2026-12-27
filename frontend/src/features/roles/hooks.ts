@@ -1,20 +1,17 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
 import { patchPages } from '@/lib/patchPages'
 import type { Role } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
 
-import { deleteRole, listPermissions, listRolePage, saveRole, type RoleInput } from './api'
+import { deleteRole, listPermissions, listRolePage, saveRole, type RoleInput, type RoleQuery } from './api'
 
-/** The search is part of the key, so changing it starts again from the first page. */
-export const useRoles = (filters: { q?: string }) =>
-  useInfiniteQuery({
-    // `paged`: the cache holds pages, so a plain list of roles elsewhere must not share the key.
-    queryKey: queryKeys.roles.list({ paged: true, ...filters }),
-    queryFn: ({ pageParam, signal }) => listRolePage(filters, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.meta.next_cursor,
+/** One page of roles; the search and the page are part of the key. */
+export const useRoles = (query: RoleQuery) =>
+  useQuery({
+    queryKey: queryKeys.roles.list({ paged: true, ...query }),
+    queryFn: ({ signal }) => listRolePage(query, signal),
     placeholderData: keepPreviousData,
   })
 

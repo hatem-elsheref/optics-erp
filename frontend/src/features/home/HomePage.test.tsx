@@ -7,6 +7,7 @@ import ar from '@/i18n/ar.json'
 import type { AuditEvent } from '@/lib/audit'
 import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
+import { listQuery, paged } from '@/test/paged'
 import { server, url } from '@/test/server'
 
 import type { Dashboard } from './api'
@@ -242,11 +243,11 @@ describe('home', () => {
     const listed = [maadi, nasrCity].map((branch) => ({ ...branch, phone: null, address: null, is_active: true }))
     server.use(
       http.get(url('/api/audit-events'), ({ request }) => {
-        reads.push(Object.fromEntries(new URL(request.url).searchParams))
-        return HttpResponse.json({ data: [], meta: { next_cursor: null } })
+        reads.push(listQuery(request))
+        return paged([])
       }),
-      http.get(url('/api/branches'), () => HttpResponse.json({ data: listed, meta: { next_cursor: null } })),
-      http.get(url('/api/users'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })),
+      http.get(url('/api/branches'), () => paged(listed)),
+      http.get(url('/api/users'), () => paged([])),
     )
     const { user } = open()
 
@@ -269,7 +270,7 @@ describe('home', () => {
 
   it('opens the add-staff form on the staff screen', async () => {
     serve(minimal)
-    const empty = () => HttpResponse.json({ data: [], meta: { next_cursor: null } })
+    const empty = () => paged([])
     server.use(
       http.get(url('/api/users'), empty),
       http.get(url('/api/roles'), empty),

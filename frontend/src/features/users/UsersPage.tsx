@@ -3,29 +3,34 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 
+import { useColumns } from '@/components/data/columns'
+import { DataTable } from '@/components/data/DataTable'
 import { ListEmpty } from '@/components/data/ListEmpty'
 import { ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useListParams } from '@/lib/useListParams'
 
-import { USER_FILTERS } from './api'
+import { USER_FILTERS, USER_SORT, type User } from './api'
 import { useUsers } from './hooks'
-import { UserTable } from './UserTable'
+import { useUserColumns } from './UserTable'
 import { UserToolbar } from './UserToolbar'
 import { useUserDialogs } from './useUserDialogs'
+
+const rowId = (user: User) => user.id
 
 /** Staff. The route asks for `users.manage`, which covers every action here. */
 export function UsersPage() {
   const { t } = useTranslation()
   const params = useListParams(USER_FILTERS)
-  const list = useUsers(params.sent)
-  const users = list.data?.pages.flatMap((page) => page.data)
-  const { act, busy, dialogs } = useUserDialogs()
+  const list = useUsers(params.request)
+  const users = list.data?.data
+  const { act, busy, dialogs, beyond } = useUserDialogs()
+  const columns = useColumns('users', useUserColumns(act, busy), users ?? [], rowId)
   const addButton = useRef<HTMLButtonElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const filtered = Boolean(params.values.q || params.values.role_id || params.values.branch_id || params.values.status)
+  const filtered = params.isFiltered()
   const clear = () => params.clear(['sort'])
 
   // Sent here to add someone (the home screen's primary action): open the form once, as if the button was pressed.
@@ -37,7 +42,7 @@ export function UsersPage() {
   }, [asked, act, location.pathname, location.search, navigate])
 
   const add = (
-    <Button ref={addButton} onClick={(event) => act('add', undefined, event.currentTarget)}>
+    <Button ref={addButton} data-new-item onClick={(event) => act('add', undefined, event.currentTarget)}>
       <PlusIcon aria-hidden />
       {t('users.add')}
     </Button>
@@ -46,22 +51,18 @@ export function UsersPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={t('nav.users')} description={t('users.description')} actions={add} />
-      <UserToolbar
-        values={params.values}
-        sent={params.sent}
-        update={params.update}
-        filtered={filtered}
-        onClear={clear}
-      />
+      <UserToolbar params={params} filtered={filtered} onClear={clear} columns={columns} />
 
       {users && users.length > 0 && (
-        <UserTable
-          users={users}
+        <DataTable
+          columns={columns}
+          label={t('nav.users')}
           sort={params.values.sort}
+          sortFallback={USER_SORT}
           onSort={(sort) => params.update({ sort })}
           stale={list.isPlaceholderData}
-          act={act}
-          busy={busy}
+          onRowEnter={(user, opener) => !beyond(user) && act('edit', user, opener)}
+          cards
         />
       )}
       {users?.length === 0 && !list.isPlaceholderData && (
@@ -79,7 +80,7 @@ export function UsersPage() {
           }
         />
       )}
-      <ListStatus list={list} shown={users?.length} columns={7} />
+      <ListStatus list={list} paging={params} columns={7} />
       {dialogs}
     </div>
   )

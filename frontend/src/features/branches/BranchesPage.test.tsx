@@ -11,6 +11,7 @@ import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
 import { rowAction, rowMenu } from '@/test/rowMenu'
 import { searchOf } from '@/test/search'
+import { listQuery, paged } from '@/test/paged'
 import { server, url } from '@/test/server'
 
 import type { Branch } from './api'
@@ -25,7 +26,7 @@ const maadi: Branch = {
 }
 const closed: Branch = { id: 'b3', code: 'ZAM', name: 'الزمالك', phone: null, address: null, is_active: false }
 
-const page = (data: Branch[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+const page = (data: Branch[], options?: Parameters<typeof paged>[1]) => paged(data, options)
 
 const list = (...branches: Branch[]) => server.use(http.get(url('/api/branches'), () => page(branches)))
 
@@ -55,40 +56,22 @@ describe('branches list', () => {
     expect(button(ar.common.loadMore)).toBeNull()
   })
 
-  it('loads the next page by its cursor', async () => {
+  it('turns pages by number, with the page in the URL', async () => {
     server.use(
       http.get(url('/api/branches'), ({ request }) =>
-        new URL(request.url).searchParams.get('cursor') === 'abc' ? page([closed]) : page([maadi], 'abc'),
+        new URL(request.url).searchParams.get('page') === '2'
+          ? page([closed], { total: 16, page: 2 })
+          : page([maadi], { total: 16 }),
       ),
     )
     const { user } = open()
 
-    await user.click(await screen.findByRole('button', { name: ar.common.loadMore }))
+    await user.click(await screen.findByRole('button', { name: ar.list.page.replace('{{page}}', '2') }))
 
     expect(await row(closed.name)).toBeTruthy()
-    expect(await row(maadi.name)).toBeTruthy()
-    expect(button(ar.common.loadMore)).toBeNull()
-  })
-
-  it('keeps the focus on "load more" while it loads, and asks once', async () => {
-    let asked = 0
-    server.use(
-      http.get(url('/api/branches'), async ({ request }) => {
-        if (!new URL(request.url).searchParams.has('cursor')) return page([maadi], 'abc')
-        asked += 1
-        await delay('infinite')
-      }),
-    )
-    const { user } = open()
-    const more = await screen.findByRole('button', { name: ar.common.loadMore })
-
-    await user.click(more)
-    await waitFor(() => expect(more.getAttribute('aria-disabled')).toBe('true'))
-    await user.click(more)
-
-    expect(more.hasAttribute('disabled')).toBe(false)
-    expect(document.activeElement).toBe(more)
-    expect(asked).toBe(1)
+    expect(
+      screen.getByRole('button', { name: ar.list.page.replace('{{page}}', '2') }).getAttribute('aria-current'),
+    ).toBe('page')
   })
 
   it('says there are none', async () => {
@@ -412,7 +395,7 @@ describe('search, filters and sort', () => {
     server.use(
       http.get(url('/api/branches'), ({ request }) => {
         const query = new URL(request.url).searchParams
-        seen.push(Object.fromEntries(query))
+        seen.push(listQuery(request))
         return page(answer(query))
       }),
     )
@@ -464,7 +447,8 @@ describe('search, filters and sort', () => {
 
     // The sort is how to read the list, not a filter: it stays.
     await waitFor(() => expect(seen.at(-1)).toEqual({ sort: 'name' }))
-    expect(screen.queryByRole('button', { name: ar.list.clearFilters })).toBeNull()
+    // Always there, last in the group, but nothing is left to clear.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: ar.list.clearFilters }).disabled).toBe(true)
     expect(screen.getByRole<HTMLInputElement>('searchbox', { name: ar.branches.search }).value).toBe('')
   })
 
@@ -500,10 +484,10 @@ describe('search, filters and sort', () => {
     expect(screen.getAllByRole('button', { name: ar.branches.add })).toHaveLength(2)
   })
 
-  it('says how many are shown', async () => {
+  it('says which rows of how many are shown', async () => {
     reads()
     openWithPath()
 
-    expect(await screen.findByText(ar.common.shown.replace('{{count}}', '2'))).toBeTruthy()
+    expect(await screen.findByText('1–2 من 2')).toBeTruthy()
   })
 })

@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { apiJson } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
 
-import { allPages, pageQuery } from './allPages'
+import { allPages } from './allPages'
+import { withQuery, type Paged } from './paging'
 
 /** Backend `RoleResource`. The owner role holds `*`. */
 export type Role = {
@@ -16,13 +17,13 @@ export type Role = {
   users_count: number
 }
 
-export type RolePage = { data: Role[]; meta: { next_cursor: string | null } }
+export type RolePage = Paged<Role>
 
-export const listRoles = (cursor: string | null, signal: AbortSignal, perPage?: number) =>
-  apiJson<RolePage>(`/api/roles${pageQuery(cursor, perPage)}`, { signal })
+export const listRoles = (page: number, signal: AbortSignal, perPage = 100) =>
+  apiJson<RolePage>(withQuery('/api/roles', { page, per_page: perPage }), { signal })
 
 export const useAllRoles = () =>
   useQuery({
     queryKey: queryKeys.roles.list({ all: true }),
-    queryFn: ({ signal }) => allPages((cursor) => listRoles(cursor, signal, 100)),
+    queryFn: ({ signal }) => allPages((page) => listRoles(page, signal)),
   })

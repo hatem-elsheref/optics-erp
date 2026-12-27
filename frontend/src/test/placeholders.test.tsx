@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
@@ -8,6 +8,7 @@ import { setAppearance } from '@/lib/appearance'
 
 import { csrf, makeMe, signedIn } from './me'
 import { renderApp } from './render'
+import { paged } from './paged'
 import { server, url } from './server'
 
 /** Every text field on screen that has no placeholder (colour pickers, checkboxes and the like do not count). */
@@ -46,7 +47,7 @@ describe('placeholders', () => {
 
   it('show on the profile, the branch form and the custom theme colour', async () => {
     signedIn(makeMe())
-    server.use(http.get(url('/api/branches'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
+    server.use(http.get(url('/api/branches'), () => paged([])))
     const profile = renderApp(<AppRoutes />, { route: '/profile' })
     await screen.findByLabelText(ar.profile.currentPassword)
     expect(bare()).toEqual([])

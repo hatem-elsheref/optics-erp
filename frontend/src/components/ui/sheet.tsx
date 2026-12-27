@@ -4,9 +4,13 @@ import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DialogOverlay } from '@/components/ui/dialog'
+import { ignoreDropdownPanel, keepOpenForPanel } from '@/lib/dropdown'
 import { cn } from '@/lib/utils'
 
-export const Sheet = DialogPrimitive.Root
+/** Radix's dialog root as a sheet; a close asked while a dropdown panel is open closes the panel only. */
+export function Sheet({ onOpenChange, ...props }: ComponentProps<typeof DialogPrimitive.Root>) {
+  return <DialogPrimitive.Root onOpenChange={keepOpenForPanel(onOpenChange)} {...props} />
+}
 export const SheetTrigger = DialogPrimitive.Trigger
 export const SheetClose = DialogPrimitive.Close
 
@@ -28,13 +32,26 @@ type SheetContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
 }
 
 /** A panel that slides in from an edge: the phone menu, the "more" sheet, details beside a list. */
-export function SheetContent({ side = 'start', showClose = false, className, children, ...props }: SheetContentProps) {
+export function SheetContent({
+  side = 'start',
+  showClose = false,
+  className,
+  children,
+  onInteractOutside,
+  onEscapeKeyDown,
+  ...props
+}: SheetContentProps) {
   const { t } = useTranslation()
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="sheet-content"
+        onInteractOutside={(event) => {
+          ignoreDropdownPanel(event)
+          onInteractOutside?.(event)
+        }}
+        onEscapeKeyDown={onEscapeKeyDown}
         className={cn(
           'fixed z-50 flex flex-col bg-popover text-popover-foreground shadow-[var(--shadow-dialog)] outline-none',
           'data-[state=open]:animate-[sheet-in_260ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-[sheet-out_180ms_ease-in]',

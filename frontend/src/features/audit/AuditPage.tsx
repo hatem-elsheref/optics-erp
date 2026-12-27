@@ -2,6 +2,8 @@ import { HistoryIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useColumns } from '@/components/data/columns'
+import { DataTable } from '@/components/data/DataTable'
 import { ListEmpty } from '@/components/data/ListEmpty'
 import { ListStatus } from '@/components/ListStatus'
 import { PageHeader } from '@/components/ui/page-header'
@@ -11,22 +13,29 @@ import { useListParams } from '@/lib/useListParams'
 import type { AuditEvent } from './api'
 import { AuditDetailSheet } from './AuditDetailSheet'
 import { AuditFilterBar } from './AuditFilterBar'
-import { AuditTable } from './AuditTable'
+import { hasDetails, useAuditColumns } from './AuditTable'
 import { useAuditEvents } from './hooks'
 
 const FILTERS = ['branch_id', 'actor_id', 'event', 'from', 'to'] as const
+const rowId = (event: AuditEvent) => event.id
 
 /** The activity log, newest first. The route asks for `audit.view`. Filters live in the URL, so links can open it filtered. */
 export function AuditPage() {
   const { t } = useTranslation()
   const params = useListParams(FILTERS)
-  const list = useAuditEvents(params.values)
-  const events = list.data?.pages.flatMap((page) => page.data)
+  const list = useAuditEvents(params.values, { page: params.request.page, per_page: params.request.per_page })
+  const events = list.data?.data
   // Every branch with `branches.all`, else the person's own.
   const branches = useAllBranches(true).data ?? []
   const names = new Map(branches.map((branch) => [branch.id, branch.name]))
   const [open, setOpen] = useState<{ event: AuditEvent; opener: HTMLElement } | null>(null)
-  const filtered = Object.values(params.sent).length > 0
+  const filtered = params.isFiltered([])
+  const columns = useColumns(
+    'audit',
+    useAuditColumns({ branches: names, openId: open?.event.id, onOpen: (event, opener) => setOpen({ event, opener }) }),
+    events ?? [],
+    rowId,
+  )
 
   return (
     <div className="flex flex-col gap-5">
@@ -37,14 +46,16 @@ export function AuditPage() {
         onChange={params.update}
         filtered={filtered}
         onClear={() => params.clear()}
+        columns={columns}
       />
       {events && events.length > 0 && (
-        <AuditTable
-          events={events}
-          branches={names}
+        <DataTable
+          columns={columns}
+          label={t('nav.audit')}
           stale={list.isPlaceholderData}
-          openId={open?.event.id}
-          onOpen={(event, opener) => setOpen({ event, opener })}
+          activeId={open?.event.id}
+          onRowEnter={(event, opener) => hasDetails(event) && setOpen({ event, opener })}
+          cards
         />
       )}
       {events?.length === 0 && !list.isPlaceholderData && (
@@ -56,7 +67,7 @@ export function AuditPage() {
           description={t('audit.emptyHint')}
         />
       )}
-      <ListStatus list={list} shown={events?.length} columns={6} />
+      <ListStatus list={list} paging={params} columns={6} />
       {open && (
         <AuditDetailSheet event={open.event} branches={names} returnFocus={open.opener} onClose={() => setOpen(null)} />
       )}

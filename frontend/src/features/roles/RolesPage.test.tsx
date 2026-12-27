@@ -10,6 +10,7 @@ import en from '@/i18n/en.json'
 import { csrf, makeMe, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
 import { rowAction, rowMenu } from '@/test/rowMenu'
+import { listQuery, paged } from '@/test/paged'
 import { server, url } from '@/test/server'
 
 import type { Role } from './api'
@@ -35,7 +36,7 @@ const cashier: Role = {
 }
 const keeper: Role = { ...cashier, id: 'r3', name: 'أمين مخزن', permissions: ['settings.manage'], users_count: 0 }
 
-const page = (data: Role[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+const page = (data: Role[], options?: Parameters<typeof paged>[1]) => paged(data, options)
 const list = (...roles: Role[]) => server.use(http.get(url('/api/roles'), () => page(roles)))
 const refuse = (field: string, code: string, params: Record<string, unknown> = {}) =>
   HttpResponse.json({ message: 'no', errors: { [field]: [{ code, params }] } }, { status: 422 })
@@ -65,21 +66,23 @@ async function openRole(role: Role, label: string) {
 }
 
 describe('roles list', () => {
-  it('lists the roles with how many have each, and loads more', async () => {
+  it('lists the roles with how many have each, a page at a time', async () => {
     signedIn()
     server.use(
       http.get(url('/api/roles'), ({ request }) => {
         expect(request.headers.get('X-Branch-Id')).toBeNull()
-        return new URL(request.url).searchParams.has('cursor') ? page([keeper]) : page([cashier], 'abc')
+        return new URL(request.url).searchParams.get('page') === '2'
+          ? page([keeper], { total: 16, page: 2 })
+          : page([cashier], { total: 16 })
       }),
     )
     const { user } = open()
 
     expect(within(await row(cashier.name)).getByRole('cell', { name: '2' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: ar.common.loadMore }))
+    await user.click(screen.getByRole('button', { name: ar.list.page.replace('{{page}}', '2') }))
 
     expect(await row(keeper.name)).toBeTruthy()
-    expect(button(ar.common.loadMore)).toBeNull()
+    expect(screen.queryByRole('cell', { name: cashier.name })).toBeNull()
   })
 
   it('has a label for every permission and group, in both languages', () => {
@@ -426,7 +429,7 @@ describe('search', () => {
     const seen: Record<string, string>[] = []
     server.use(
       http.get(url('/api/roles'), ({ request }) => {
-        const query = Object.fromEntries(new URL(request.url).searchParams)
+        const query = listQuery(request)
         seen.push(query)
         return page(query.q ? [] : [cashier])
       }),

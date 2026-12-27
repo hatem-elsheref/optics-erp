@@ -18,11 +18,15 @@ type Props = {
   children: ReactNode
 }
 
+const sortDirection = (field: string, sort: string, fallback: string) => {
+  const active = sort || fallback
+  return active === field ? 'ascending' : active === `-${field}` ? 'descending' : 'none'
+}
+
 /** A column header that sorts the list: click to sort by it, again to turn it around. Says so with `aria-sort`. */
 export function SortableHead({ field, sort, fallback, onSort, numeric, className, children }: Props) {
   const { t } = useTranslation()
-  const active = sort || fallback
-  const direction = active === field ? 'ascending' : active === `-${field}` ? 'descending' : 'none'
+  const direction = sortDirection(field, sort, fallback)
   const Icon = direction === 'ascending' ? ArrowUpIcon : direction === 'descending' ? ArrowDownIcon : ChevronsUpDownIcon
 
   return (

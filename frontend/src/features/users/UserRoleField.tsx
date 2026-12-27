@@ -2,7 +2,7 @@ import { useController, type Control } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { Field } from '@/components/ui/field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select } from '@/components/ui/select'
 import type { Role } from '@/lib/roles'
 
 import { useUserAccess } from './access'
@@ -24,19 +24,21 @@ export function UserRoleField({ control, roles, current }: Props) {
   return (
     <Field label={t('users.role')} error={fieldState.error?.message}>
       {(props) => (
-        // Radix reports '' while the chosen option is not there yet; that is not a choice.
-        <Select value={field.value} onValueChange={(value) => value && field.onChange(value)}>
-          <SelectTrigger {...props} ref={field.ref}>
-            <SelectValue placeholder={t('users.chooseRole')} />
-          </SelectTrigger>
-          <SelectContent>
-            {offered.map((role) => (
-              <SelectItem key={role.id} value={role.id} disabled={!assignable(role)}>
-                {role.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Select
+          {...props}
+          ref={field.ref}
+          value={field.value}
+          onChange={field.onChange}
+          placeholder={t('users.chooseRole')}
+          options={offered.map((role) => ({
+            value: role.id,
+            label: role.name,
+            hint: role.permissions.includes('*')
+              ? t('roles.allPermissions')
+              : t('roles.permissionCount', { count: role.permissions.length }),
+            disabled: !assignable(role),
+          }))}
+        />
       )}
     </Field>
   )

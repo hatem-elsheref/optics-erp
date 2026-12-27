@@ -1,83 +1,139 @@
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
-import { Select as SelectPrimitive } from 'radix-ui'
-import type { ComponentProps } from 'react'
+import { Fragment, type ReactNode, type Ref } from 'react'
 
-import { controlClass, panelClass } from '@/components/ui/control'
+import { controlClass, listPanelClass, optionClass } from '@/components/ui/control'
+import { bridgeFocusToPanels, keepScrollInPanel, PANEL_ATTR } from '@/lib/dropdown'
 import { cn } from '@/lib/utils'
 
-export const Select = SelectPrimitive.Root
-export const SelectValue = SelectPrimitive.Value
-export const SelectGroup = SelectPrimitive.Group
+bridgeFocusToPanels()
 
-export function SelectTrigger({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>) {
-  return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      className={cn(
-        controlClass,
-        'flex items-center justify-between gap-2 text-start data-[placeholder]:text-muted-foreground/70 data-[state=open]:border-ring data-[state=open]:ring-2 data-[state=open]:ring-ring/15 [&>span]:truncate',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <SelectPrimitive.Icon asChild>
-        <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
-  )
+export type SelectOption<T extends string = string> = {
+  value: T
+  label: string
+  /** A second, quieter line under the label. */
+  hint?: string
+  /** Before the label: an avatar, a colour dot, an icon tile. */
+  picture?: ReactNode
+  /** A title above the first option of each group; the options of a group come one after the other. */
+  group?: string
+  disabled?: boolean
 }
 
-export function SelectContent({
+type SelectProps<T extends string> = {
+  value: T
+  onChange: (value: T) => void
+  options: readonly SelectOption<T>[]
+  /** Shown while nothing is chosen. */
+  placeholder?: string
+  /** Muted words before the value inside the button ("Role: Cashier"), for toolbar filters. */
+  prefix?: string
+  /** The chosen value narrows something (a set filter): the button lights quietly. */
+  lit?: boolean
+  size?: 'default' | 'sm'
+  id?: string
+  disabled?: boolean
+  className?: string
+  ref?: Ref<HTMLButtonElement>
+  'aria-label'?: string
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
+}
+
+/**
+ * The app's dropdown for short fixed lists, on Headless UI's Listbox (ported from Borshama): type-ahead, arrows,
+ * Home/End, Escape, and screen readers work as in a native select; the panel follows the page direction. For long or
+ * searched lists use `Combobox`.
+ */
+export function Select<T extends string>({
+  value,
+  onChange,
+  options,
+  placeholder,
+  prefix,
+  lit,
+  size = 'default',
   className,
-  children,
-  position = 'popper',
-  ...props
-}: ComponentProps<typeof SelectPrimitive.Content>) {
+  ref,
+  ...rest
+}: SelectProps<T>) {
+  const current = options.find((option) => option.value === value)
   return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        data-slot="select-content"
-        position={position}
-        sideOffset={6}
-        collisionPadding={12}
+    <Listbox value={value} onChange={onChange} disabled={rest.disabled}>
+      <ListboxButton
+        ref={ref}
+        id={rest.id}
+        aria-label={rest['aria-label']}
+        aria-invalid={rest['aria-invalid']}
+        aria-describedby={rest['aria-describedby']}
         className={cn(
-          panelClass,
-          'max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width)',
+          controlClass,
+          'flex cursor-default items-center justify-between gap-2 text-start data-open:border-ring data-open:ring-2 data-open:ring-ring/15',
+          size === 'sm' && 'h-9 w-auto min-w-36',
+          lit && 'border-primary/40 bg-primary/6',
           className,
         )}
-        {...props}
       >
-        <SelectPrimitive.Viewport className="max-h-72 p-1">{children}</SelectPrimitive.Viewport>
-      </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          {prefix && <span className="shrink-0 text-muted-foreground">{prefix}:</span>}
+          {current?.picture}
+          <span className={cn('truncate', !current && 'text-muted-foreground/70')}>
+            {current?.label ?? placeholder ?? '—'}
+          </span>
+        </span>
+        <ChevronsUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      </ListboxButton>
+      <ListboxOptions
+        anchor="bottom start"
+        modal={false}
+        transition
+        {...{ [PANEL_ATTR]: '' }}
+        {...keepScrollInPanel}
+        style={{ pointerEvents: 'auto' }}
+        className={listPanelClass}
+      >
+        {options.map((option, index) => (
+          <Fragment key={option.value}>
+            <GroupTitle group={option.group} previous={options[index - 1]?.group} first={index === 0} />
+            <ListboxOption value={option.value} disabled={option.disabled} className={optionClass}>
+              <OptionBody option={option} />
+            </ListboxOption>
+          </Fragment>
+        ))}
+      </ListboxOptions>
+    </Listbox>
   )
 }
 
-export function SelectLabel({ className, ...props }: ComponentProps<typeof SelectPrimitive.Label>) {
+/** A group's title, above its first option. */
+export function GroupTitle({ group, previous, first }: { group?: string; previous?: string; first: boolean }) {
+  if (!group || group === previous) return null
   return (
-    <SelectPrimitive.Label
-      className={cn('px-2.5 py-1.5 text-xs font-medium text-muted-foreground', className)}
-      {...props}
-    />
-  )
-}
-
-export function SelectItem({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>) {
-  return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      className={cn(
-        'relative flex min-h-9 w-full cursor-default items-center rounded-lg py-1.5 ps-2.5 pe-8 text-sm outline-none select-none',
-        'focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[state=checked]:font-medium',
-        className,
-      )}
-      {...props}
+    <div
+      role="presentation"
+      className={cn('px-2.5 pt-2 pb-1 text-xs font-bold text-muted-foreground', !first && 'mt-1 border-t')}
     >
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator className="absolute end-2.5 text-primary">
-        <CheckIcon className="size-4" />
-      </SelectPrimitive.ItemIndicator>
-    </SelectPrimitive.Item>
+      {group}
+    </div>
+  )
+}
+
+/** Picture, label and hint, then the check of the chosen one. Shared by Select and Combobox. */
+export function OptionBody({ option }: { option: SelectOption }) {
+  return (
+    <>
+      {option.picture}
+      <span className="min-w-0 flex-1">
+        <span data-option-label className="block break-words">
+          {option.label}
+        </span>
+        {option.hint && (
+          <span className="block truncate text-xs font-normal text-muted-foreground">
+            <bdi>{option.hint}</bdi>
+          </span>
+        )}
+      </span>
+      <CheckIcon aria-hidden className="invisible size-4 shrink-0 text-primary group-data-selected:visible" />
+    </>
   )
 }

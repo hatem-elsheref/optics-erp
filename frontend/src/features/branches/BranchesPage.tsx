@@ -2,9 +2,12 @@ import { BuildingIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ColumnsMenu } from '@/components/data/ColumnsMenu'
+import { useColumns } from '@/components/data/columns'
+import { DataTable } from '@/components/data/DataTable'
+import { DataToolbar } from '@/components/data/DataToolbar'
 import { ListEmpty } from '@/components/data/ListEmpty'
 import { SearchInput } from '@/components/data/SearchInput'
-import { Toolbar } from '@/components/data/Toolbar'
 import { ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -12,30 +15,51 @@ import { Segmented } from '@/components/ui/segmented'
 import { useAuth } from '@/lib/session'
 import { useListParams } from '@/lib/useListParams'
 
-import { BRANCH_FILTERS, type Branch } from './api'
+import { BRANCH_FILTERS, BRANCH_SORT, type Branch } from './api'
 import { BranchForm } from './BranchForm'
-import { BranchTable } from './BranchTable'
-import { useBranches } from './hooks'
+import { useBranchColumns } from './BranchTable'
+import { DeactivateDialog } from './DeactivateDialog'
+import { useBranches, useSetBranchActive } from './hooks'
 
-/** The open sheet: which branch (none for a new one) and what opened it. */
-type Editing = { branch?: Branch; opener: HTMLElement }
+/** The open sheet or confirmation: which branch (none for a new one) and what opened it. */
+type Open = { kind: 'edit' | 'close'; branch?: Branch; opener: HTMLElement }
+
+const rowId = (branch: Branch) => branch.id
 
 export function BranchesPage() {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const [editing, setEditing] = useState<Editing | null>(null)
+  const [open, setOpen] = useState<Open | null>(null)
   const params = useListParams(BRANCH_FILTERS)
-  const list = useBranches(params.sent)
-  const branches = list.data?.pages.flatMap((page) => page.data)
+  const list = useBranches(params.request)
+  const branches = list.data?.data
+  const toggle = useSetBranchActive()
   // The backend asks for both to create.
   const canCreate = can('branches.manage') && can('branches.all')
+  const canManage = can('branches.manage')
   // Without `branches.all` only one's own open branches are listed: a status filter would only empty the list.
   const canFilterStatus = can('branches.all')
-  const filtered = Boolean(params.values.q || params.values.status)
+  const filtered = params.isFiltered()
   const clear = () => params.clear(['sort'])
 
+  const columns = useColumns(
+    'branches',
+    useBranchColumns({
+      onEdit: (branch, opener) => setOpen({ kind: 'edit', branch, opener }),
+      // Closing is confirmed first; reopening is one step.
+      onToggle: (branch, opener) => {
+        if (toggle.isPending) return
+        if (branch.is_active) setOpen({ kind: 'close', branch, opener })
+        else toggle.mutate({ id: branch.id, active: true })
+      },
+      busy: toggle.isPending,
+    }),
+    branches ?? [],
+    rowId,
+  )
+
   const addButton = canCreate && (
-    <Button onClick={(event) => setEditing({ opener: event.currentTarget })}>
+    <Button data-new-item onClick={(event) => setOpen({ kind: 'edit', opener: event.currentTarget })}>
       <PlusIcon aria-hidden />
       {t('branches.add')}
     </Button>
@@ -45,29 +69,40 @@ export function BranchesPage() {
     <div className="flex flex-col gap-5">
       <PageHeader title={t('nav.branches')} description={t('branches.description')} actions={addButton} />
 
-      <Toolbar label={t('list.filters')} filtered={filtered} onClear={clear}>
-        <SearchInput label={t('branches.search')} value={params.values.q} onChange={(q) => params.update({ q })} />
-        {canFilterStatus && (
-          <Segmented
-            label={t('branches.status')}
-            value={params.values.status || 'all'}
-            onChange={(status) => params.update({ status: status === 'all' ? '' : status })}
-            options={[
-              { value: 'all', label: t('list.all') },
-              { value: 'active', label: t('branches.active') },
-              { value: 'inactive', label: t('branches.inactive') },
-            ]}
-          />
-        )}
-      </Toolbar>
+      <DataToolbar
+        label={t('list.filters')}
+        filtered={filtered}
+        activeFilters={params.values.status ? 1 : 0}
+        onClear={clear}
+        search={
+          <SearchInput label={t('branches.search')} value={params.values.q} onChange={(q) => params.update({ q })} />
+        }
+        filters={
+          canFilterStatus && (
+            <Segmented
+              label={t('branches.status')}
+              value={params.values.status || 'all'}
+              onChange={(status) => params.update({ status: status === 'all' ? '' : status })}
+              options={[
+                { value: 'all', label: t('list.all') },
+                { value: 'active', label: t('branches.active') },
+                { value: 'inactive', label: t('branches.inactive') },
+              ]}
+            />
+          )
+        }
+        end={<ColumnsMenu columns={columns} />}
+      />
 
       {branches && branches.length > 0 && (
-        <BranchTable
-          branches={branches}
+        <DataTable
+          columns={columns}
+          label={t('nav.branches')}
           sort={params.values.sort}
+          sortFallback={BRANCH_SORT}
           onSort={(sort) => params.update({ sort })}
           stale={list.isPlaceholderData}
-          onEdit={(branch, opener) => setEditing({ branch, opener })}
+          onRowEnter={canManage ? (branch, opener) => setOpen({ kind: 'edit', branch, opener }) : undefined}
         />
       )}
       {branches?.length === 0 && !list.isPlaceholderData && (
@@ -81,9 +116,19 @@ export function BranchesPage() {
         />
       )}
 
-      <ListStatus list={list} shown={branches?.length} columns={6} />
+      <ListStatus list={list} paging={params} columns={6} />
 
-      {editing && <BranchForm branch={editing.branch} returnFocus={editing.opener} onClose={() => setEditing(null)} />}
+      {open?.kind === 'edit' && (
+        <BranchForm branch={open.branch} returnFocus={open.opener} onClose={() => setOpen(null)} />
+      )}
+      {open?.kind === 'close' && open.branch && (
+        <DeactivateDialog
+          branch={open.branch}
+          returnFocus={open.opener}
+          onClose={() => setOpen(null)}
+          onConfirm={() => toggle.mutate({ id: open.branch!.id, active: false })}
+        />
+      )}
     </div>
   )
 }

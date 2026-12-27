@@ -1,5 +1,6 @@
 /** Staff are tenant-wide: no request here takes a `branchId`. */
 import { apiJson } from '@/api/http'
+import { withQuery } from '@/lib/paging'
 import type { User, UserPage } from '@/lib/users'
 
 export type { User }
@@ -22,14 +23,11 @@ export type UserFilters = Partial<Record<(typeof USER_FILTERS)[number], string>>
 /** The API's order when none is asked for. */
 export const USER_SORT = 'name'
 
-const withQuery = (path: string, params: Record<string, string | undefined>) => {
-  const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => !!entry[1]))
-  const text = query.toString()
-  return text ? `${path}?${text}` : path
-}
+/** A list request: the filters plus `page` and `per_page`. */
+export type UserQuery = UserFilters & { page?: string; per_page?: string }
 
-export const listUserPage = (filters: UserFilters, cursor: string | null, signal: AbortSignal) =>
-  apiJson<UserPage>(withQuery('/api/users', { ...filters, cursor: cursor ?? undefined }), { signal })
+export const listUserPage = (query: UserQuery, signal: AbortSignal) =>
+  apiJson<UserPage>(withQuery('/api/users', query), { signal })
 
 export const getUser = (id: string, signal: AbortSignal) =>
   apiJson<{ data: User }>(`/api/users/${encodeURIComponent(id)}`, { signal })

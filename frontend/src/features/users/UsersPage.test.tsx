@@ -10,6 +10,8 @@ import type { Role } from '@/lib/roles'
 import { csrf, maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
 import { rowAction, rowMenu, rowMenuButton } from '@/test/rowMenu'
+import { paged } from '@/test/paged'
+import { pick, picker } from '@/test/pick'
 import { server, url } from '@/test/server'
 
 import type { User } from './api'
@@ -61,7 +63,7 @@ const shopBranch = (branch: typeof maadi, over: Partial<Branch> = {}): Branch =>
   ...over,
 })
 
-const page = <Row,>(data: Row[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+const page = <Row,>(data: Row[], options?: Parameters<typeof paged>[1]) => paged(data, options)
 const list = (...users: User[]) => server.use(http.get(url('/api/users'), () => page(users)))
 const refuse = (field: string, code: string, params: Record<string, unknown> = {}) =>
   HttpResponse.json({ message: 'no', errors: { [field]: [{ code, params }] } }, { status: 422 })
@@ -84,6 +86,22 @@ const row = async (name: string) => (await screen.findByRole('cell', { name })).
 const dialog = () => screen.findByRole('dialog')
 const field = (scope: HTMLElement, name: string) => within(scope).getByLabelText<HTMLInputElement>(name)
 const group = (scope: HTMLElement, name: string) => within(scope).getByRole('group', { name })
+/** The branches the form offers, as the open picker lists them (label, then the hint). */
+async function offered(view: View & { dialog: HTMLElement }) {
+  await view.user.click(picker(ar.users.branches, view.dialog))
+  const names = (await screen.findAllByRole('option')).map((item) =>
+    Array.from(item.querySelectorAll('span > span'))
+      .map((part) => part.textContent)
+      .join(' · '),
+  )
+  await view.user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(0))
+  return names
+}
+const chips = (view: View & { dialog: HTMLElement }) =>
+  Array.from(picker(ar.users.branches, view.dialog).parentElement!.querySelectorAll('[data-chip-label]')).map(
+    (chip) => chip.textContent,
+  )
 const boxes = (scope: HTMLElement) =>
   within(scope)
     .getAllByRole('checkbox')
@@ -125,10 +143,7 @@ async function openEdit(target: User) {
   return { ...view, dialog: form }
 }
 
-async function pickRole(view: View, form: HTMLElement, name: string) {
-  await view.user.click(within(form).getByRole('combobox', { name: ar.users.role }))
-  await view.user.click(await screen.findByRole('option', { name }))
-}
+const pickRole = (view: View, form: HTMLElement, name: string) => pick(view.user, ar.users.role, name, form)
 
 const save = (view: View, form: HTMLElement) =>
   view.user.click(within(form).getByRole('button', { name: ar.common.save }))
@@ -136,11 +151,13 @@ const save = (view: View, form: HTMLElement) =>
 describe('staff list', () => {
   beforeEach(() => void signedIn(admin))
 
-  it('shows role, branches and login, and loads more', async () => {
+  it('shows role, branches and login, a page at a time', async () => {
     server.use(
       http.get(url('/api/users'), ({ request }) => {
         expect(request.headers.get('X-Branch-Id')).toBeNull()
-        return new URL(request.url).searchParams.has('cursor') ? page([boss]) : page([sara], 'abc')
+        return new URL(request.url).searchParams.get('page') === '2'
+          ? page([boss], { total: 16, page: 2 })
+          : page([sara], { total: 16 })
       }),
     )
     const view = open()
@@ -149,7 +166,7 @@ describe('staff list', () => {
     for (const text of [sara.phone!, cashier.name, maadi.name, ar.users.active]) {
       expect(within(first).getByText(text)).toBeTruthy()
     }
-    await view.user.click(screen.getByRole('button', { name: ar.common.loadMore }))
+    await view.user.click(screen.getByRole('button', { name: ar.list.page.replace('{{page}}', '2') }))
 
     expect(await row(boss.name)).toBeTruthy()
   })
@@ -209,12 +226,14 @@ describe('the form', () => {
     list(me)
     const view = await openAdd()
 
-    expect(boxes(group(view.dialog, ar.users.branches))).toEqual([maadi.name])
+    expect(await offered(view)).toEqual([`${maadi.name} · ${maadi.code}`])
     for (const name of [ar.users.grant, ar.users.deny]) {
       expect(boxes(group(view.dialog, name))).toEqual([ar.permissions.users.manage, ar.permissions.audit.view])
     }
-    await view.user.click(within(view.dialog).getByRole('combobox', { name: ar.users.role }))
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([cashier.name])
+    await view.user.click(picker(ar.users.role, view.dialog))
+    expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual([
+      expect.stringContaining(cashier.name),
+    ])
   })
 
   it('offers every branch with branches.all, marking closed ones', async () => {
@@ -222,10 +241,10 @@ describe('the form', () => {
     list()
     const view = await openAdd()
 
-    expect(boxes(group(view.dialog, ar.users.branches))).toEqual([
-      maadi.name,
-      nasrCity.name,
-      `القديم (${ar.users.inactiveBranch})`,
+    expect(await offered(view)).toEqual([
+      `${maadi.name} · ${maadi.code}`,
+      `${nasrCity.name} · ${nasrCity.code}`,
+      `القديم · OLD · ${ar.users.inactiveBranch}`,
     ])
   })
 
@@ -237,7 +256,7 @@ describe('the form', () => {
     const bodies = writes('put', '/api/users/u2', () => HttpResponse.json({ data: target }))
     const view = await openEdit(target)
 
-    expect(boxes(group(view.dialog, ar.users.branches))).toEqual([maadi.name, closed.name])
+    expect(chips(view)).toEqual([maadi.name, closed.name])
     await save(view, view.dialog)
 
     await waitFor(() => expect(bodies).toHaveLength(1))
@@ -299,7 +318,8 @@ describe('the form', () => {
     await view.user.type(field(view.dialog, ar.users.phone), '011 1234-5678')
     await view.user.type(field(view.dialog, ar.users.password), 'secret-pass')
     await pickRole(view, view.dialog, cashier.name)
-    await view.user.click(within(view.dialog).getByRole('checkbox', { name: maadi.name }))
+    await pick(view.user, ar.users.branches, maadi.name, view.dialog)
+    await view.user.keyboard('{Escape}')
     await save(view, view.dialog)
 
     expect(await row(sara.name)).toBeTruthy()

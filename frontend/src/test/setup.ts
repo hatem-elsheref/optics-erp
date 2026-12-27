@@ -1,4 +1,5 @@
 import { cleanup } from '@testing-library/react'
+import { MotionGlobalConfig } from 'motion/react'
 import { toast } from 'sonner'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 
@@ -8,6 +9,9 @@ import { syncAppearance } from '@/lib/appearance'
 import { branchStore } from '@/lib/branchStore'
 
 import { server } from './server'
+
+// Motion is checked by its own test (reduced motion); elsewhere it would only make the tests wait.
+MotionGlobalConfig.skipAnimations = true
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 

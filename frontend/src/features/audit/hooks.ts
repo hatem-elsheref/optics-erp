@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
 
@@ -16,14 +16,12 @@ export function sent(filters: AuditFilters): Partial<AuditFilters> {
   )
 }
 
-/** The filters are part of the key, so changing one starts again from the newest. */
-export function useAuditEvents(filters: AuditFilters) {
-  const query = sent(filters)
-  return useInfiniteQuery({
+/** One page of the trail, newest first; the filters and the page are part of the key. */
+export function useAuditEvents(filters: AuditFilters, paging: { page: string; per_page: string }) {
+  const query = { ...sent(filters), ...paging }
+  return useQuery({
     queryKey: queryKeys.auditEvents.list({ paged: true, ...query }),
-    queryFn: ({ pageParam, signal }) => listAuditEvents(query, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.meta.next_cursor,
+    queryFn: ({ signal }) => listAuditEvents(query, signal),
     // Every write anywhere adds to the trail, so what was read before is never taken as current.
     refetchOnMount: 'always',
     placeholderData: keepPreviousData,

@@ -55,7 +55,7 @@ function Latest() {
   // Fetched when the panel opens, and fresh each time: every write anywhere adds to the trail.
   const latest = useQuery({
     queryKey: queryKeys.auditEvents.list({ latest: true }),
-    queryFn: ({ signal }) => listAuditEvents({}, null, signal),
+    queryFn: ({ signal }) => listAuditEvents({ per_page: 10 }, signal),
     select: (page) => page.data.slice(0, SHOWN),
     refetchOnMount: 'always',
   })

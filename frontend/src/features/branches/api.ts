@@ -1,6 +1,7 @@
 /** Branches are tenant-wide: no request here takes a `branchId`. */
 import { apiJson } from '@/api/http'
 import type { Branch, BranchPage } from '@/lib/branches'
+import { withQuery } from '@/lib/paging'
 
 export type { Branch }
 
@@ -12,12 +13,11 @@ export type BranchFilters = { q: string; status: string; sort: string }
 export const BRANCH_FILTERS = ['q', 'status', 'sort'] as const satisfies readonly (keyof BranchFilters)[]
 export const BRANCH_SORT = 'code'
 
-export const listBranchPage = (filters: Partial<BranchFilters>, cursor: string | null, signal: AbortSignal) => {
-  const query = new URLSearchParams(filters as Record<string, string>)
-  if (cursor) query.set('cursor', cursor)
-  const text = query.toString()
-  return apiJson<BranchPage>(`/api/branches${text ? `?${text}` : ''}`, { signal })
-}
+/** A list request: the filters plus `page` and `per_page`. */
+export type BranchQuery = Partial<BranchFilters> & { page?: string; per_page?: string }
+
+export const listBranchPage = (query: BranchQuery, signal: AbortSignal) =>
+  apiJson<BranchPage>(withQuery('/api/branches', query), { signal })
 
 /** Creates without an `id`, else replaces that branch. */
 export const saveBranch = (input: BranchInput, id?: string) =>

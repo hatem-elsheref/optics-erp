@@ -3,9 +3,13 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ignoreDropdownPanel, keepOpenForPanel } from '@/lib/dropdown'
 import { cn } from '@/lib/utils'
 
-export const Dialog = DialogPrimitive.Root
+/** Radix's dialog root; a close asked while a dropdown panel is open closes the panel only (`keepOpenForPanel`). */
+export function Dialog({ onOpenChange, ...props }: ComponentProps<typeof DialogPrimitive.Root>) {
+  return <DialogPrimitive.Root onOpenChange={keepOpenForPanel(onOpenChange)} {...props} />
+}
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 export const DialogPortal = DialogPrimitive.Portal
@@ -30,13 +34,25 @@ type ContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
 }
 
 /** Centred with `inset-0 m-auto`, which needs no left/right and so no mirroring. */
-export function DialogContent({ className, children, hideClose, ...props }: ContentProps) {
+export function DialogContent({
+  className,
+  children,
+  hideClose,
+  onInteractOutside,
+  onEscapeKeyDown,
+  ...props
+}: ContentProps) {
   const { t } = useTranslation()
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onInteractOutside={(event) => {
+          ignoreDropdownPanel(event)
+          onInteractOutside?.(event)
+        }}
+        onEscapeKeyDown={onEscapeKeyDown}
         className={cn(
           'fixed inset-0 z-50 m-auto flex h-fit max-h-[min(90dvh,48rem)] w-[calc(100%-2rem)] max-w-lg flex-col gap-5 overflow-y-auto overscroll-contain',
           'rounded-2xl border bg-popover p-6 text-popover-foreground shadow-[var(--shadow-dialog)] outline-none',

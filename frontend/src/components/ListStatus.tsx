@@ -1,44 +1,57 @@
-import type { UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { CloudOffIcon } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { errorMessage } from '@/api/errors'
+import { Pager } from '@/components/data/Pager'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { LoadMore } from '@/components/ui/pager'
 import { TableSkeleton } from '@/components/ui/skeleton'
+import type { Paged } from '@/lib/paging'
 
 type Props = {
   list: Pick<
-    UseInfiniteQueryResult,
-    | 'isPending'
-    | 'isError'
-    | 'isFetching'
-    | 'isFetchNextPageError'
-    | 'isFetchingNextPage'
-    | 'hasNextPage'
-    | 'error'
-    | 'refetch'
-    | 'fetchNextPage'
+    UseQueryResult<Paged<unknown>>,
+    'data' | 'isPending' | 'isError' | 'isFetching' | 'isPlaceholderData' | 'error' | 'refetch'
   >
-  /** Rows shown so far: with it, a bar says how many under the list. Lists are cursor-paged, so no total. */
-  shown?: number
+  /** From `useListParams`: the page links and the rows-per-page choice. */
+  paging?: {
+    perPage: number
+    setPage: (page: number, options?: { replace?: boolean }) => void
+    setPerPage: (size: number) => void
+  }
   /** The skeleton's columns, to match the table it stands in for. */
   columns?: number
+  /** A short feed: no rows-per-page choice. */
+  fixedSize?: boolean
 }
 
-/** Under an infinite list: loading (a table-shaped skeleton), the failure with a retry, and "load more". */
-export function ListStatus({ list, shown, columns }: Props) {
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+/**
+ * Around a paged list: loading (a table-shaped skeleton), a failure with a retry, and the pager under the rows. A
+ * page past the end (rows deleted meanwhile) moves to the last one.
+ */
+export function ListStatus({ list, paging, columns, fixedSize }: Props) {
   const { t } = useTranslation()
-  const failedFirst = list.isError && !list.isFetching && !list.isFetchNextPageError
-  const canMore = list.hasNextPage && !list.isFetchNextPageError
-  // Busy only while the next page is read, not while a filter change reads the first again.
-  const busy = list.isFetchingNextPage || (list.isFetching && !list.isPending)
+  const meta = list.data?.meta
+  const past = meta !== undefined && meta.total > 0 && meta.current_page > meta.last_page
+  const setPage = paging?.setPage
+
+  useEffect(() => {
+    if (past && setPage) setPage(meta.last_page, { replace: true })
+  }, [past, setPage, meta?.last_page])
+
+  const onPage = (page: number) => {
+    setPage?.(page)
+    window.scrollTo?.({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })
+  }
 
   return (
     <>
       {list.isPending && !list.isError && <TableSkeleton columns={columns} />}
-      {failedFirst && (
+      {list.isError && !list.isFetching && !list.data && (
         <EmptyState
           tone="danger"
           icon={CloudOffIcon}
@@ -51,36 +64,26 @@ export function ListStatus({ list, shown, columns }: Props) {
           }
         />
       )}
-      {list.isError && !list.isFetching && list.isFetchNextPageError && (
+      {list.isError && !list.isFetching && list.data && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
           <p role="alert" className="font-medium text-destructive">
             {errorMessage(list.error)}
           </p>
-          <Button variant="outline" size="sm" onClick={() => void list.fetchNextPage()}>
+          <Button variant="outline" size="sm" onClick={() => void list.refetch()}>
             {t('common.retry')}
           </Button>
         </div>
       )}
-      {shown !== undefined && shown > 0 ? (
-        <LoadMore
-          shown={shown}
-          hasMore={!!canMore}
-          busy={busy}
-          onMore={() => void list.fetchNextPage()}
+      {meta && paging && meta.total > 0 && (
+        <Pager
+          meta={meta}
+          onPage={onPage}
+          perPage={paging.perPage}
+          onPerPage={paging.setPerPage}
+          busy={list.isFetching && list.isPlaceholderData}
+          fixedSize={fixedSize}
           className="px-1"
         />
-      ) : (
-        canMore && (
-          <Button
-            variant="outline"
-            className="self-center"
-            loading={busy}
-            aria-disabled={busy || undefined}
-            onClick={() => void (busy || list.fetchNextPage())}
-          >
-            {t('common.loadMore')}
-          </Button>
-        )
       )}
     </>
   )

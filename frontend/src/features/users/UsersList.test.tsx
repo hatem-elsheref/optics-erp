@@ -9,6 +9,8 @@ import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
 import { searchOf } from '@/test/search'
+import { listQuery, paged } from '@/test/paged'
+import { pick } from '@/test/pick'
 import { server, url } from '@/test/server'
 
 import type { User } from './api'
@@ -28,14 +30,14 @@ const sara: User = {
   created_at: '2026-12-01T10:00:00+00:00',
 }
 
-const page = <Row,>(data: Row[]) => HttpResponse.json({ data, meta: { next_cursor: null } })
+const page = <Row,>(data: Row[]) => paged(data)
 
 /** Serves the staff list, and collects the query string of each read. */
 function reads(answer: (query: Record<string, string>) => User[] = () => [sara]) {
   const seen: Record<string, string>[] = []
   server.use(
     http.get(url('/api/users'), ({ request }) => {
-      const query = Object.fromEntries(new URL(request.url).searchParams)
+      const query = listQuery(request)
       seen.push(query)
       return page(answer(query))
     }),
@@ -52,7 +54,6 @@ const open = (route = '/users') =>
     { route },
   )
 const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
-const filters = () => within(screen.getByRole('group', { name: ar.list.filters }))
 
 beforeEach(() => {
   signedIn(makeMe())
@@ -87,8 +88,7 @@ describe('staff search and filters', () => {
       [ar.users.branch, nasrCity.name],
       [ar.users.status, ar.users.inactive],
     ]) {
-      await user.click(filters().getByRole('combobox', { name: label }))
-      await user.click(await screen.findByRole('option', { name: option }))
+      await pick(user, label!, option!, screen.getByRole('group', { name: ar.list.filters }))
     }
 
     await waitFor(() =>

@@ -14,3 +14,16 @@ export const controlClass = cn(
 /** The panel of a select and of any menu that looks like one. */
 export const panelClass =
   'z-50 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-[var(--shadow-pop)] data-[state=open]:animate-[pop-in_140ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-[pop-out_90ms_ease-in]'
+
+/** A Headless UI dropdown panel (Select, Combobox): the same surface as a menu, anchored under its control. */
+export const listPanelClass = cn(
+  'pointer-events-auto z-[60] min-w-(--button-width) overflow-auto overscroll-contain rounded-xl border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-pop)] outline-none',
+  '[--anchor-gap:6px] [--anchor-max-height:18rem] [--anchor-padding:12px] empty:invisible',
+  'origin-(--anchor-transform-origin) transition duration-150 ease-out data-closed:scale-[0.98] data-closed:opacity-0 data-leave:duration-100 data-leave:ease-in',
+)
+
+/** One option row of a dropdown panel. */
+export const optionClass = cn(
+  'group relative flex min-h-9 cursor-default items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm select-none',
+  'data-focus:bg-accent data-focus:text-accent-foreground data-selected:font-medium data-disabled:cursor-not-allowed data-disabled:opacity-45',
+)

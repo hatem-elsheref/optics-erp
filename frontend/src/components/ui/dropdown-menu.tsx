@@ -70,6 +70,17 @@ export function DropdownMenuSeparator({ className, ...props }: ComponentProps<ty
   return <Menu.Separator className={cn('-mx-1 my-1 h-px bg-border', className)} {...props} />
 }
 
+export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
+  return (
+    <Menu.CheckboxItem className={cn(item, 'ps-8', className)} {...props}>
+      <Menu.ItemIndicator className="absolute start-2.5">
+        <CheckIcon className="!text-primary" />
+      </Menu.ItemIndicator>
+      {children}
+    </Menu.CheckboxItem>
+  )
+}
+
 /** A key hint at the end of an item. */
 export function DropdownMenuShortcut({ className, ...props }: ComponentProps<'span'>) {
   return <span dir="ltr" className={cn('ms-auto text-xs text-muted-foreground', className)} {...props} />

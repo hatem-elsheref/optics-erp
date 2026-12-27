@@ -336,7 +336,13 @@
     "changes": "ما الذي تغيّر",
     "recorded": "ما سُجّل",
     "changed": "تغيّر",
-    "diffHint": "الحقول التي تغيّرت تأتي أولاً: القيمة السابقة بالأحمر والجديدة بالأخضر."
+    "diffHint": "الحقول التي تغيّرت تأتي أولاً: القيمة السابقة بالأحمر والجديدة بالأخضر.",
+    "groups": {
+      "auth": "الدخول",
+      "user": "الموظفون",
+      "role": "الأدوار",
+      "branch": "الفروع"
+    }
   },
   "profile": {
     "changePassword": "تغيير كلمة المرور",
@@ -447,7 +453,21 @@
     "clearDates": "مسح",
     "fromDay": "من {{date}}",
     "untilDay": "حتى {{date}}",
-    "dateRanges": "فترات جاهزة"
+    "dateRanges": "فترات جاهزة",
+    "columns": "الأعمدة",
+    "showColumns": "إظهار الأعمدة",
+    "resetColumns": "إظهار كل الأعمدة",
+    "showResults": "عرض النتائج",
+    "pagination": "الصفحات",
+    "range": "{{from}}–{{to}} من {{total}}",
+    "rangeEmpty": "لا صفوف",
+    "perPage": "صفوف في الصفحة",
+    "firstPage": "الصفحة الأولى",
+    "previousPage": "الصفحة السابقة",
+    "nextPage": "الصفحة التالية",
+    "lastPage": "الصفحة الأخيرة",
+    "page": "صفحة {{page}}",
+    "pageOf": "صفحة {{page}} من {{last}}"
   },
   "settings": {
     "title": "الإعدادات",
@@ -571,6 +591,13 @@
     "branchName": "مثال: فرع المعادي",
     "branchPhone": "0225250000",
     "address": "مثال: 12 شارع 9، المعادي",
-    "hex": "#2563EB"
+    "hex": "#2563EB",
+    "branches": "اختر الفروع"
+  },
+  "select": {
+    "clear": "مسح الاختيار",
+    "empty": "لا نتائج مطابقة",
+    "remove": "إزالة {{name}}",
+    "addMore": "أضف المزيد…"
   }
 }

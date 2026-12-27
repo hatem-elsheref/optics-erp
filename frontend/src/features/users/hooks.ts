@@ -1,19 +1,11 @@
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
 import { useAllBranches } from '@/lib/branches'
 import { useAllRoles } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
 import { listAuditEvents } from '@/lib/audit'
-import { patchPages } from '@/lib/patchPages'
-import type { UserPage } from '@/lib/users'
+import { findInPages, patchPages } from '@/lib/patchPages'
 
 import {
   getUser,
@@ -22,18 +14,15 @@ import {
   saveUser,
   setUserActive,
   type User,
-  type UserFilters,
+  type UserQuery,
   type UserInput,
 } from './api'
 
-/** The filters are part of the key, so changing one starts again from the first page. */
-export const useUsers = (filters: UserFilters) =>
-  useInfiniteQuery({
-    // `paged`: the cache holds pages, so a plain list of users elsewhere must not share the key.
-    queryKey: queryKeys.users.list({ paged: true, ...filters }),
-    queryFn: ({ pageParam, signal }) => listUserPage(filters, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.meta.next_cursor,
+/** One page of staff; the filters and the page are part of the key. The last page stays while the next is read. */
+export const useUsers = (query: UserQuery) =>
+  useQuery({
+    queryKey: queryKeys.users.list({ paged: true, ...query }),
+    queryFn: ({ signal }) => listUserPage(query, signal),
     placeholderData: keepPreviousData,
   })
 
@@ -43,26 +32,19 @@ export function useUser(id: string) {
   return useQuery({
     queryKey: queryKeys.users.detail(id),
     queryFn: async ({ signal }) => (await getUser(id, signal)).data,
-    placeholderData: () => {
-      for (const [, data] of client.getQueriesData<InfiniteData<UserPage>>({ queryKey: queryKeys.users.all() })) {
-        const found = data?.pages?.flatMap((page) => page.data).find((user) => user.id === id)
-        if (found) return found
-      }
-      return undefined
-    },
+    placeholderData: () => findInPages<User>(client, queryKeys.users.all(), (user) => user.id === id),
   })
 }
 
 /** What was done to this person, newest first (the trail filtered by subject). Needs `audit.view`. */
-export const useUserActivity = (id: string, enabled: boolean) => {
-  const filters = { subject_type: 'user', subject_id: id }
-  return useInfiniteQuery({
-    queryKey: queryKeys.auditEvents.list({ paged: true, ...filters }),
-    queryFn: ({ pageParam, signal }) => listAuditEvents(filters, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.meta.next_cursor,
+export const useUserActivity = (id: string, page: number, enabled: boolean) => {
+  const query = { subject_type: 'user', subject_id: id, page: String(page), per_page: '10' }
+  return useQuery({
+    queryKey: queryKeys.auditEvents.list({ paged: true, ...query }),
+    queryFn: ({ signal }) => listAuditEvents(query, signal),
     enabled,
     refetchOnMount: 'always',
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -1,11 +1,12 @@
 import { screen } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { makeMe, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
+import { paged } from '@/test/paged'
 import { server, url } from '@/test/server'
 
 const link = (name: string) => screen.queryByRole('link', { name })
@@ -33,8 +34,8 @@ describe('permissions', () => {
     ['/profile', 'profile'],
   ] as const)('opens %s for someone who may', async (route, name) => {
     signedIn()
-    server.use(http.get(url('/api/branches'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
-    server.use(http.get(url('/api/roles'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
+    server.use(http.get(url('/api/branches'), () => paged([])))
+    server.use(http.get(url('/api/roles'), () => paged([])))
     renderApp(<AppRoutes />, { route })
 
     expect(await screen.findByRole('heading', { name: ar.nav[name] })).toBeTruthy()

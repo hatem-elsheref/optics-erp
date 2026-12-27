@@ -1,125 +1,114 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import type { Column } from '@/components/data/columns'
 import { RowActions } from '@/components/data/RowActions'
-import { SortableHead } from '@/components/data/SortableHead'
 import { Avatar } from '@/components/layout/Avatar'
 import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAllRoles } from '@/lib/roles'
-import { nextSort } from '@/lib/useListParams'
-import { cn } from '@/lib/utils'
 
 import { givesAllBranches } from './access'
-import { USER_SORT, type User } from './api'
+import type { User } from './api'
 import { BranchChips } from './BranchChips'
 import { LastSeen } from './LastSeen'
 import type { UserAction } from './useUserDialogs'
 import { useUserRowActions } from './useUserRowActions'
 
-type Props = {
-  users: User[]
-  sort: string
-  onSort: (sort: string) => void
-  stale?: boolean
-  act: (action: UserAction, user: User, opener: HTMLElement) => void
-  busy: boolean
-}
-
-/** A row takes the focus, and Enter on it edits; the name opens the person's page. */
-export function UserTable({ users, sort, onSort, stale, act, busy }: Props) {
+/** The staff table's columns: the name opens the person's page; the ⋮ menu holds what may be done to them. */
+export function useUserColumns(
+  act: (action: UserAction, user: User, opener: HTMLElement) => void,
+  busy: boolean,
+): Column<User>[] {
   const { t } = useTranslation()
-  const roles = useAllRoles().data ?? []
+  const roles = useAllRoles().data
   const { actionsFor, beyond, isSelf } = useUserRowActions(act, busy)
-  const sortBy = (field: string) => onSort(nextSort(sort, field, USER_SORT))
-  const head = (field: string, label: string, className?: string) => (
-    <SortableHead field={field} sort={sort} fallback={USER_SORT} onSort={sortBy} className={className}>
-      {label}
-    </SortableHead>
-  )
 
-  return (
-    <Table className={cn('transition-opacity', stale && 'opacity-60')}>
-      <TableHeader>
-        <TableRow>
-          {head('name', t('users.name'))}
-          <TableHead className="max-md:hidden">{t('users.phone')}</TableHead>
-          <TableHead>{t('users.role')}</TableHead>
-          <TableHead className="max-lg:hidden">{t('users.branches')}</TableHead>
-          <TableHead>{t('users.status')}</TableHead>
-          {head('last_login_at', t('users.lastLogin'), 'max-sm:hidden')}
-          <TableHead className="w-12">
-            <span className="sr-only">{t('users.actions')}</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {users.map((user) => {
-          const out = beyond(user)
-          const role = roles.find(({ id }) => id === user.role.id)
-          const everywhere =
-            user.branches.length === 0 &&
-            role !== undefined &&
-            givesAllBranches(role, user.permissions_grant, user.permissions_deny)
-          return (
-            <TableRow
-              key={user.id}
-              tabIndex={0}
-              onKeyDown={(event) => {
-                if (!out && event.key === 'Enter' && event.target === event.currentTarget) {
-                  event.preventDefault()
-                  act('edit', user, event.currentTarget)
-                }
-              }}
+  return [
+    {
+      id: 'name',
+      header: t('users.name'),
+      sort: 'name',
+      card: 'title',
+      cell: (user) => (
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={user.name} tone={isSelf(user) ? 'primary' : 'neutral'} />
+          <div className="min-w-0 leading-tight">
+            <Link
+              to={`/users/${user.id}`}
+              className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
             >
-              <TableCell>
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={user.name} tone={isSelf(user) ? 'primary' : 'neutral'} />
-                  <div className="min-w-0 leading-tight">
-                    <Link
-                      to={`/users/${user.id}`}
-                      className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
-                    >
-                      {user.name}
-                    </Link>
-                    <span aria-hidden className="block truncate text-xs text-muted-foreground" dir="ltr">
-                      {user.username ? `@${user.username}` : isSelf(user) ? t('users.you') : ''}
-                    </span>
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell className="text-muted-foreground tabular-nums max-md:hidden">
-                <span dir="ltr">{user.phone}</span>
-              </TableCell>
-              <TableCell>
-                <Badge tone="outline">{user.role.name}</Badge>
-              </TableCell>
-              <TableCell className="max-lg:hidden">
-                {everywhere ? (
-                  <span className="text-sm text-muted-foreground">{t('users.everyBranch')}</span>
-                ) : (
-                  <BranchChips branches={user.branches} />
-                )}
-              </TableCell>
-              <TableCell>
-                <Badge tone={user.is_active ? 'success' : 'neutral'} dot>
-                  {t(user.is_active ? 'users.active' : 'users.inactive')}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground max-sm:hidden">
-                <LastSeen at={user.last_login_at} />
-              </TableCell>
-              <TableCell className="px-2 text-end">
-                {out ? (
-                  <span className="text-xs whitespace-nowrap text-muted-foreground">{t('users.beyond')}</span>
-                ) : (
-                  <RowActions label={t('list.rowActions', { name: user.name })} actions={actionsFor(user)} />
-                )}
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
-  )
+              {user.name}
+            </Link>
+            <span aria-hidden className="block truncate text-xs text-muted-foreground" dir="ltr">
+              {user.username ? `@${user.username}` : isSelf(user) ? t('users.you') : ''}
+            </span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: 'phone',
+      header: t('users.phone'),
+      hideBelow: 'md',
+      hideable: true,
+      className: 'text-muted-foreground tabular-nums',
+      cell: (user) => (user.phone ? <span dir="ltr">{user.phone}</span> : '—'),
+    },
+    {
+      id: 'role',
+      header: t('users.role'),
+      hideable: true,
+      cell: (user) => <Badge tone="outline">{user.role.name}</Badge>,
+    },
+    {
+      id: 'branches',
+      header: t('users.branches'),
+      hideBelow: 'lg',
+      hideable: true,
+      cell: (user) => {
+        const role = roles?.find(({ id }) => id === user.role.id)
+        const everywhere =
+          user.branches.length === 0 &&
+          role !== undefined &&
+          givesAllBranches(role, user.permissions_grant, user.permissions_deny)
+        return everywhere ? (
+          <span className="text-sm text-muted-foreground">{t('users.everyBranch')}</span>
+        ) : (
+          <BranchChips branches={user.branches} />
+        )
+      },
+    },
+    {
+      id: 'status',
+      header: t('users.status'),
+      hideable: true,
+      cell: (user) => (
+        <Badge tone={user.is_active ? 'success' : 'neutral'} dot>
+          {t(user.is_active ? 'users.active' : 'users.inactive')}
+        </Badge>
+      ),
+    },
+    {
+      id: 'last_login_at',
+      header: t('users.lastLogin'),
+      sort: 'last_login_at',
+      hideBelow: 'sm',
+      hideable: true,
+      className: 'text-sm text-muted-foreground',
+      cell: (user) => <LastSeen at={user.last_login_at} />,
+    },
+    {
+      id: 'actions',
+      header: t('users.actions'),
+      srHeader: true,
+      card: 'end',
+      className: 'w-12 px-2 text-end',
+      cell: (user) =>
+        beyond(user) ? (
+          <span className="text-xs whitespace-nowrap text-muted-foreground">{t('users.beyond')}</span>
+        ) : (
+          <RowActions label={t('list.rowActions', { name: user.name })} actions={actionsFor(user)} />
+        ),
+    },
+  ]
 }

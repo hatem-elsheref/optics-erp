@@ -2,9 +2,12 @@ import { PlusIcon, ShieldIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ColumnsMenu } from '@/components/data/ColumnsMenu'
+import { useColumns } from '@/components/data/columns'
+import { DataTable } from '@/components/data/DataTable'
+import { DataToolbar } from '@/components/data/DataToolbar'
 import { ListEmpty } from '@/components/data/ListEmpty'
 import { SearchInput } from '@/components/data/SearchInput'
-import { Toolbar } from '@/components/data/Toolbar'
 import { ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -15,7 +18,9 @@ import { ROLE_FILTERS, type Role } from './api'
 import { DeleteRoleDialog } from './DeleteRoleDialog'
 import { useRoles } from './hooks'
 import { RoleForm } from './RoleForm'
-import { RoleTable } from './RoleTable'
+import { useRoleColumns } from './RoleTable'
+
+const rowId = (role: Role) => role.id
 
 export function RolesPage() {
   const { t } = useTranslation()
@@ -25,13 +30,22 @@ export function RolesPage() {
   const [editing, setEditing] = useState<{ role?: Role; opener: HTMLElement } | null>(null)
   const [deleting, setDeleting] = useState<{ role: Role; opener: HTMLElement } | null>(null)
   const params = useListParams(ROLE_FILTERS)
-  const list = useRoles(params.sent)
-  const roles = list.data?.pages.flatMap((page) => page.data)
-  const filtered = Boolean(params.values.q)
+  const list = useRoles(params.request)
+  const roles = list.data?.data
+  const filtered = params.isFiltered()
   const clear = () => params.clear()
+  const columns = useColumns(
+    'roles',
+    useRoleColumns({
+      onOpen: (role, opener) => setEditing({ role, opener }),
+      onDelete: (role, opener) => setDeleting({ role, opener }),
+    }),
+    roles ?? [],
+    rowId,
+  )
 
   const addButton = canWrite && (
-    <Button onClick={(event) => setEditing({ opener: event.currentTarget })}>
+    <Button data-new-item onClick={(event) => setEditing({ opener: event.currentTarget })}>
       <PlusIcon aria-hidden />
       {t('roles.add')}
     </Button>
@@ -41,16 +55,22 @@ export function RolesPage() {
     <div className="flex flex-col gap-5">
       <PageHeader titleRef={heading} title={t('nav.roles')} description={t('roles.description')} actions={addButton} />
 
-      <Toolbar label={t('list.filters')} filtered={filtered} onClear={clear}>
-        <SearchInput label={t('roles.search')} value={params.values.q} onChange={(q) => params.update({ q })} />
-      </Toolbar>
+      <DataToolbar
+        label={t('list.filters')}
+        filtered={filtered}
+        onClear={clear}
+        search={
+          <SearchInput label={t('roles.search')} value={params.values.q} onChange={(q) => params.update({ q })} />
+        }
+        end={<ColumnsMenu columns={columns} />}
+      />
 
       {roles && roles.length > 0 && (
-        <RoleTable
-          roles={roles}
+        <DataTable
+          columns={columns}
+          label={t('nav.roles')}
           stale={list.isPlaceholderData}
-          onOpen={(role, opener) => setEditing({ role, opener })}
-          onDelete={(role, opener) => setDeleting({ role, opener })}
+          onRowEnter={(role, opener) => setEditing({ role, opener })}
         />
       )}
       {roles?.length === 0 && !list.isPlaceholderData && (
@@ -63,7 +83,7 @@ export function RolesPage() {
           action={addButton}
         />
       )}
-      <ListStatus list={list} shown={roles?.length} columns={4} />
+      <ListStatus list={list} paging={params} columns={4} />
 
       {editing && <RoleForm role={editing.role} returnFocus={editing.opener} onClose={() => setEditing(null)} />}
       {deleting && (

@@ -1,5 +1,8 @@
 import { useState } from 'react'
 
+import { useAllRoles } from '@/lib/roles'
+
+import { useUserAccess } from './access'
 import type { User } from './api'
 import { DeactivateDialog } from './DeactivateDialog'
 import { useSetUserActive } from './hooks'
@@ -17,6 +20,10 @@ type Open = { kind: 'add' | 'edit' | 'reset' | 'deactivate'; user?: User; opener
 export function useUserDialogs() {
   const [open, setOpen] = useState<Open | null>(null)
   const toggle = useSetUserActive()
+  const { outOfReach } = useUserAccess()
+  const roles = useAllRoles().data ?? []
+  /** Someone this person may not touch (backend rules): no edit, no actions. */
+  const beyond = (user: User) => outOfReach(user, roles)
 
   const act = (action: UserAction, user: User | undefined, opener: HTMLElement) => {
     if (action !== 'toggle') return setOpen({ kind: action, user, opener })
@@ -44,5 +51,5 @@ export function useUserDialogs() {
     )
   }
 
-  return { act, busy: toggle.isPending, dialogs }
+  return { act, busy: toggle.isPending, dialogs, beyond }
 }

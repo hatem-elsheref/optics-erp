@@ -1,49 +1,56 @@
 import { useTranslation } from 'react-i18next'
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { Combobox } from '@/components/ui/combobox'
+import { Select, type SelectOption } from '@/components/ui/select'
 
 type Props = {
   /** Names the control, and leads its text ("Role: Cashier"). */
   label: string
   value: string
-  options: { value: string; label: string }[]
+  options: SelectOption[]
   onChange: (value: string) => void
   /** The words for "not filtered"; "All" by default. */
   allLabel?: string
+  /** Type to filter: on by default from 8 options (people, long lists). */
+  searchable?: boolean
   className?: string
 }
 
-/** Stands for "not filtered": an option cannot have an empty value. */
-const ALL = 'all'
-
-/** A compact toolbar filter. Set, it lights quietly so a filtered list never passes for the whole one. */
-export function FilterSelect({ label, value, options, onChange, allLabel, className }: Props) {
+/**
+ * A compact toolbar filter on the app's Select (or Combobox for long lists). Set, it lights quietly so a filtered list
+ * never passes for the whole one.
+ */
+export function FilterSelect({ label, value, options, onChange, allLabel, searchable, className }: Props) {
   const { t } = useTranslation()
+  const all = allLabel ?? t('list.all')
+
+  if (searchable ?? options.length > 8) {
+    return (
+      <Combobox
+        aria-label={label}
+        prefix={label}
+        placeholder={all}
+        value={value}
+        options={options}
+        onChange={onChange}
+        clearable
+        lit={value !== ''}
+        size="sm"
+        className={className}
+      />
+    )
+  }
 
   return (
-    <Select value={value || ALL} onValueChange={(next) => onChange(next === ALL ? '' : next)}>
-      <SelectTrigger
-        aria-label={label}
-        className={cn(
-          'h-9 w-auto min-w-36 gap-1.5 [&>span]:flex [&>span]:items-center [&>span]:gap-1.5',
-          value && 'border-primary/40 bg-primary/6',
-          className,
-        )}
-      >
-        <span aria-hidden className="text-muted-foreground">
-          {label}:
-        </span>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{allLabel ?? t('list.all')}</SelectItem>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Select
+      aria-label={label}
+      prefix={label}
+      value={value}
+      options={[{ value: '', label: all }, ...options]}
+      onChange={onChange}
+      lit={value !== ''}
+      size="sm"
+      className={className}
+    />
   )
 }

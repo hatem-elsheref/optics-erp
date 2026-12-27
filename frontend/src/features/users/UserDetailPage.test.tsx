@@ -7,6 +7,7 @@ import ar from '@/i18n/ar.json'
 import type { Role } from '@/lib/roles'
 import { csrf, maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
+import { listQuery, paged } from '@/test/paged'
 import { server, url } from '@/test/server'
 
 import type { User } from './api'
@@ -37,7 +38,7 @@ const sara: User = {
   created_at: '2026-12-01T10:00:00+00:00',
 }
 
-const page = <Row,>(data: Row[]) => HttpResponse.json({ data, meta: { next_cursor: null } })
+const page = <Row,>(data: Row[]) => paged(data)
 const serve = (user: User | null) =>
   server.use(
     http.get(url('/api/users/:id'), () =>
@@ -139,7 +140,7 @@ describe('activity', () => {
     let asked: Record<string, string> | null = null
     server.use(
       http.get(url('/api/audit-events'), ({ request }) => {
-        asked = Object.fromEntries(new URL(request.url).searchParams)
+        asked = listQuery(request)
         return page([
           {
             id: 'e1',
@@ -159,7 +160,7 @@ describe('activity', () => {
     await user.click(await screen.findByRole('tab', { name: ar.users.activity }))
 
     expect(await screen.findByText(ar.audit.events.user.password_reset)).toBeTruthy()
-    expect(asked).toEqual({ subject_type: 'user', subject_id: 'u2' })
+    expect(asked).toEqual({ subject_type: 'user', subject_id: 'u2', per_page: '10' })
     expect(screen.getByText(ar.users.by.replace('{{name}}', 'منى'))).toBeTruthy()
   })
 

@@ -9,6 +9,8 @@ import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
 import { searchOf } from '@/test/search'
+import { listQuery, paged } from '@/test/paged'
+import { option as pickOption, picker } from '@/test/pick'
 import { server, url } from '@/test/server'
 
 import type { AuditEvent } from './api'
@@ -25,7 +27,7 @@ const event = (over: Partial<AuditEvent>): AuditEvent => ({
   reason: null,
   ...over,
 })
-const page = (data: unknown[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+const page = (data: unknown[], options?: Parameters<typeof paged>[1]) => paged(data, options)
 
 /** Serves the trail, and collects the query string of each read. */
 function trail(answer: (query: URLSearchParams) => Response = () => page([event({})])) {
@@ -34,7 +36,7 @@ function trail(answer: (query: URLSearchParams) => Response = () => page([event(
     http.get(url('/api/audit-events'), ({ request }) => {
       expect(request.headers.get('X-Branch-Id')).toBeNull()
       const query = new URL(request.url).searchParams
-      reads.push(Object.fromEntries(query))
+      reads.push(listQuery(request))
       return answer(query)
     }),
   )
@@ -54,9 +56,9 @@ const day = (date: string) => document.querySelector<HTMLElement>(`[data-day="${
 
 async function choose(view: ReturnType<typeof open>, label: string, option: string) {
   // The header has a branch picker of the same name.
-  const filters = within(await screen.findByRole('group', { name: ar.audit.filters }))
-  await view.user.click(filters.getByRole('combobox', { name: label }))
-  await view.user.click(await screen.findByRole('option', { name: option }))
+  const filters = await screen.findByRole('group', { name: ar.audit.filters })
+  await view.user.click(picker(label, filters))
+  await view.user.click(await pickOption(option))
 }
 
 beforeEach(() => {
@@ -80,7 +82,7 @@ describe('activity log', () => {
 
     const found = await row('حاتم')
     expect(within(found).getByText(ar.audit.events.branch.updated)).toBeTruthy()
-    expect(within(found).getByText('فرع المعادي')).toBeTruthy()
+    expect(within(found).getAllByText('فرع المعادي').length).toBeGreaterThan(0)
     expect(await within(found).findByText(maadi.name)).toBeTruthy()
     // 22:30 UTC is past midnight in Cairo.
     expect(found.textContent).toMatch(/27.*12:30/)
@@ -138,15 +140,17 @@ describe('activity log', () => {
     expect(reads).toEqual([{ to: '2026-12-27' }])
   })
 
-  it('appends the next page, and starts over when a filter changes', async () => {
+  it('turns to the next page, and starts over when a filter changes', async () => {
     const reads = trail((query) =>
-      query.has('cursor') ? page([event({ id: 'e2', actor_name: 'سارة' })]) : page([event({})], 'next'),
+      query.get('page') === '2'
+        ? page([event({ id: 'e2', actor_name: 'سارة' })], { total: 16, page: 2 })
+        : page([event({})], { total: 16 }),
     )
     const view = open()
-    await view.user.click(await screen.findByRole('button', { name: ar.common.loadMore }))
+    await view.user.click(await screen.findByRole('button', { name: ar.list.page.replace('{{page}}', '2') }))
 
     expect(await row('سارة')).toBeTruthy()
-    expect(await row('حاتم')).toBeTruthy()
+    expect(reads.at(-1)).toEqual({ page: '2' })
 
     await choose(view, ar.audit.branch, maadi.name)
     await waitFor(() => expect(reads.at(-1)).toEqual({ branch_id: maadi.id }))

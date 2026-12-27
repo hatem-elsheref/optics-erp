@@ -1,17 +1,14 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
 
-import { listBranchPage, saveBranch, setBranchActive, type BranchFilters, type BranchInput } from './api'
+import { listBranchPage, saveBranch, setBranchActive, type BranchQuery, type BranchInput } from './api'
 
-/** The filters are part of the key, so changing one starts again from the first page. */
-export const useBranches = (filters: Partial<BranchFilters>) =>
-  useInfiniteQuery({
-    // `paged`: the cache holds pages, so a plain list of branches elsewhere must not share the key.
-    queryKey: queryKeys.branches.list({ paged: true, ...filters }),
-    queryFn: ({ pageParam, signal }) => listBranchPage(filters, pageParam, signal),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.meta.next_cursor,
+/** One page of branches; the filters and the page are part of the key. */
+export const useBranches = (query: BranchQuery) =>
+  useQuery({
+    queryKey: queryKeys.branches.list({ paged: true, ...query }),
+    queryFn: ({ signal }) => listBranchPage(query, signal),
     // The rows stay while a new search is read, so the table does not blink on every key.
     placeholderData: keepPreviousData,
   })
