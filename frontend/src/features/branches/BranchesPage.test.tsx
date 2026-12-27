@@ -7,7 +7,10 @@ import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { csrf, makeMe, signedIn } from '@/test/me'
+import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
+import { rowAction, rowMenu } from '@/test/rowMenu'
+import { searchOf } from '@/test/search'
 import { server, url } from '@/test/server'
 
 import type { Branch } from './api'
@@ -112,21 +115,22 @@ describe('what each person may do', () => {
   it('hides "add" and "activate" without branches.all', async () => {
     signedIn(makeMe({ permissions: ['branches.manage'] }))
     list(maadi, closed)
-    open()
+    const { user } = open()
 
     const first = await row(maadi.name)
     expect(button(ar.branches.add)).toBeNull()
-    expect(button(ar.common.edit, first)).toBeTruthy()
-    expect(button(ar.branches.deactivate, first)).toBeTruthy()
-    expect(button(ar.branches.activate, await row(closed.name))).toBeNull()
+    expect(await rowMenu(user, first)).toEqual([ar.common.edit, ar.branches.deactivate])
+    expect(await rowMenu(user, await row(closed.name))).toEqual([ar.common.edit])
+    // Only one's own open branches are listed, so there is no status filter.
+    expect(screen.queryByRole('radiogroup', { name: ar.branches.status })).toBeNull()
   })
 
   it('offers everything with both permissions', async () => {
     signedIn()
     list(maadi, closed)
-    open()
+    const { user } = open()
 
-    expect(button(ar.branches.activate, await row(closed.name))).toBeTruthy()
+    expect(await rowMenu(user, await row(closed.name))).toEqual([ar.common.edit, ar.branches.activate])
     expect(button(ar.branches.add)).toBeTruthy()
   })
 })
@@ -278,7 +282,7 @@ describe('adding and editing', () => {
       }),
     )
     const { user } = open()
-    await user.click(within(await row(maadi.name)).getByRole('button', { name: ar.common.edit }))
+    await rowAction(user, await row(maadi.name), ar.common.edit)
 
     await user.clear(field(ar.branches.code))
     await user.type(field(ar.branches.code), 'NEW')
@@ -311,13 +315,14 @@ describe('closing and reopening', () => {
       }),
     )
     const { user } = open()
-    const deactivate = within(await row(maadi.name)).getByRole('button', { name: ar.branches.deactivate })
+    const trigger = within(await row(maadi.name)).getByRole('button')
 
-    deactivate.focus()
+    trigger.focus()
     await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('menuitem', { name: ar.branches.deactivate }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: ar.branches.deactivate }))
 
-    expect(await screen.findByText(ar.branches.inactive)).toBeTruthy()
+    expect(await within(await row(maadi.name)).findByText(ar.branches.inactive)).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -333,8 +338,7 @@ describe('closing and reopening', () => {
       }),
     )
     const view = open()
-    const opener = within(await row(maadi.name)).getByRole('button', { name: ar.branches.deactivate })
-    await view.user.click(opener)
+    const opener = await rowAction(view.user, await row(maadi.name), ar.branches.deactivate)
     const dialog = await screen.findByRole('dialog', { name: title })
     return { ...view, opener, dialog, sent: () => sent }
   }
@@ -366,7 +370,7 @@ describe('closing and reopening', () => {
     expect(within(dialog).getByText(ar.branches.deactivateNoReopen, { exact: false })).toBeTruthy()
   })
 
-  it('keeps the focus on a row button while it works, and sends once', async () => {
+  it('keeps the focus on the row menu while it works, and sends once', async () => {
     list(closed)
     let sent = 0
     server.use(
@@ -376,14 +380,15 @@ describe('closing and reopening', () => {
       }),
     )
     const { user } = open()
-    const activate = within(await row(closed.name)).getByRole('button', { name: ar.branches.activate })
+    const trigger = await rowAction(user, await row(closed.name), ar.branches.activate)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
 
-    await user.click(activate)
-    await waitFor(() => expect(activate.getAttribute('aria-disabled')).toBe('true'))
+    await user.click(trigger)
+    const activate = await screen.findByRole('menuitem', { name: ar.branches.activate })
+    expect(activate.getAttribute('aria-disabled')).toBe('true')
     await user.click(activate)
 
     expect(activate.hasAttribute('disabled')).toBe(false)
-    expect(document.activeElement).toBe(activate)
     expect(sent).toBe(1)
   })
 
@@ -392,8 +397,113 @@ describe('closing and reopening', () => {
     server.use(http.post(url('/api/branches/b3/activate'), () => refuse('branch', 'limit_branches', { max: 2 })))
     const { user } = open()
 
-    await user.click(within(await row(closed.name)).getByRole('button', { name: ar.branches.activate }))
+    await rowAction(user, await row(closed.name), ar.branches.activate)
 
     expect(await screen.findByText(ar.errors.limit_branches.replace('{{max}}', '2'))).toBeTruthy()
+  })
+})
+
+describe('search, filters and sort', () => {
+  beforeEach(() => void signedIn())
+
+  /** Serves the list, and collects the query string of each read. */
+  function reads(answer: (query: URLSearchParams) => Branch[] = () => [maadi, closed]) {
+    const seen: Record<string, string>[] = []
+    server.use(
+      http.get(url('/api/branches'), ({ request }) => {
+        const query = new URL(request.url).searchParams
+        seen.push(Object.fromEntries(query))
+        return page(answer(query))
+      }),
+    )
+    return seen
+  }
+
+  const openWithPath = (route = '/branches') =>
+    renderApp(
+      <>
+        <AppRoutes />
+        <Path />
+      </>,
+      { route },
+    )
+
+  it('searches once typing pauses, and keeps it in the URL', async () => {
+    const seen = reads()
+    const { user } = openWithPath()
+    await row(maadi.name)
+
+    await user.type(screen.getByRole('searchbox', { name: ar.branches.search }), 'maa')
+
+    await waitFor(() => expect(seen.at(-1)).toEqual({ q: 'maa' }))
+    // One read for the page, one for the whole word: not one per key.
+    expect(seen).toHaveLength(2)
+    expect(searchOf(screen.getByTestId('path'))).toEqual({ q: 'maa' })
+  })
+
+  it('reads the search and filters from the URL', async () => {
+    const seen = reads()
+    openWithPath('/branches?q=zam&status=inactive&sort=-name')
+    await row(maadi.name)
+
+    expect(seen[0]).toEqual({ q: 'zam', status: 'inactive', sort: '-name' })
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: ar.branches.search }).value).toBe('zam')
+    expect(screen.getByRole('radio', { name: ar.branches.inactive }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('filters by status, and clears every filter at once', async () => {
+    const seen = reads()
+    const { user } = openWithPath('/branches?q=ma&sort=name')
+    await row(maadi.name)
+    expect(screen.getAllByRole('button', { name: ar.list.clearFilters })).toHaveLength(1)
+
+    await user.click(screen.getByRole('radio', { name: ar.branches.active }))
+    await waitFor(() => expect(seen.at(-1)).toEqual({ q: 'ma', status: 'active', sort: 'name' }))
+
+    await user.click(screen.getByRole('button', { name: ar.list.clearFilters }))
+
+    // The sort is how to read the list, not a filter: it stays.
+    await waitFor(() => expect(seen.at(-1)).toEqual({ sort: 'name' }))
+    expect(screen.queryByRole('button', { name: ar.list.clearFilters })).toBeNull()
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: ar.branches.search }).value).toBe('')
+  })
+
+  it('sorts from the column headers', async () => {
+    const seen = reads()
+    const { user } = openWithPath()
+    await row(maadi.name)
+    const code = screen.getByRole('columnheader', { name: new RegExp(ar.branches.code) })
+    // The default order is by code.
+    expect(code.getAttribute('aria-sort')).toBe('ascending')
+
+    await user.click(within(code).getByRole('button'))
+    await waitFor(() => expect(seen.at(-1)).toEqual({ sort: '-code' }))
+    expect(code.getAttribute('aria-sort')).toBe('descending')
+
+    const name = screen.getByRole('columnheader', { name: new RegExp(ar.branches.name) })
+    await user.click(within(name).getByRole('button'))
+    await waitFor(() => expect(seen.at(-1)).toEqual({ sort: 'name' }))
+    expect(name.getAttribute('aria-sort')).toBe('ascending')
+    expect(code.getAttribute('aria-sort')).toBe('none')
+  })
+
+  it('tells "none yet" from "no results"', async () => {
+    reads(() => [])
+    const { user } = openWithPath('/branches?q=nothing')
+
+    expect(await screen.findByText(ar.list.noResults)).toBeTruthy()
+    expect(screen.queryByText(ar.branches.empty)).toBeNull()
+
+    await user.click(within(screen.getByText(ar.list.noResults).parentElement!).getByRole('button'))
+
+    expect(await screen.findByText(ar.branches.empty)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: ar.branches.add })).toHaveLength(2)
+  })
+
+  it('says how many are shown', async () => {
+    reads()
+    openWithPath()
+
+    expect(await screen.findByText(ar.common.shown.replace('{{count}}', '2'))).toBeTruthy()
   })
 })

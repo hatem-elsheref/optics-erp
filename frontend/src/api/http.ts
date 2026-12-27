@@ -158,6 +158,33 @@ export async function apiBlob(path: string, init: CommonInit = {}): Promise<Blob
   })
 }
 
+/** The file name a download's Content-Disposition gives (`filename*=UTF-8''…` first), else `fallback`. */
+export function fileNameOf(disposition: string | null, fallback: string): string {
+  if (!disposition) return fallback
+  const encoded = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(disposition)
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1]!.trim().replace(/^"|"$/g, ''))
+    } catch {
+      // Falls through to the plain name.
+    }
+  }
+  const plain = /filename\s*=\s*"?([^";]+)"?/.exec(disposition)
+  return plain?.[1]?.trim() || fallback
+}
+
+/** A file to save (an export): its bytes and the name the server gave it. Errors come back as the JSON envelope. */
+export async function apiDownload(
+  path: string,
+  { fallbackName = 'download', ...init }: CommonInit & { fallbackName?: string } = {},
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await send(path, { ...init, method: 'GET' })
+  const blob = await response.blob().catch((error: unknown) => {
+    throw broken(error, response.status)
+  })
+  return { blob, filename: fileNameOf(response.headers.get('Content-Disposition'), fallbackName) }
+}
+
 /**
  * Multipart, always POST: PHP does not read a multipart PUT or PATCH. For an update, add `_method` = `PUT` to the form.
  * The browser writes Content-Type and its boundary.

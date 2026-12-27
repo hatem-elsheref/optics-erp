@@ -6,8 +6,8 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { ApiError } from '@/api/http'
+import { FormSheet, FormSection } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
@@ -23,7 +23,7 @@ type Props = {
   returnFocus: HTMLElement | null
 }
 
-/** The add and edit dialog. Mounted only while open, so every opening starts from the branch given. */
+/** The add and edit sheet. Mounted only while open, so every opening starts from the branch given. */
 export function BranchForm({ branch, onClose, returnFocus }: Props) {
   const { t } = useTranslation()
   const [codeLocked, setCodeLocked] = useState(false)
@@ -57,44 +57,45 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
   )
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          returnFocus?.focus()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{t(branch ? 'branches.edit' : 'branches.add')}</DialogTitle>
-        </DialogHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <Field
-            label={t('branches.code')}
-            hint={codeLocked && !errors.code ? t('errors.code_locked') : undefined}
-            error={errors.code?.message}
-          >
-            {(control) => <Input {...control} {...form.register('code')} dir="ltr" disabled={codeLocked} />}
-          </Field>
-          <Field label={t('branches.name')} error={errors.name?.message}>
-            {(control) => <Input {...control} {...form.register('name')} />}
-          </Field>
-          <Field label={t('branches.phone')} error={errors.phone?.message}>
-            {(control) => <Input {...control} {...form.register('phone')} type="tel" dir="ltr" />}
-          </Field>
-          <Field label={t('branches.address')} error={errors.address?.message}>
-            {(control) => <Input {...control} {...form.register('address')} />}
-          </Field>
-          <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {t('common.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormSheet
+      title={t(branch ? 'branches.edit' : 'branches.add')}
+      description={branch ? branch.name : t('branches.addHint')}
+      busy={busy}
+      returnFocus={returnFocus}
+      onClose={onClose}
+      onSubmit={submit}
+      footer={
+        <>
+          <Button variant="outline" disabled={busy} onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <FormSection title={t('branches.identity')}>
+        <Field
+          label={t('branches.code')}
+          required
+          hint={errors.code ? undefined : codeLocked ? t('errors.code_locked') : t('branches.codeHint')}
+          error={errors.code?.message}
+        >
+          {(control) => <Input {...control} {...form.register('code')} dir="ltr" disabled={codeLocked} />}
+        </Field>
+        <Field label={t('branches.name')} required error={errors.name?.message}>
+          {(control) => <Input {...control} {...form.register('name')} />}
+        </Field>
+      </FormSection>
+      <FormSection title={t('branches.contact')}>
+        <Field label={t('branches.phone')} error={errors.phone?.message}>
+          {(control) => <Input {...control} {...form.register('phone')} type="tel" dir="ltr" />}
+        </Field>
+        <Field label={t('branches.address')} error={errors.address?.message}>
+          {(control) => <Input {...control} {...form.register('address')} />}
+        </Field>
+      </FormSection>
+    </FormSheet>
   )
 }

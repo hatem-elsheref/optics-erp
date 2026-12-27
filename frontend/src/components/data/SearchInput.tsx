@@ -1,0 +1,83 @@
+import { SearchIcon, XIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+
+/** How long typing pauses before the list is asked again. */
+export const SEARCH_DELAY = 300
+
+type Props = {
+  /** What the list is filtered by now (from the URL). */
+  value: string
+  /** Called once typing pauses, and at once on clear. */
+  onChange: (value: string) => void
+  label: string
+  placeholder?: string
+  className?: string
+}
+
+/** A search box that asks the list again once typing pauses. Escape or the × clears it. */
+export function SearchInput({ value, onChange, label, placeholder, className }: Props) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(value)
+  const input = useRef<HTMLInputElement>(null)
+  const latest = useRef(onChange)
+  useEffect(() => {
+    latest.current = onChange
+  })
+
+  // Cleared or changed from outside ("clear filters", back button): follow it.
+  const [synced, setSynced] = useState(value)
+  if (synced !== value) {
+    setSynced(value)
+    setText(value)
+  }
+
+  useEffect(() => {
+    if (text.trim() === value) return
+    const timer = setTimeout(() => latest.current(text.trim()), SEARCH_DELAY)
+    return () => clearTimeout(timer)
+  }, [text, value])
+
+  const clear = () => {
+    setText('')
+    onChange('')
+    input.current?.focus()
+  }
+
+  return (
+    <search className={cn('relative min-w-0 flex-1 sm:max-w-80', className)}>
+      <SearchIcon
+        aria-hidden
+        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        ref={input}
+        type="search"
+        aria-label={label}
+        placeholder={placeholder ?? label}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && text) {
+            event.preventDefault()
+            clear()
+          }
+        }}
+        className="h-9 ps-9 pe-9 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {text && (
+        <button
+          type="button"
+          onClick={clear}
+          className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <XIcon aria-hidden className="size-3.5" />
+          <span className="sr-only">{t('list.clearSearch')}</span>
+        </button>
+      )}
+    </search>
+  )
+}

@@ -25,13 +25,9 @@ export function Field({ label, hint, error, required, className, children }: Fie
 
   return (
     <div data-slot="field" className={cn('flex flex-col gap-1.5', className)}>
-      <Label htmlFor={id}>
+      {/* The mark is drawn by CSS, so it is not part of the label's name. */}
+      <Label htmlFor={id} className={cn(required && "after:text-destructive after:content-['*']")}>
         {label}
-        {required && (
-          <span aria-hidden className="text-destructive">
-            *
-          </span>
-        )}
       </Label>
       {children({ id, 'aria-describedby': describedBy || undefined, 'aria-invalid': Boolean(error) })}
       {hint && (

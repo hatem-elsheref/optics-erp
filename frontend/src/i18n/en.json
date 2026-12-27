@@ -123,7 +123,14 @@
     "empty": "No branches.",
     "deactivateTitle": "Deactivate {{name}}?",
     "deactivateBody": "No one can work in this branch until it is activated again.",
-    "deactivateNoReopen": "You will not be able to reopen it yourself."
+    "deactivateNoReopen": "You will not be able to reopen it yourself.",
+    "description": "The shop's branches: where staff work and stock is kept.",
+    "search": "Search by name or code",
+    "emptyHint": "Add the first branch to start working in it.",
+    "addHint": "A new place your staff can work in.",
+    "identity": "Branch details",
+    "contact": "Contact",
+    "codeHint": "Latin letters, digits, - and _. Printed on documents."
   },
   "roles": {
     "add": "Add role",
@@ -348,5 +355,17 @@
     "move": "navigate",
     "close": "close",
     "current": "current"
+  },
+  "list": {
+    "filters": "Filters",
+    "all": "All",
+    "clearSearch": "Clear search",
+    "clearFilters": "Clear filters",
+    "sortBy": "(sort)",
+    "noResults": "No results",
+    "noResultsHint": "Nothing matches this search or these filters.",
+    "export": "Export CSV",
+    "failedHint": "Check the connection and try again.",
+    "rowActions": "Actions for {{name}}"
   }
 }

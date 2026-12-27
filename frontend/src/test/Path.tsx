@@ -1,6 +1,11 @@
 import { useLocation } from 'react-router'
 
-/** Shows where the router is. */
+/** Shows where the router is: the path, and the query in `data-search`. */
 export function Path() {
-  return <output data-testid="path">{useLocation().pathname}</output>
+  const location = useLocation()
+  return (
+    <output data-testid="path" data-search={location.search}>
+      {location.pathname}
+    </output>
+  )
 }
