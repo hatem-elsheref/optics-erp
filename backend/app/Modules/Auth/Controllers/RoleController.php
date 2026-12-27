@@ -15,7 +15,7 @@ use App\Modules\Auth\Requests\StoreRoleRequest;
 use App\Modules\Auth\Requests\UpdateRoleRequest;
 use App\Modules\Auth\Requests\ViewRoleRequest;
 use App\Modules\Auth\Resources\RoleResource;
-use App\Shared\Http\CursorPage;
+use App\Shared\Http\PageList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
@@ -23,9 +23,9 @@ final class RoleController extends Controller
 {
     public function index(ListRolesRequest $request, ListRoles $listRoles): JsonResponse
     {
-        $page = $listRoles->handle($request->validated('q'), (int) $request->validated('per_page', 25));
+        $page = $listRoles->handle($request->validated('q'), (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
 
-        return CursorPage::response($page, RoleResource::class);
+        return PageList::response($page, RoleResource::class);
     }
 
     public function show(ViewRoleRequest $request, Role $role): JsonResponse

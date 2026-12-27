@@ -207,19 +207,6 @@ it('filters by the short subject type that recording stores', function () {
     expect(auditIds("?subject_type=user&subject_id={$user->id}"))->toBe([$event->id]);
 });
 
-it('refuses a cursor it cannot use', function (string $cursor) {
-    auditEvent();
-    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum')
-        ->getJson($this->tenantUrl("/api/audit-events?{$cursor}"))
-        ->assertStatus(422)
-        ->assertJsonPath('errors.cursor.0.code', 'invalid');
-})->with([
-    'garbage' => ['cursor=garbage'],
-    'a list' => ['cursor[]=a'],
-    'without its keys' => ['cursor='.base64_encode('{"_pointsToNextItems":true}')],
-    'with a date that is none' => ['cursor='.base64_encode('{"occurred_at":"x","id":"a","_pointsToNextItems":true}')],
-]);
-
 it('refuses malformed filters', function (string $query, string $field) {
     $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum')
         ->getJson($this->tenantUrl("/api/audit-events?{$query}"))
@@ -272,22 +259,40 @@ it('answers with the whole record, an empty data object when there is none', fun
         ->and($response->getContent())->toContain('"data":{}');
 });
 
-it('pages fifty at a time, newest first, without a query per row', function () {
-    // All in one second, so the id alone has to carry the cursor over the page boundary.
-    $ids = collect(range(1, 51))->map(fn (): string => auditEvent()->id)->sortDesc()->values()->all();
+it('pages newest first with totals, without a query per row', function () {
+    // All in one second, so the id alone has to order the rows across the page boundary.
+    $ids = collect(range(1, 16))->map(fn (): string => auditEvent()->id)->sortDesc()->values()->all();
     $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
     $url = $this->tenantUrl('/api/audit-events');
 
     DB::connection('tenant')->enableQueryLog();
-    $first = $this->getJson($url)->assertOk()->assertJsonPath('meta.per_page', 50);
+    $first = $this->getJson($url)->assertOk();
     $queries = collect(DB::connection('tenant')->getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'audit_events'));
     DB::connection('tenant')->disableQueryLog();
 
-    expect($queries)->toHaveCount(1)
-        ->and($first->json('data.*.id'))->toBe(array_slice($ids, 0, 50));
+    // The count and the page.
+    expect($queries)->toHaveCount(2)
+        ->and($first->json('data.*.id'))->toBe(array_slice($ids, 0, 15))
+        ->and($first->json('meta'))->toBe(
+            ['current_page' => 1, 'per_page' => 15, 'total' => 16, 'last_page' => 2, 'from' => 1, 'to' => 15]);
 
-    $this->getJson($url.'?cursor='.$first->json('meta.next_cursor'))
+    $this->getJson($url.'?page=2')
         ->assertOk()
-        ->assertJsonPath('data.*.id', [$ids[50]])
-        ->assertJsonPath('meta.next_cursor', null);
+        ->assertJsonPath('data.*.id', [$ids[15]])
+        ->assertJsonPath('meta', ['current_page' => 2, 'per_page' => 15, 'total' => 16, 'last_page' => 2, 'from' => 16, 'to' => 16]);
+});
+
+it('counts only the events the reader may see, under the filters', function () {
+    foreach (range(1, 11) as $i) {
+        auditEvent(['branch_id' => $this->mine->id]);
+    }
+    auditEvent(['branch_id' => $this->mine->id, 'event' => 'other.happened']);
+    auditEvent(['branch_id' => $this->other->id]);
+    auditEvent();
+    $this->actingAs(auditReader(['audit.view'], [$this->mine]), 'sanctum');
+    $meta = fn (string $query): array => $this->getJson($this->tenantUrl('/api/audit-events?'.$query))->assertOk()->json('meta');
+
+    expect($meta('per_page=10'))->toBe(['current_page' => 1, 'per_page' => 10, 'total' => 12, 'last_page' => 2, 'from' => 1, 'to' => 10])
+        ->and($meta('event=thing.happened&per_page=10&page=2'))
+        ->toBe(['current_page' => 2, 'per_page' => 10, 'total' => 11, 'last_page' => 2, 'from' => 11, 'to' => 11]);
 });

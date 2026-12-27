@@ -7,6 +7,7 @@ namespace App\Modules\Audit\Requests;
 use App\Modules\Audit\Data\AuditFilters;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Shared\Http\ApiError;
+use App\Shared\Http\PageList;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -37,6 +38,7 @@ final class ListAuditEventsRequest extends FormRequest
             'subject_id' => ['nullable', 'string', 'max:64'],
             'from' => ['nullable', self::MOMENT, self::EARLIEST],
             'to' => ['nullable', self::MOMENT, self::EARLIEST],
+            ...PageList::rules(),
         ];
     }
 

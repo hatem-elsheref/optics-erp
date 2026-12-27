@@ -9,15 +9,15 @@ use App\Modules\Branches\Data\BranchFilters;
 use App\Modules\Branches\Models\Branch;
 use App\Shared\Database\Like;
 use App\Shared\Database\Sort;
-use App\Shared\Http\CursorPage;
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use App\Shared\Http\PageList;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 /** The branches a person may see, by code unless asked otherwise: all with `branches.all`, else their own open ones. */
 final class ListBranches
 {
-    /** @return CursorPaginator<int, Branch> */
-    public function handle(User $user, BranchFilters $filters, int $perPage = 25): CursorPaginator
+    /** @return LengthAwarePaginator<int, Branch> */
+    public function handle(User $user, BranchFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
     {
         $branches = Branch::query();
 
@@ -36,11 +36,6 @@ final class ListBranches
 
         $sort = Sort::parse($filters->sort);
 
-        // Cast, so that a mangled cursor is refused before the database sees it.
-        if ($sort->column === 'created_at') {
-            $branches->withCasts(['created_at' => 'immutable_datetime']);
-        }
-
-        return CursorPage::of($branches->orderBy($sort->column, $sort->direction)->orderBy('id', $sort->direction), $perPage);
+        return $branches->orderBy($sort->column, $sort->direction)->orderBy('id', $sort->direction)->paginate($perPage);
     }
 }

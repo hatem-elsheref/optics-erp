@@ -7,6 +7,7 @@ namespace App\Modules\Branches\Requests;
 use App\Modules\Branches\Data\BranchFilters;
 use App\Modules\Branches\Models\Branch;
 use App\Shared\Database\Sort;
+use App\Shared\Http\PageList;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ final class ListBranchesRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'in:active,inactive'],
             'sort' => ['nullable', Rule::in(Sort::options('code', 'name', 'created_at'))],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            ...PageList::rules(),
         ];
     }
 

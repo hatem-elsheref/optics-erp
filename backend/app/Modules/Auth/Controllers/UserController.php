@@ -13,16 +13,16 @@ use App\Modules\Auth\Requests\StoreUserRequest;
 use App\Modules\Auth\Requests\UpdateUserRequest;
 use App\Modules\Auth\Requests\ViewUserRequest;
 use App\Modules\Auth\Resources\UserResource;
-use App\Shared\Http\CursorPage;
+use App\Shared\Http\PageList;
 use Illuminate\Http\JsonResponse;
 
 final class UserController extends Controller
 {
     public function index(ListUsersRequest $request, ListUsers $listUsers): JsonResponse
     {
-        $page = $listUsers->handle($request->user(), $request->filters(), (int) $request->validated('per_page', 25));
+        $page = $listUsers->handle($request->user(), $request->filters(), (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
 
-        return CursorPage::response($page, UserResource::class);
+        return PageList::response($page, UserResource::class);
     }
 
     public function show(ViewUserRequest $request, User $user): JsonResponse

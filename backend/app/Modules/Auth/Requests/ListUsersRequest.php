@@ -7,6 +7,7 @@ namespace App\Modules\Auth\Requests;
 use App\Modules\Auth\Data\UserFilters;
 use App\Modules\Auth\Models\User;
 use App\Shared\Database\Sort;
+use App\Shared\Http\PageList;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,7 @@ final class ListUsersRequest extends FormRequest
             'branch_id' => ['nullable', 'ulid'],
             'status' => ['nullable', 'in:active,inactive'],
             'sort' => ['nullable', Rule::in(Sort::options('name', 'created_at', 'last_login_at'))],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            ...PageList::rules(),
         ];
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Requests;
 
 use App\Modules\Auth\Models\Role;
+use App\Shared\Http\PageList;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** The role list, and the permission catalogue shown with it. */
@@ -20,7 +21,7 @@ final class ListRolesRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:255'],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            ...PageList::rules(),
         ];
     }
 }

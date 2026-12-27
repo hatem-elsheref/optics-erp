@@ -31,7 +31,7 @@ Route::middleware('staff')->group(function (): void {
     | All take users.manage. Without branches.all: only people who work inside the actor's own branches, and in
     | at least one (GET otherwise is 404, a write is 422 beyond_own). Only an owner writes to an owner.
     |
-    | GET    /users                      Cursor list (q, role_id, branch_id, status, sort, per_page, cursor)
+    | GET    /users                      Paged list (q, role_id, branch_id, status, sort, page, per_page)
     | GET    /users/export               The same filters and sort as CSV
     | POST   /users                      Create
     | GET    /users/{user}               Show
@@ -59,7 +59,7 @@ Route::middleware('staff')->group(function (): void {
     | Reading takes roles.manage or users.manage; writing takes roles.manage and branches.all.
     |
     | GET    /permissions     The permission catalogue, grouped
-    | GET    /roles           Cursor list with users_count (q, per_page, cursor)
+    | GET    /roles           Paged list with users_count (q, page, per_page)
     | POST   /roles           Create
     | GET    /roles/{role}    Show
     | PUT    /roles/{role}    Full replace (never the owner role)

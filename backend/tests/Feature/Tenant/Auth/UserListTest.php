@@ -33,25 +33,18 @@ function staffNames(string $query): array
     return test()->getJson(test()->tenantUrl('/api/users?'.$query))->assertOk()->json('data.*.name');
 }
 
-/** Follows next_cursor to the end one row at a time, then prev_cursor back, and answers both walks. */
+/** Reads every page, and answers the names in the order given. */
 function walk(string $url): array
 {
-    $forward = $backward = [];
-    $cursor = '';
+    $names = [];
+    $number = 1;
 
     do {
-        $page = test()->getJson(test()->tenantUrl($url.$cursor))->assertOk();
-        array_push($forward, ...$page->json('data.*.name'));
-        $next = $page->json('meta.next_cursor');
-        $cursor = '&cursor='.$next;
-    } while ($next !== null && count($forward) < 20);
+        $page = test()->getJson(test()->tenantUrl($url.'&page='.$number))->assertOk();
+        array_push($names, ...$page->json('data.*.name'));
+    } while ($number++ < $page->json('meta.last_page'));
 
-    while (($previous = $page->json('meta.prev_cursor')) !== null && count($backward) < 20) {
-        $page = test()->getJson(test()->tenantUrl($url.'&cursor='.$previous))->assertOk();
-        array_unshift($backward, ...$page->json('data.*.name'));
-    }
-
-    return [$forward, $backward];
+    return $names;
 }
 
 /** @return list<list<string>> the rows of a downloaded CSV, its BOM checked and removed */
@@ -87,7 +80,7 @@ it('finds staff by q in name, username and either form of the phone', function (
     expect(staffNames('q='.urlencode($term)))->toBe(['Zed Amal']);
 })->with(['zed a', 'ZED', 'first.user', '01012345678', '0101234', '010 1234-5678', '+201012345678', '+20 101 234', '201012']);
 
-it('sorts staff and keeps the cursor stable through ties and never signed in', function (string $sort, array $expected) {
+it('sorts staff and pages stably through ties and never signed in', function (string $sort, array $expected) {
     $mine = ['created_at' => '2026-01-09 00:00:00', 'last_login_at' => '2026-12-09 00:00:00'];
     $this->actingAs(staffer('Viewer', [], $mine, ['users.manage', 'branches.all']), 'sanctum');
     // Ids ascend in creation order, which decides every tie.
@@ -101,10 +94,7 @@ it('sorts staff and keeps the cursor stable through ties and never signed in', f
         ]);
     }
 
-    [$forward, $backward] = walk('/api/users?per_page=1&sort='.$sort);
-
-    expect($forward)->toBe($expected)
-        ->and($backward)->toBe(array_slice($expected, 0, -1));
+    expect(walk('/api/users?per_page=10&sort='.$sort))->toBe($expected);
 })->with([
     'name' => ['name', ['A', 'A', 'B', 'C', 'Viewer']],
     'name desc' => ['-name', ['Viewer', 'C', 'B', 'A', 'A']],
@@ -128,13 +118,47 @@ it('refuses parameters it does not know', function (string $query, string $field
     ['q[]=a', 'q', 'string'],
 ]);
 
-it('refuses a cursor from another sort or with a mangled date', function () {
-    $this->actingAs(staffer('Admin', [], [], ['users.manage', 'branches.all']), 'sanctum');
-    $cursor = base64_encode(json_encode(['last_login_sort' => 'nonsense', 'id' => 'x', '_pointsToNextItems' => true]));
+it('keeps every tied row once across pages', function (string $sort) {
+    $this->actingAs(staffer('Same', [], [], ['users.manage', 'branches.all']), 'sanctum');
+    $at = ['created_at' => '2026-01-01 00:00:00'];
+    foreach (range(1, 24) as $i) {
+        staffer('Same', [], $at);
+    }
+    $ids = [];
 
-    foreach (['last_login_at', 'name'] as $sort) {
-        $this->getJson($this->tenantUrl("/api/users?sort={$sort}&cursor={$cursor}"))
-            ->assertStatus(422)->assertJsonPath('errors.cursor.0.code', 'invalid');
+    foreach ([1, 2, 3] as $number) {
+        array_push($ids, ...$this->getJson($this->tenantUrl("/api/users?per_page=10&sort={$sort}&page={$number}"))->json('data.*.id'));
+    }
+
+    expect($ids)->toHaveCount(25)->and(array_unique($ids))->toHaveCount(25);
+})->with(['name', '-name', 'created_at', '-created_at', 'last_login_at', '-last_login_at']);
+
+it('refuses a page or page size it does not allow', function (string $query, string $field, string $code) {
+    $this->actingAs(staffer('Admin', [], [], ['users.manage', 'roles.manage', 'audit.view', 'branches.all']), 'sanctum');
+
+    foreach (['/api/users', '/api/branches', '/api/roles', '/api/audit-events'] as $path) {
+        $this->getJson($this->tenantUrl("{$path}?{$query}"))->assertStatus(422)->assertJsonPath("errors.{$field}.0.code", $code);
+    }
+})->with([
+    ['per_page=1', 'per_page', 'in'],
+    ['per_page=20', 'per_page', 'in'],
+    ['per_page=101', 'per_page', 'in'],
+    ['per_page=all', 'per_page', 'integer'],
+    ['page=0', 'page', 'min'],
+    ['page=-1', 'page', 'min'],
+    ['page=two', 'page', 'integer'],
+    ['page=99999999999999999', 'page', 'max'],
+]);
+
+it('takes every allowed page size on every list, fifteen by default', function () {
+    $this->actingAs(staffer('Admin', [], [], ['users.manage', 'roles.manage', 'audit.view', 'branches.all']), 'sanctum');
+
+    foreach (['/api/users', '/api/branches', '/api/roles', '/api/audit-events'] as $path) {
+        $this->getJson($this->tenantUrl($path))->assertOk()->assertJsonPath('meta.per_page', 15)->assertJsonPath('meta.current_page', 1);
+
+        foreach ([10, 15, 25, 50, 100] as $size) {
+            $this->getJson($this->tenantUrl("{$path}?per_page={$size}"))->assertOk()->assertJsonPath('meta.per_page', $size);
+        }
     }
 });
 
@@ -150,6 +174,9 @@ it('keeps a bounded admin within reach whatever is asked, in the list and the ex
         ->and(staffNames('branch_id='.$this->other->id))->toBe([])
         ->and(staffNames('role_id='.$outside->role_id))->toBe([])
         ->and(staffNames('sort=-last_login_at'))->toEqualCanonicalizing(['Admin', 'Inside'])
+        // The total counts only those within reach, on a page past the end too.
+        ->and(test()->getJson(test()->tenantUrl('/api/users?page=2'))->json('meta'))
+        ->toBe(['current_page' => 2, 'per_page' => 15, 'total' => 2, 'last_page' => 1, 'from' => null, 'to' => null])
         ->and(array_column(array_slice(csvRows('/api/users/export'), 1), 0))->toBe(['Admin', 'Inside'])
         ->and(csvRows('/api/users/export?q=01000000002'))->toHaveCount(1)
         ->and(csvRows('/api/users/export?branch_id='.$this->other->id))->toHaveCount(1);
@@ -163,7 +190,7 @@ it('exports the filtered staff in the reader\'s language', function (string $loc
         'last_login_at' => '2026-12-20 10:00:00', 'created_at' => '2026-12-01 10:00:00',
     ]);
 
-    expect(csvRows('/api/users/export?status=inactive&sort=-name&per_page=1'))->toBe([
+    expect(csvRows('/api/users/export?status=inactive&sort=-name&per_page=10&page=3'))->toBe([
         $headers,
         [
             "\t=Nour, \"N\"", 'nour', "\t+201012345678", 'كاشير', 'المعادي'.$separator.'Zamalek', $status,
@@ -192,8 +219,6 @@ it('searches roles by name', function () {
         ->and($find('optic'))->toBe(['Qqq Optician'])
         ->and($find('0%'))->toBe(['Qqq 100%']);
 
-    $first = $this->getJson($this->tenantUrl('/api/roles?q=qqq&per_page=1'))->assertOk();
-    $this->getJson($this->tenantUrl('/api/roles?q=qqq&per_page=1&cursor='.$first->json('meta.next_cursor')))
-        ->assertOk()->assertJsonPath('data.*.name', ['Qqq Optician']);
+    $this->getJson($this->tenantUrl('/api/roles?q=qqq&per_page=10'))->assertOk()->assertJsonPath('meta.total', 2);
     $this->getJson($this->tenantUrl('/api/roles?q[]=a'))->assertStatus(422)->assertJsonPath('errors.q.0.code', 'string');
 });

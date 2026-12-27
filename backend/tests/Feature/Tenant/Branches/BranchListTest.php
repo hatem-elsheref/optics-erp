@@ -35,18 +35,20 @@ it('searches by name or code and filters by status', function () {
         ->and(branchCodes('status=inactive'))->toBe(['A1']);
 });
 
-it('sorts and pages with a cursor', function (string $sort, array $expected) {
+it('sorts, and pages stably through ties', function (string $sort, array $expected) {
+    // Enough more rows, all made on one day, that the list runs onto a second page.
+    foreach (range(1, 9) as $i) {
+        Branch::factory()->create(['code' => 'F'.$i, 'name' => 'F'.$i, 'created_at' => '2026-02-01 00:00:00']);
+    }
     $this->actingAs($this->everywhere, 'sanctum');
-    $seen = [];
-    $cursor = '';
 
-    do {
-        $page = $this->getJson($this->tenantUrl("/api/branches?per_page=1&sort={$sort}{$cursor}"))->assertOk();
-        array_push($seen, ...$page->json('data.*.code'));
-        $cursor = '&cursor='.$page->json('meta.next_cursor');
-    } while ($page->json('meta.next_cursor') !== null && count($seen) < 10);
+    $first = branchCodes("per_page=10&sort={$sort}");
+    $second = branchCodes("per_page=10&sort={$sort}&page=2");
+    $all = [...$first, ...$second];
 
-    expect($seen)->toBe($expected);
+    expect($second)->toHaveCount(2)
+        ->and(array_unique($all))->toHaveCount(12)
+        ->and(array_values(array_intersect($all, $expected)))->toBe($expected);
 })->with([
     ['code', ['A1', 'B2', 'C3']],
     ['-code', ['C3', 'B2', 'A1']],

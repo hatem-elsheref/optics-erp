@@ -9,8 +9,8 @@ use App\Modules\Auth\Data\UserFilters;
 use App\Modules\Auth\Models\User;
 use App\Shared\Database\Like;
 use App\Shared\Database\Sort;
-use App\Shared\Http\CursorPage;
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use App\Shared\Http\PageList;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -19,10 +19,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class ListUsers
 {
-    /** @return CursorPaginator<int, User> */
-    public function handle(User $viewer, UserFilters $filters, int $perPage = 25): CursorPaginator
+    /** @return LengthAwarePaginator<int, User> */
+    public function handle(User $viewer, UserFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
     {
-        return CursorPage::of($this->matching($viewer, $filters), $perPage);
+        return $this->matching($viewer, $filters)->paginate($perPage);
     }
 
     /**
@@ -97,24 +97,15 @@ final class ListUsers
     }
 
     /**
-     * Ties are broken by id, so a cursor never skips or repeats anyone. Never having signed in sorts as the oldest
-     * sign-in: a cursor cannot compare with NULL, so it is ordered as a date before any real one.
+     * Ties are broken by id, so pages never skip or repeat anyone. MySQL orders NULL first, so never having signed in
+     * sorts as the oldest sign-in.
      *
      * @param  Builder<User>  $users
      * @return Builder<User>
      */
     private function sorted(Builder $users, Sort $sort): Builder
     {
-        $column = $sort->column;
-
-        if ($column === 'last_login_at') {
-            $column = 'last_login_sort';
-            $users->select('users.*')
-                ->selectRaw("coalesce(last_login_at, '1970-01-01 00:00:00') as last_login_sort")
-                ->withCasts([$column => 'immutable_datetime']);
-        }
-
-        return $users->orderBy($column, $sort->direction)->orderBy('id', $sort->direction);
+        return $users->orderBy($sort->column, $sort->direction)->orderBy('id', $sort->direction);
     }
 
     /** @param  Builder<User>  $users */

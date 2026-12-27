@@ -116,7 +116,7 @@ it('hides users who can reach a branch outside the admin\'s branches', function 
     $this->actingAs($admin, 'sanctum')->getJson($this->tenantUrl('/api/users'))
         ->assertOk()
         ->assertJsonPath('data.*.id', [$admin->id, $inside->id, $denied->id])
-        ->assertJsonPath('meta', ['per_page' => 25, 'next_cursor' => null, 'prev_cursor' => null]);
+        ->assertJsonPath('meta', ['current_page' => 1, 'per_page' => 15, 'total' => 3, 'last_page' => 1, 'from' => 1, 'to' => 3]);
 
     $this->getJson($this->tenantUrl("/api/users/{$inside->id}"))->assertOk()->assertJsonPath('data.id', $inside->id);
 
@@ -150,7 +150,7 @@ it('answers with the user\'s role, branches and overrides', function () {
         ]]);
 });
 
-it('searches by name, phone or username and pages with a cursor', function () {
+it('searches by name, phone or username and pages through the matches', function () {
     $this->actingAs(owner(), 'sanctum');
     $a = member([], [$this->mine], ['name' => 'Zed Amal', 'phone' => '+201012345678', 'username' => 'first']);
     $b = member([], [$this->mine], ['name' => 'Zed Bassem', 'phone' => null, 'username' => 'amal_b']);
@@ -164,13 +164,10 @@ it('searches by name, phone or username and pages with a cursor', function () {
         ->and($find('%'))->toBe([])
         ->and($find('amal_'))->toBe([$b->id]);
 
-    $first = $this->getJson($this->tenantUrl('/api/users?search=Zed&per_page=1'))->assertOk()->assertJsonPath('data.*.id', [$a->id]);
-
-    $this->getJson($this->tenantUrl('/api/users?search=Zed&per_page=1&cursor='.$first->json('meta.next_cursor')))
+    $this->getJson($this->tenantUrl('/api/users?search=Zed&per_page=10&page=2'))
         ->assertOk()
-        ->assertJsonPath('data.*.id', [$b->id])
-        ->assertJsonPath('meta.next_cursor', null);
-    $this->getJson($this->tenantUrl('/api/users?per_page=101'))->assertStatus(422)->assertJsonPath('errors.per_page.0.code', 'max');
+        ->assertJsonPath('data', [])
+        ->assertJsonPath('meta', ['current_page' => 2, 'per_page' => 10, 'total' => 2, 'last_page' => 1, 'from' => null, 'to' => null]);
 });
 
 it('takes users.manage for every staff route', function () {

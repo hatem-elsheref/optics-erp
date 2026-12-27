@@ -8,8 +8,8 @@ use App\Modules\Audit\Data\AuditFilters;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
-use App\Shared\Http\CursorPage;
-use Illuminate\Contracts\Pagination\CursorPaginator;
+use App\Shared\Http\PageList;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -19,12 +19,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class SearchAuditEvents
 {
-    private const PER_PAGE = 50;
-
-    /** @return CursorPaginator<int, AuditEvent> */
-    public function handle(User $viewer, AuditFilters $filters): CursorPaginator
+    /** @return LengthAwarePaginator<int, AuditEvent> */
+    public function handle(User $viewer, AuditFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
     {
-        return CursorPage::of($this->matching($viewer, $filters), self::PER_PAGE);
+        return $this->matching($viewer, $filters)->paginate($perPage);
     }
 
     /**

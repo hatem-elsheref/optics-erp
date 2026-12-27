@@ -26,7 +26,7 @@ it('lists roles with the permission catalogue', function () {
     $response = $this->getJson($this->tenantUrl('/api/roles'))
         ->assertOk()
         ->assertJsonCount(6, 'data')
-        ->assertJsonPath('meta', ['per_page' => 25, 'next_cursor' => null, 'prev_cursor' => null]);
+        ->assertJsonPath('meta.current_page', 1)->assertJsonPath('meta.per_page', 15)->assertJsonPath('meta.last_page', 1);
 
     $roles = collect($response->json('data'))->keyBy('slug');
     expect($roles['owner'])->toBe([
@@ -45,16 +45,16 @@ it('lists roles with the permission catalogue', function () {
     $this->getJson($this->tenantUrl('/api/permissions'))->assertOk()->assertExactJson(['data' => Permissions::GROUPS]);
 });
 
-it('pages roles with a cursor', function () {
+it('pages roles with totals', function () {
     $this->actingAs(roleActor(['roles.manage']), 'sanctum');
+    Role::factory()->count(6)->create(['permissions' => []]);
+    $total = Role::query()->count();
 
-    $first = $this->getJson($this->tenantUrl('/api/roles?per_page=4'))->assertOk()->assertJsonCount(4, 'data');
-
-    $this->getJson($this->tenantUrl('/api/roles?per_page=4&cursor='.$first->json('meta.next_cursor')))
-        ->assertOk()
-        ->assertJsonCount(2, 'data')
-        ->assertJsonPath('meta.next_cursor', null);
-    $this->getJson($this->tenantUrl('/api/roles?per_page=101'))->assertStatus(422)->assertJsonPath('errors.per_page.0.code', 'max');
+    $this->getJson($this->tenantUrl('/api/roles?per_page=10'))->assertOk()->assertJsonCount(10, 'data')
+        ->assertJsonPath('meta', ['current_page' => 1, 'per_page' => 10, 'total' => $total, 'last_page' => 2, 'from' => 1, 'to' => 10]);
+    $this->getJson($this->tenantUrl('/api/roles?per_page=10&page=2'))->assertOk()->assertJsonCount($total - 10, 'data')
+        ->assertJsonPath('meta',
+            ['current_page' => 2, 'per_page' => 10, 'total' => $total, 'last_page' => 2, 'from' => 11, 'to' => $total]);
 });
 
 it('hides roles from staff without roles.manage or users.manage', function () {

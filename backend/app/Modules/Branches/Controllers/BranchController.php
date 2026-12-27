@@ -14,16 +14,16 @@ use App\Modules\Branches\Requests\StoreBranchRequest;
 use App\Modules\Branches\Requests\UpdateBranchRequest;
 use App\Modules\Branches\Requests\ViewBranchRequest;
 use App\Modules\Branches\Resources\BranchResource;
-use App\Shared\Http\CursorPage;
+use App\Shared\Http\PageList;
 use Illuminate\Http\JsonResponse;
 
 final class BranchController extends Controller
 {
     public function index(ListBranchesRequest $request, ListBranches $listBranches): JsonResponse
     {
-        $page = $listBranches->handle($request->user(), $request->filters(), (int) $request->validated('per_page', 25));
+        $page = $listBranches->handle($request->user(), $request->filters(), (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
 
-        return CursorPage::response($page, BranchResource::class);
+        return PageList::response($page, BranchResource::class);
     }
 
     public function show(ViewBranchRequest $request, Branch $branch): JsonResponse

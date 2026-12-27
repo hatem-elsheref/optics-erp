@@ -56,7 +56,7 @@ it('lists only branches the user may reach', function () {
                 'address' => null,
                 'is_active' => true,
             ]],
-            'meta' => ['per_page' => 25, 'next_cursor' => null, 'prev_cursor' => null],
+            'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1, 'last_page' => 1, 'from' => 1, 'to' => 1],
         ]);
 
     $this->actingAs(staff(['branches.all']), 'sanctum')->getJson($url)
@@ -64,18 +64,16 @@ it('lists only branches the user may reach', function () {
         ->assertJsonPath('data.*.code', ['CLOSED', 'MINE', 'OTHER']);
 });
 
-it('pages the list with a cursor', function () {
-    $this->actingAs(staff(['branches.all']), 'sanctum');
+it('counts only the branches the reader reaches, on every page', function () {
+    Branch::factory()->count(12)->create();
+    $reached = Branch::factory()->count(10)->create();
+    $this->actingAs(staff([], [$this->mine, ...$reached]), 'sanctum');
 
-    $first = $this->getJson($this->tenantUrl('/api/branches?per_page=1'))->assertOk()->assertJsonPath('data.*.code', ['MINE']);
-    $cursor = $first->json('meta.next_cursor');
-
-    $this->getJson($this->tenantUrl("/api/branches?per_page=1&cursor={$cursor}"))
-        ->assertOk()
-        ->assertJsonPath('data.*.code', ['OTHER'])
-        ->assertJsonPath('meta.next_cursor', null);
-
-    $this->getJson($this->tenantUrl('/api/branches?per_page=101'))->assertStatus(422)->assertJsonPath('errors.per_page.0.code', 'max');
+    $this->getJson($this->tenantUrl('/api/branches?per_page=10&page=2'))->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta', ['current_page' => 2, 'per_page' => 10, 'total' => 11, 'last_page' => 2, 'from' => 11, 'to' => 11]);
+    $this->getJson($this->tenantUrl('/api/branches?per_page=10&page=3'))->assertOk()
+        ->assertJsonPath('data', [])
+        ->assertJsonPath('meta', ['current_page' => 3, 'per_page' => 10, 'total' => 11, 'last_page' => 2, 'from' => null, 'to' => null]);
 });
 
 it('shows a reachable branch only', function () {

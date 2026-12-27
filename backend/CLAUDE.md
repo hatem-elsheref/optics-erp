@@ -15,7 +15,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Audit branches: `branch_id` is where it happened (the subject's branch, else the active one). `user.*` events also pass
   `branchIds` = the target's assigned branches (before and after, for an update); `auth.*` events the person's own.
   Without `branches.all` a reader sees a row through either; rows with neither are for `branches.all` only.
-- Responses: `{data, meta}`; lists use cursor pagination through `CursorPage::of()`, never `cursorPaginate()` directly.
+- Responses: `{data, meta}`. Lists are paged by number: the request spreads `PageList::rules()` (`page` ≥1; `per_page`
+  10, 15 default, 25, 50, 100), the Query calls `paginate()`, the controller answers with `PageList::response()`:
+  `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
+  past the last is empty with `from`/`to` null. Order ends with `id`.
 - Morph types are short keys (`user`, `role`, `branch`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
@@ -24,7 +27,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `phone_invalid`,
   `login_required`, `username_phone_like`, `invalid_credentials`, `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
-  `invalid` (no rule name to give; also an unusable `cursor`).
+  `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
@@ -35,7 +38,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 
 ## List filters and CSV export
 - `?sort=` is a column, `-column` for descending (ties by id); `?status=active|inactive`; `?q=` is a contains search.
-  A value not allowed is 422 `in`. A cursor belongs to the sort and filters it came from.
+  A value not allowed is 422 `in`. Changing a filter or sort goes back to `page` 1.
 - `GET /api/users`: `q` (name, username, phone as `010…` or `+20…`; `search` is its old name), `role_id`, `branch_id`
   (assigned), `status`, `sort` = `name` (default)|`created_at`|`last_login_at` (never signed in sorts as oldest).
 - `GET /api/branches`: `q` (name, code), `status`, `sort` = `code` (default)|`name`|`created_at`. `GET /api/roles`: `q` (name).
