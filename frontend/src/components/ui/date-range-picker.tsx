@@ -125,6 +125,7 @@ export function DateRangePicker({ label, value, onChange, earliest }: Props) {
           defaultMonth={toLocal(value.to || value.from || today)}
           numberOfMonths={wide ? 2 : 1}
           pagedNavigation
+          classNames={{ months: 'relative flex flex-col gap-4 lg:flex-row lg:gap-6' }}
           today={toLocal(today)}
           endMonth={toLocal(today)}
           disabled={[...(earliest ? [{ before: toLocal(earliest) }] : []), { after: toLocal(today) }]}

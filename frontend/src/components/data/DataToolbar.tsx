@@ -43,14 +43,20 @@ export function DataToolbar({ label, search, filters, activeFilters = 0, filtere
 
   return (
     <div data-print="hide" className={cn('flex flex-wrap items-center gap-2', className)}>
-      <fieldset className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      {/* Phone: the search and the Filters button share the first row; the actions sit on the next. */}
+      <fieldset
+        className={cn(
+          'flex min-w-0 flex-1 items-center gap-2',
+          folded ? 'basis-full flex-nowrap *:data-[slot=search]:basis-auto' : 'flex-wrap',
+        )}
+      >
         <legend className="sr-only">{label}</legend>
         {search}
         {folded ? (
           <Button
             variant="outline"
             onClick={() => setOpen(true)}
-            className={cn('h-9', activeFilters > 0 && 'border-primary/40 bg-primary/6')}
+            className={cn('h-9 shrink-0', activeFilters > 0 && 'border-primary/40 bg-primary/6')}
           >
             <SlidersHorizontalIcon aria-hidden />
             {t('list.filters')}

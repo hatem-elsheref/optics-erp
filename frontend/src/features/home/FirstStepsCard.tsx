@@ -19,7 +19,7 @@ import { onboardingSteps } from './firstSteps'
  * "First steps" on Home: a few things a new shop usually does, ticked from what the shop really has. It can be put
  * away for good, and goes by itself once every step is done.
  */
-export function Onboarding({ data }: { data: Dashboard }) {
+export function FirstStepsCard({ data }: { data: Dashboard }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const appearance = useAppearance()
