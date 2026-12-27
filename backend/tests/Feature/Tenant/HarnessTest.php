@@ -23,3 +23,19 @@ it('keeps the tenant and rolls back the previous test writes', function () {
 it('refuses a second tenant while the test is wrapped in a transaction', function () {
     expect(fn () => $this->secondTenant())->toThrow(LogicException::class);
 });
+
+it('runs after-commit callbacks inside the wrapped test', function () {
+    $ran = [];
+
+    DB::afterCommit(function () use (&$ran) {
+        $ran[] = 'outside';
+    });
+    DB::transaction(function () use (&$ran) {
+        DB::afterCommit(function () use (&$ran) {
+            $ran[] = 'committed';
+        });
+        expect($ran)->toBe(['outside']);
+    });
+
+    expect($ran)->toBe(['outside', 'committed']);
+});

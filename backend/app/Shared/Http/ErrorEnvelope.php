@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Http;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -56,38 +57,39 @@ final class ErrorEnvelope
      */
     private static function validationErrors(ValidationException $e): array
     {
-        $failed = $e->validator->failed();
         $errors = [];
 
         foreach ($e->errors() as $field => $messages) {
-            // Failed rules are recorded in the order their messages were added.
-            $rules = $failed[$field] ?? [];
-            $names = array_keys($rules);
-            $next = 0;
-
             foreach ($messages as $message) {
-                if (is_array($message) || preg_match(self::CODE, $message) === 1) {
-                    [$code, $params] = is_array($message) ? [$message[0], $message[1] ?? []] : [$message, []];
-                    $errors[$field][] = self::entry($code, $params);
-
-                    // A code from a custom rule uses up that rule's record.
-                    if (str_contains($names[$next] ?? '', '\\')) {
-                        $next++;
-                    }
-
-                    continue;
-                }
-
-                $rule = $names[$next++] ?? (string) end($names);
-                $code = match ($rule) {
-                    '', ClosureValidationRule::class => 'invalid',
-                    default => Str::snake(class_basename($rule)),
+                $errors[$field][] = match (true) {
+                    is_array($message) => self::entry($message[0], $message[1] ?? []),
+                    preg_match(self::CODE, $message) === 1 => self::entry($message, []),
+                    default => self::fromRule($e->validator, $field, $message),
                 };
-                $errors[$field][] = self::entry($code, self::params($code, $rules[$rule] ?? []));
             }
         }
 
         return $errors;
+    }
+
+    /**
+     * A rule sentence, named after the rule that produced it.
+     *
+     * @return array{code: string, params: object}
+     */
+    private static function fromRule(Validator $validator, string $field, string $message): array
+    {
+        $source = $validator instanceof CodedValidator ? $validator->sourceOf($field, $message) : null;
+        $rule = $source['rule'] ?? null;
+
+        // Closures and anonymous classes have no name to give the client.
+        if ($rule === null || $rule === ClosureValidationRule::class || str_contains($rule, '@anonymous')) {
+            return self::entry('invalid', []);
+        }
+
+        $code = Str::snake(class_basename($rule));
+
+        return self::entry($code, self::params($code, $source['parameters']));
     }
 
     /**

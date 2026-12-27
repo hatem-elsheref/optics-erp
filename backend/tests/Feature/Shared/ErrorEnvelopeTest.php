@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Shared\Http\ApiError;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 it('renders a validation failure as code and params', function () {
@@ -67,4 +68,39 @@ it('lists the allowed or related values of list rules', function () {
 
     expect($errors['id'])->toBe([['code' => 'in', 'params' => ['values' => ['a', 'b']]]])
         ->and($errors['other'])->toBe([['code' => 'required_with', 'params' => ['values' => ['id']]]]);
+});
+
+it('does not shift rule names when a built-in rule has a code message', function () {
+    Route::post('/api/_test/messages', fn (Request $request) => $request->validate(
+        ['e' => ['email', 'max:3']],
+        ['e.email' => 'bad_email'],
+    ));
+
+    expect($this->postJson('/api/_test/messages', ['e' => 'abcdef'])->json('errors.e'))->toBe([
+        ['code' => 'bad_email', 'params' => []],
+        ['code' => 'max', 'params' => ['max' => 3]],
+    ]);
+});
+
+it('names every message of a rule that adds several', function () {
+    Route::post('/api/_test/password', fn (Request $request) => $request->validate([
+        'secret' => [Password::min(2)->numbers()->symbols(), 'confirmed'],
+    ]));
+
+    $errors = $this->postJson('/api/_test/password', ['secret' => 'abc'])->json('errors.secret');
+
+    expect(array_column($errors, 'code'))->toBe(['password', 'password', 'confirmed']);
+});
+
+it('keeps rule names right after several failing closures', function () {
+    $fails = fn (string $text) => fn (string $attribute, mixed $value, Closure $fail) => $fail($text);
+    Route::post('/api/_test/closures', fn (Request $request) => $request->validate([
+        'sku' => [$fails('First sentence.'), $fails('Second sentence.'), 'min:10'],
+    ]));
+
+    expect($this->postJson('/api/_test/closures', ['sku' => 'x'])->json('errors.sku'))->toBe([
+        ['code' => 'invalid', 'params' => []],
+        ['code' => 'invalid', 'params' => []],
+        ['code' => 'min', 'params' => ['min' => 10]],
+    ]);
 });

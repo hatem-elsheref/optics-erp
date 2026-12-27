@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\Models\Tenant;
 use Best\Blueprint\Tenancy\TenantDomains;
+use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -25,8 +26,22 @@ trait UsesTenant
         tenancy()->initialize(TestTenants::shared());
 
         if ($this->wrapsTenantInTransaction()) {
-            DB::connection('tenant')->beginTransaction();
+            $this->beginTenantTransaction();
         }
+    }
+
+    /**
+     * As Laravel's DatabaseTransactions does: its manager does not count the wrapping transaction,
+     * so after-commit callbacks, events and jobs still run.
+     */
+    private function beginTenantTransaction(): void
+    {
+        $manager = new DatabaseTransactionsManager(['tenant']);
+        app()->instance('db.transactions', $manager);
+
+        $connection = DB::connection('tenant');
+        $connection->setTransactionManager($manager);
+        $connection->beginTransaction();
     }
 
     protected function tearDownUsesTenant(): void
