@@ -6,9 +6,11 @@ namespace Tests\Support;
 
 use App\Modules\Platform\Models\Tenant;
 use Best\Blueprint\Tenancy\TenantDomains;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use Tests\Support\Fixtures\BranchOwnedThing;
 
 /**
  * Runs every test inside the tenant "test", created once per PHP process, and rolls its writes back.
@@ -22,6 +24,7 @@ trait UsesTenant
     protected function setUpUsesTenant(): void
     {
         $this->addTestTenantMigrations();
+        Relation::morphMap(['branch_owned_thing' => BranchOwnedThing::class]);
 
         tenancy()->initialize(TestTenants::shared());
 

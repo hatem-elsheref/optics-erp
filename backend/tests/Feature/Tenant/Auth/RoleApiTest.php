@@ -119,7 +119,7 @@ it('creates, updates and deletes a role, auditing each', function () {
 
     foreach ($events as $event) {
         expect($event->subject_id)->toBe($role->id)
-            ->and($event->subject_type)->toBe($role->getMorphClass())
+            ->and($event->subject_type)->toBe('role')
             ->and($event->branch_id)->toBeNull();
     }
 });

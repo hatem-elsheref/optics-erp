@@ -12,8 +12,14 @@ use Illuminate\Foundation\Http\FormRequest;
 
 final class ListAuditEventsRequest extends FormRequest
 {
-    /** A whole day, or a moment with its offset. */
-    private const MOMENT = 'date_format:Y-m-d,Y-m-d\TH:i:sP';
+    /** A whole day, or a moment with its offset or Z (`p`), with or without milliseconds (`v`). */
+    private const MOMENT = 'date_format:Y-m-d,Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s.vp';
+
+    /** Whose days a bare date means. */
+    private const TIMEZONE = 'Africa/Cairo';
+
+    /** Keeps the move to UTC inside the years the database can compare with. */
+    private const EARLIEST = 'after:2000-01-01';
 
     public function authorize(): bool
     {
@@ -29,8 +35,8 @@ final class ListAuditEventsRequest extends FormRequest
             'event' => ['nullable', 'string', 'max:100'],
             'subject_type' => ['nullable', 'string', 'max:191'],
             'subject_id' => ['nullable', 'string', 'max:64'],
-            'from' => ['nullable', self::MOMENT],
-            'to' => ['nullable', self::MOMENT],
+            'from' => ['nullable', self::MOMENT, self::EARLIEST],
+            'to' => ['nullable', self::MOMENT, self::EARLIEST],
         ];
     }
 
@@ -58,7 +64,7 @@ final class ListAuditEventsRequest extends FormRequest
         }
     }
 
-    /** In UTC, as the trail is stored. */
+    /** In UTC, as the trail is stored. A bare date is the whole of that day in TIMEZONE, both ends included. */
     private function moment(string $key, bool $endOfDay): ?CarbonImmutable
     {
         $value = $this->validated($key);
@@ -67,8 +73,13 @@ final class ListAuditEventsRequest extends FormRequest
             return null;
         }
 
-        $moment = CarbonImmutable::parse($value, 'UTC')->utc();
+        if (strlen($value) !== 10) {
+            return CarbonImmutable::parse($value)->utc();
+        }
 
-        return $endOfDay && strlen($value) === 10 ? $moment->endOfDay() : $moment;
+        $day = CarbonImmutable::parse($value, self::TIMEZONE);
+
+        // The second before the next day starts: 23:59:59 happens twice on the night the clocks go back.
+        return $endOfDay ? $day->addDay()->startOfDay()->utc()->subSecond() : $day->utc();
     }
 }

@@ -48,7 +48,7 @@ it('records the actor, request and time', function () {
         ->and($event->actor_name)->toBe('منى')
         ->and($event->event)->toBe('sales.refunded')
         ->and($event->severity)->toBe(Severity::Warning)
-        ->and($event->subject_type)->toBe($user->getMorphClass())
+        ->and($event->subject_type)->toBe('user')
         ->and($event->subject_id)->toBe($user->id)
         ->and($event->subject_label)->toBe('Mona')
         ->and($event->amount_minor)->toBe(-1250)

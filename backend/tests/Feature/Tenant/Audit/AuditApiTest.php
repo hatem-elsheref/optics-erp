@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Audit\Actions\RecordAudit;
+use App\Modules\Audit\Data\AuditEntry;
 use App\Modules\Audit\Enums\Severity;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -95,23 +98,77 @@ it('shows nothing to a bounded reader without a branch', function () {
 it('filters by actor, event and date range', function () {
     $actor = (string) str()->ulid();
     $subject = (string) str()->ulid();
-    $early = auditEvent(['occurred_at' => '2026-12-09 23:59:59']);
-    $first = auditEvent(['occurred_at' => '2026-12-10 00:00:00', 'actor_id' => $actor]);
-    $second = auditEvent(['occurred_at' => '2026-12-11 23:59:59', 'event' => 'user.updated']);
-    $third = auditEvent(['occurred_at' => '2026-12-12 00:00:00', 'subject_type' => 'thing', 'subject_id' => $subject]);
+    $early = auditEvent(['occurred_at' => '2026-12-09 21:59:59']);
+    $first = auditEvent(['occurred_at' => '2026-12-09 22:00:00', 'actor_id' => $actor]);
+    $second = auditEvent(['occurred_at' => '2026-12-11 21:59:59', 'event' => 'user.updated']);
+    $third = auditEvent(['occurred_at' => '2026-12-11 22:00:00', 'subject_type' => 'thing', 'subject_id' => $subject]);
     $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
 
     expect(auditIds("?actor_id={$actor}"))->toBe([$first->id])
         ->and(auditIds('?event=user.updated'))->toBe([$second->id])
         ->and(auditIds("?subject_type=thing&subject_id={$subject}"))->toBe([$third->id])
-        // A day is taken whole (UTC), both ends included.
+        // A day is a day in Cairo (here UTC+2), taken whole, both ends included.
         ->and(auditIds('?from=2026-12-10&to=2026-12-11'))->toBe([$second->id, $first->id])
         ->and(auditIds('?to=2026-12-09'))->toBe([$early->id])
-        // A moment with an offset is taken as written: 02:00+02:00 is midnight UTC.
-        ->and(auditIds('?from='.urlencode('2026-12-12T02:00:00+02:00')))->toBe([$third->id])
-        ->and(auditIds('?to='.urlencode('2026-12-10T02:00:00+02:00')))->toBe([$first->id, $early->id])
+        // A moment is taken as written: 00:00+02:00 is 22:00 UTC the day before.
+        ->and(auditIds('?from='.urlencode('2026-12-12T00:00:00+02:00')))->toBe([$third->id])
+        ->and(auditIds('?to='.urlencode('2026-12-10T00:00:00+02:00')))->toBe([$first->id, $early->id])
         ->and(auditIds("?event=user.updated&actor_id={$actor}"))->toBe([]);
 });
+
+it('takes a bare date as a whole day in Cairo, whatever the clocks do', function (string $day, string $first, string $last) {
+    $at = fn (string $utc, int $shift = 0): string => CarbonImmutable::parse($utc, 'UTC')->addSeconds($shift)->toDateTimeString();
+    auditEvent(['occurred_at' => $at($first, -1)]);
+    $start = auditEvent(['occurred_at' => $first]);
+    $end = auditEvent(['occurred_at' => $last]);
+    auditEvent(['occurred_at' => $at($last, 1)]);
+    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
+
+    expect(auditIds("?from={$day}&to={$day}"))->toBe([$end->id, $start->id]);
+})->with([
+    'winter, UTC+2' => ['2026-01-15', '2026-01-14 22:00:00', '2026-01-15 21:59:59'],
+    'summer, UTC+3' => ['2026-07-15', '2026-07-14 21:00:00', '2026-07-15 20:59:59'],
+    'clocks go forward at midnight, 23 hours' => ['2026-04-24', '2026-04-23 22:00:00', '2026-04-24 20:59:59'],
+    'clocks go back at midnight, 25 hours' => ['2026-10-29', '2026-10-28 21:00:00', '2026-10-29 21:59:59'],
+]);
+
+it('takes a timestamp with Z or an offset, with or without milliseconds', function (string $moment) {
+    $before = auditEvent(['occurred_at' => '2026-12-10 09:59:59']);
+    $on = auditEvent(['occurred_at' => '2026-12-10 10:00:00']);
+    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
+    $moment = urlencode($moment);
+
+    expect(auditIds("?from={$moment}"))->toBe([$on->id])
+        ->and(auditIds("?to={$moment}"))->toBe([$on->id, $before->id]);
+})->with([
+    '2026-12-10T10:00:00Z',
+    '2026-12-10T10:00:00.000Z',
+    '2026-12-10T10:00:00+00:00',
+    '2026-12-10T12:00:00+02:00',
+    '2026-12-10T12:00:00.000+02:00',
+]);
+
+it('filters by the short subject type that recording stores', function () {
+    $user = User::factory()->create();
+    $event = app(RecordAudit::class)->handle(new AuditEntry('users.updated', subject: $user));
+    auditEvent(['subject_type' => 'role', 'subject_id' => $user->id]);
+    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
+
+    expect(auditIds("?subject_type=user&subject_id={$user->id}"))->toBe([$event->id]);
+});
+
+it('refuses a cursor it cannot use', function (string $cursor) {
+    auditEvent();
+    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum')
+        ->getJson($this->tenantUrl("/api/audit-events?{$cursor}"))
+        ->assertStatus(422)
+        ->assertJsonPath('errors.cursor.0.code', 'invalid');
+})->with([
+    'garbage' => ['cursor=garbage'],
+    'a list' => ['cursor[]=a'],
+    'without its keys' => ['cursor='.base64_encode('{"_pointsToNextItems":true}')],
+    'with a date that is none' => ['cursor='.base64_encode('{"occurred_at":"x","id":"a","_pointsToNextItems":true}')],
+]);
 
 it('refuses malformed filters', function (string $query, string $field) {
     $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum')
@@ -121,6 +178,8 @@ it('refuses malformed filters', function (string $query, string $field) {
 })->with([
     ['from=yesterday', 'from'],
     ['to=2026-13-01', 'to'],
+    ['from=2026-12-10T10:00:00', 'from'],
+    ['from=0000-01-01', 'from'],
     ['actor_id=nope', 'actor_id'],
     ['branch_id=nope', 'branch_id'],
     ['event[]=a', 'event'],

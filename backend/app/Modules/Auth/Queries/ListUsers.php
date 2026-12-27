@@ -6,6 +6,7 @@ namespace App\Modules\Auth\Queries;
 
 use App\Modules\Auth\Data\Permissions;
 use App\Modules\Auth\Models\User;
+use App\Shared\Http\CursorPage;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -28,7 +29,7 @@ final class ListUsers
             $this->search($users, $search);
         }
 
-        return $users->orderBy('name')->orderBy('id')->cursorPaginate($perPage);
+        return CursorPage::of($users->orderBy('name')->orderBy('id'), $perPage);
     }
 
     /**

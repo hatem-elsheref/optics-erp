@@ -217,7 +217,7 @@ it('deactivates and audits with the branch as subject', function () {
     $this->postJson($url)->assertOk();
 
     $event = AuditEvent::query()->where('event', 'branch.deactivated')->sole();
-    expect($event->subject_type)->toBe($this->other->getMorphClass())
+    expect($event->subject_type)->toBe('branch')
         ->and($event->subject_id)->toBe($this->other->id)
         ->and($event->branch_id)->toBe($this->other->id)
         ->and($event->subject_label)->toBe($this->other->name)

@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Modules\Auth\Models\Role;
+use App\Modules\Auth\Models\User;
+use App\Modules\Branches\Models\Branch;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
 use Illuminate\Cache\CacheManager;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
@@ -37,6 +41,14 @@ class AppServiceProvider extends ServiceProvider
         // Replaces the blueprint's language switch, which needs a web session and would start one on central, where
         // there is no sessions table. The SPA sends Accept-Language instead.
         Route::get('locale/{locale}', static fn () => abort(404))->name('blueprint.locale');
+
+        // Stored wherever a row names another by type, e.g. audit subject_type: short and independent of class names.
+        // Enforced, so recording a model that is missing here fails. Neither stancl nor Sanctum's sessions use morphs.
+        Relation::enforceMorphMap([
+            'branch' => Branch::class,
+            'role' => Role::class,
+            'user' => User::class,
+        ]);
 
         // ErrorEnvelope needs to know which rule produced each message.
         Validator::resolver(fn (...$arguments) => new CodedValidator(...$arguments));

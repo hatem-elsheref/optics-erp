@@ -7,6 +7,7 @@ namespace App\Modules\Audit\Queries;
 use App\Modules\Audit\Data\AuditFilters;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\User;
+use App\Shared\Http\CursorPage;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 
 /**
@@ -48,6 +49,6 @@ final class SearchAuditEvents
             $events->where('occurred_at', '<=', $filters->to);
         }
 
-        return $events->orderByDesc('occurred_at')->orderByDesc('id')->cursorPaginate(self::PER_PAGE);
+        return CursorPage::of($events->orderByDesc('occurred_at')->orderByDesc('id'), self::PER_PAGE);
     }
 }
