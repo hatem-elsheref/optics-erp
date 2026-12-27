@@ -41,6 +41,8 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`
   (a list of permissions means any one of them).
 
+- The owner is whoever holds the system role (slug `owner`); the SPA tells by the slug, the backend by `is_system`.
+
 ## HTTP
 
 - Only `src/api/http.ts` calls `fetch`: `apiJson<T>` (returns the whole `{data, meta}`), `apiBlob`, `apiUpload`.

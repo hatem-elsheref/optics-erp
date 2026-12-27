@@ -119,3 +119,9 @@ it('works out permissions once, until the user changes', function () {
     User::query()->findOrFail($user->id)->update(['permissions_grant' => []]);
     expect($user->refresh()->permissions())->toBe(['settings.manage']);
 });
+
+it('knows an owner by the system role, as the guards do', function () {
+    $system = User::factory()->create(['role_id' => Role::factory()->create(['is_system' => true])->id]);
+
+    expect($system->isOwner())->toBeTrue();
+});

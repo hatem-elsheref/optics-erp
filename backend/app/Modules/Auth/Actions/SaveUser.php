@@ -65,7 +65,7 @@ final class SaveUser
             if ($created) {
                 $this->limit->handle();
                 $user->password = (string) $data->password;
-            } elseif ($user->is_active && $user->role->is_system && ! $role->is_system) {
+            } elseif ($user->is_active && $user->isOwner() && ! $role->is_system) {
                 $this->lastOwner->handle($user);
             }
 

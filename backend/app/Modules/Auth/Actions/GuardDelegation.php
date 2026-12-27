@@ -32,7 +32,7 @@ final class GuardDelegation
     /** Whether the actor may give someone this role. The owner role passes only from owner to owner. */
     public function role(User $actor, Role $role, string $field): void
     {
-        if ($role->is_system && ! $actor->role->is_system) {
+        if ($role->is_system && ! $actor->isOwner()) {
             ApiError::make($field, 'beyond_own');
         }
 
@@ -47,7 +47,7 @@ final class GuardDelegation
     {
         $branchIds = $target->branches->modelKeys();
 
-        if (($target->role->is_system && ! $actor->role->is_system)
+        if (($target->isOwner() && ! $actor->isOwner())
             || $this->missingPermissions($actor, $target->permissions()) !== []
             || $this->missingBranches($actor, $branchIds) !== []
             || ($branchIds === [] && ! $actor->seesAllBranches())) {

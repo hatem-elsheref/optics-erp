@@ -154,9 +154,10 @@ final class User extends Authenticatable
         return in_array($branchId, $this->allowedBranchIds(), true);
     }
 
+    /** The owner is whoever holds the system role (slug `owner`). */
     public function isOwner(): bool
     {
-        return $this->role->slug === 'owner';
+        return $this->role->is_system;
     }
 
     protected static function newFactory(): UserFactory

@@ -159,7 +159,7 @@ final class OnboardTenant
         }
 
         return $this->inTenant($tenant, fn (): bool => Schema::hasTable('users')
-            && DB::table('users')->join('roles', 'roles.id', '=', 'users.role_id')->where('roles.slug', 'owner')->exists());
+            && DB::table('users')->join('roles', 'roles.id', '=', 'users.role_id')->where('roles.is_system', true)->exists());
     }
 
     /**
