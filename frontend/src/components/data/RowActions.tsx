@@ -1,5 +1,6 @@
 import { EllipsisVerticalIcon, type LucideIcon } from 'lucide-react'
 import { useRef } from 'react'
+import { Link } from 'react-router'
 
 import {
   DropdownMenu,
@@ -14,7 +15,9 @@ export type RowAction = {
   label: string
   icon?: LucideIcon
   /** `opener` is the menu's button: it gets the focus back when what this opens closes. */
-  onSelect: (opener: HTMLElement) => void
+  onSelect?: (opener: HTMLElement) => void
+  /** A link to another screen instead of an action. */
+  to?: string
   destructive?: boolean
   /** A change is on its way: the item stays reachable (`aria-disabled`) but does nothing. */
   busy?: boolean
@@ -62,7 +65,7 @@ export function RowActions({ label, actions, className }: Props) {
           if (!action || !trigger.current) return
           event.preventDefault()
           trigger.current.focus()
-          action.onSelect(trigger.current)
+          action.onSelect?.(trigger.current)
         }}
       >
         {actions.map((action) => (
@@ -75,6 +78,19 @@ export function RowActions({ label, actions, className }: Props) {
 
 function ActionItem({ action, onChosen }: { action: RowAction; onChosen: (action: RowAction) => void }) {
   const Icon = action.icon
+  if (action.to) {
+    return (
+      <>
+        {action.separated && <DropdownMenuSeparator />}
+        <DropdownMenuItem asChild>
+          <Link to={action.to}>
+            {Icon && <Icon aria-hidden />}
+            {action.label}
+          </Link>
+        </DropdownMenuItem>
+      </>
+    )
+  }
   return (
     <>
       {action.separated && <DropdownMenuSeparator />}

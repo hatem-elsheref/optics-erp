@@ -9,6 +9,7 @@ import type { Branch } from '@/lib/branches'
 import type { Role } from '@/lib/roles'
 import { csrf, maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
+import { rowAction, rowMenu, rowMenuButton } from '@/test/rowMenu'
 import { server, url } from '@/test/server'
 
 import type { User } from './api'
@@ -80,7 +81,6 @@ function writes(method: 'post' | 'put', path: string, answer: () => Response) {
 
 const open = () => renderApp(<AppRoutes />, { route: '/users' })
 const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
-const button = (name: string, scope: HTMLElement) => within(scope).queryByRole('button', { name })
 const dialog = () => screen.findByRole('dialog')
 const field = (scope: HTMLElement, name: string) => within(scope).getByLabelText<HTMLInputElement>(name)
 const group = (scope: HTMLElement, name: string) => within(scope).getByRole('group', { name })
@@ -119,7 +119,7 @@ async function openAdd() {
 
 async function openEdit(target: User) {
   const view = open()
-  await view.user.click(within(await row(target.name)).getByRole('button', { name: ar.common.edit }))
+  await rowAction(view.user, await row(target.name), ar.common.edit)
   const form = await dialog()
   await ready(form)
   return { ...view, dialog: form }
@@ -163,15 +163,21 @@ describe('staff list', () => {
   })
 
   it('offers neither deactivate nor reset on your own row, and points to the profile', async () => {
+    signedIn(makeMe({ ...admin, id: me.id }))
     list(me, sara)
-    open()
+    const view = open()
 
     const mine = await row(me.name)
-    expect(button(ar.users.deactivate, mine)).toBeNull()
-    expect(button(ar.users.resetPassword, mine)).toBeNull()
-    expect(within(mine).getByRole('link', { name: ar.users.profile }).getAttribute('href')).toBe('/profile')
-    expect(button(ar.users.deactivate, await row(sara.name))).toBeTruthy()
-    expect(button(ar.users.resetPassword, await row(sara.name))).toBeTruthy()
+    await waitFor(() => expect(rowMenuButton(mine)).toBeTruthy())
+    expect(await rowMenu(view.user, mine)).toEqual([ar.common.edit, ar.users.profile])
+    await view.user.click(rowMenuButton(mine)!)
+    expect((await screen.findByRole('menuitem', { name: ar.users.profile })).getAttribute('href')).toBe('/profile')
+    await view.user.keyboard('{Escape}')
+    expect(await rowMenu(view.user, await row(sara.name))).toEqual([
+      ar.common.edit,
+      ar.users.resetPassword,
+      ar.users.deactivate,
+    ])
   })
 
   it.each([
@@ -185,7 +191,7 @@ describe('staff list', () => {
 
     const found = await row(target.name)
     await waitFor(() => expect(within(found).getByText(ar.users.beyond)).toBeTruthy())
-    expect(within(found).queryByRole('button')).toBeNull()
+    expect(rowMenuButton(found)).toBeNull()
   })
 
   it('is closed without users.manage', async () => {
@@ -417,8 +423,7 @@ describe('switching off and on', () => {
 
   async function ask() {
     const view = open()
-    const opener = within(await row(sara.name)).getByRole('button', { name: ar.users.deactivate })
-    await view.user.click(opener)
+    const opener = await rowAction(view.user, await row(sara.name), ar.users.deactivate)
     const name = ar.users.deactivateTitle.replace('{{name}}', sara.name)
     return { ...view, opener, dialog: await screen.findByRole('dialog', { name }) }
   }
@@ -449,7 +454,8 @@ describe('switching off and on', () => {
 
     await view.user.click(within(view.dialog).getByRole('button', { name: ar.users.deactivate }))
 
-    expect(await within(await row(sara.name)).findByRole('button', { name: ar.users.activate })).toBeTruthy()
+    expect(await within(await row(sara.name)).findByText(ar.users.inactive)).toBeTruthy()
+    expect(await rowMenu(view.user, await row(sara.name))).toContain(ar.users.activate)
   })
 
   it('says why the last owner stays', async () => {
@@ -467,7 +473,7 @@ describe('switching off and on', () => {
     writes('post', '/api/users/u2/activate', () => refuse('user', 'limit_users', { max: 3 }))
     const view = open()
 
-    await view.user.click(within(await row(sara.name)).getByRole('button', { name: ar.users.activate }))
+    await rowAction(view.user, await row(sara.name), ar.users.activate)
 
     expect(await screen.findByText(ar.errors.limit_users.replace('{{max}}', '3'))).toBeTruthy()
   })
@@ -481,8 +487,7 @@ describe('resetting a password', () => {
 
   async function ask() {
     const view = open()
-    const opener = within(await row(sara.name)).getByRole('button', { name: ar.users.resetPassword })
-    await view.user.click(opener)
+    const opener = await rowAction(view.user, await row(sara.name), ar.users.resetPassword)
     const name = ar.users.resetTitle.replace('{{name}}', sara.name)
     const form = await screen.findByRole('dialog', { name })
     const type = async (password: string, again: string) => {

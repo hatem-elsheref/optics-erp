@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 
 import type { User } from './api'
 import { useResetPassword } from './hooks'
@@ -63,9 +63,7 @@ export function ResetPasswordDialog({ user, onClose, returnFocus }: Props) {
               label={t(name === 'password' ? 'users.newPassword' : 'users.confirmPassword')}
               error={errors[name]?.message}
             >
-              {(control) => (
-                <Input {...control} {...form.register(name)} type="password" dir="ltr" autoComplete="new-password" />
-              )}
+              {(control) => <PasswordInput {...control} {...form.register(name)} autoComplete="new-password" />}
             </Field>
           ))}
           <DialogFooter>

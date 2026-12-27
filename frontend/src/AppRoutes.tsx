@@ -12,6 +12,9 @@ import { HomePage } from '@/features/home/HomePage'
 const BranchesPage = lazy(async () => ({ default: (await import('@/features/branches/BranchesPage')).BranchesPage }))
 const RolesPage = lazy(async () => ({ default: (await import('@/features/roles/RolesPage')).RolesPage }))
 const UsersPage = lazy(async () => ({ default: (await import('@/features/users/UsersPage')).UsersPage }))
+const UserDetailPage = lazy(async () => ({
+  default: (await import('@/features/users/UserDetailPage')).UserDetailPage,
+}))
 const AuditPage = lazy(async () => ({ default: (await import('@/features/audit/AuditPage')).AuditPage }))
 const ProfilePage = lazy(async () => ({ default: (await import('@/features/profile/ProfilePage')).ProfilePage }))
 
@@ -31,6 +34,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RequirePermission permission={screens.users.permission} />}>
             <Route path={screens.users.path} element={<UsersPage />} />
+            <Route path={`${screens.users.path}/:id`} element={<UserDetailPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.audit.permission} />}>
             <Route path={screens.audit.path} element={<AuditPage />} />

@@ -1,22 +1,9 @@
-import {
-  ActivityIcon,
-  ArrowLeftIcon,
-  BuildingIcon,
-  HistoryIcon,
-  KeyRoundIcon,
-  LogInIcon,
-  ShieldAlertIcon,
-  ShieldIcon,
-  StoreIcon,
-  UserPlusIcon,
-  UserRoundIcon,
-  UserXIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowLeftIcon, HistoryIcon } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { EventTile } from '@/components/EventIcon'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { eventName, type AuditEvent } from '@/lib/audit'
@@ -24,39 +11,12 @@ import { useAuth } from '@/lib/session'
 import { ago, occurredAtCairo } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
-const EXACT: Record<string, LucideIcon> = {
-  'auth.login': LogInIcon,
-  'auth.login_failed': ShieldAlertIcon,
-  'auth.password_changed': KeyRoundIcon,
-  'user.created': UserPlusIcon,
-  'user.deactivated': UserXIcon,
-}
-const BY_KIND: Record<string, LucideIcon> = {
-  user: UserRoundIcon,
-  role: ShieldIcon,
-  branch: BuildingIcon,
-  tenant: StoreIcon,
-}
-
-function EventIcon({ event }: { event: string }) {
-  const Icon = EXACT[event] ?? BY_KIND[event.split('.')[0] ?? ''] ?? ActivityIcon
-  return <Icon aria-hidden className="size-4" strokeWidth={1.9} />
-}
-
 function Row({ event, branches }: { event: AuditEvent; branches: Map<string, string> }) {
   const { t, i18n } = useTranslation()
-  const failed = event.event === 'auth.login_failed'
   const branch = event.branch_id ? (branches.get(event.branch_id) ?? '—') : t('home.activity.shop')
   return (
     <li className="flex items-center gap-3 px-5 py-3">
-      <span
-        className={cn(
-          'grid size-9 shrink-0 place-items-center rounded-xl',
-          failed ? 'bg-warning/12 text-warning' : 'bg-muted text-muted-foreground',
-        )}
-      >
-        <EventIcon event={event.event} />
-      </span>
+      <EventTile event={event.event} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">
           {eventName(t, event.event)}

@@ -28,18 +28,22 @@ export function CheckboxGroup({ legend, options, value, onChange, hint, error, r
       className="flex flex-col gap-2 outline-none"
     >
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
-      {options.map((option) => (
-        <div key={option.value} className="flex items-center gap-2">
-          <Checkbox
-            id={`${id}-${option.value}`}
-            checked={value.includes(option.value)}
-            onCheckedChange={(checked) =>
-              onChange(checked === true ? [...value, option.value] : value.filter((held) => held !== option.value))
-            }
-          />
-          <Label htmlFor={`${id}-${option.value}`}>{option.label}</Label>
-        </div>
-      ))}
+      <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card/50">
+        {options.map((option) => (
+          <div key={option.value} className="flex min-h-10 items-center gap-2.5 px-3 py-2">
+            <Checkbox
+              id={`${id}-${option.value}`}
+              checked={value.includes(option.value)}
+              onCheckedChange={(checked) =>
+                onChange(checked === true ? [...value, option.value] : value.filter((held) => held !== option.value))
+              }
+            />
+            <Label htmlFor={`${id}-${option.value}`} className="flex-1 font-normal">
+              {option.label}
+            </Label>
+          </div>
+        ))}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           {hint}

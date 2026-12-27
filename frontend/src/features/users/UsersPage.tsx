@@ -1,60 +1,86 @@
-import { PlusIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { PlusIcon, UsersIcon } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 
+import { ListEmpty } from '@/components/data/ListEmpty'
 import { ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/page-header'
+import { useListParams } from '@/lib/useListParams'
 
-import type { User } from './api'
+import { USER_FILTERS } from './api'
 import { useUsers } from './hooks'
-import { ResetPasswordDialog } from './ResetPasswordDialog'
-import { UserForm } from './UserForm'
 import { UserTable } from './UserTable'
+import { UserToolbar } from './UserToolbar'
+import { useUserDialogs } from './useUserDialogs'
 
 /** Staff. The route asks for `users.manage`, which covers every action here. */
 export function UsersPage() {
   const { t } = useTranslation()
-  // The open dialog: which user (none for a new one) and what opened it.
-  const [editing, setEditing] = useState<{ user?: User; opener: HTMLElement } | null>(null)
-  const [resetting, setResetting] = useState<{ user: User; opener: HTMLElement } | null>(null)
-  const list = useUsers()
+  const params = useListParams(USER_FILTERS)
+  const list = useUsers(params.sent)
   const users = list.data?.pages.flatMap((page) => page.data)
+  const { act, busy, dialogs } = useUserDialogs()
   const addButton = useRef<HTMLButtonElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
+  const filtered = Boolean(params.values.q || params.values.role_id || params.values.branch_id || params.values.status)
+  const clear = () => params.clear(['sort'])
+
   // Sent here to add someone (the home screen's primary action): open the form once, as if the button was pressed.
   const asked = (location.state as { add?: boolean } | null)?.add === true
   useEffect(() => {
     if (!asked || !addButton.current) return
-    setEditing({ opener: addButton.current })
-    void navigate(location.pathname, { replace: true, state: null })
-  }, [asked, location.pathname, navigate])
+    act('add', undefined, addButton.current)
+    void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+  }, [asked, act, location.pathname, location.search, navigate])
+
+  const add = (
+    <Button ref={addButton} onClick={(event) => act('add', undefined, event.currentTarget)}>
+      <PlusIcon aria-hidden />
+      {t('users.add')}
+    </Button>
+  )
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('nav.users')}</h1>
-        <Button ref={addButton} onClick={(event) => setEditing({ opener: event.currentTarget })}>
-          <PlusIcon aria-hidden />
-          {t('users.add')}
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t('nav.users')} description={t('users.description')} actions={add} />
+      <UserToolbar
+        values={params.values}
+        sent={params.sent}
+        update={params.update}
+        filtered={filtered}
+        onClear={clear}
+      />
 
       {users && users.length > 0 && (
         <UserTable
           users={users}
-          onEdit={(user, opener) => setEditing({ user, opener })}
-          onReset={(user, opener) => setResetting({ user, opener })}
+          sort={params.values.sort}
+          onSort={(sort) => params.update({ sort })}
+          stale={list.isPlaceholderData}
+          act={act}
+          busy={busy}
         />
       )}
-      {users?.length === 0 && <p className="text-muted-foreground">{t('users.empty')}</p>}
-      <ListStatus list={list} />
-
-      {editing && <UserForm user={editing.user} returnFocus={editing.opener} onClose={() => setEditing(null)} />}
-      {resetting && (
-        <ResetPasswordDialog user={resetting.user} returnFocus={resetting.opener} onClose={() => setResetting(null)} />
+      {users?.length === 0 && !list.isPlaceholderData && (
+        <ListEmpty
+          filtered={filtered}
+          onClear={clear}
+          icon={UsersIcon}
+          title={t('users.empty')}
+          description={t('users.emptyHint')}
+          action={
+            <Button onClick={(event) => act('add', undefined, event.currentTarget)}>
+              <PlusIcon aria-hidden />
+              {t('users.add')}
+            </Button>
+          }
+        />
       )}
+      <ListStatus list={list} shown={users?.length} columns={7} />
+      {dialogs}
     </div>
   )
 }

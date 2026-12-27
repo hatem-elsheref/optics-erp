@@ -18,6 +18,8 @@ export type User = {
   permissions_deny: string[]
   is_active: boolean
   last_login_at: string | null
+  /** ISO 8601. */
+  created_at?: string
 }
 
 export type UserPage = { data: User[]; meta: { next_cursor: string | null } }

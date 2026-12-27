@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 
 import type { UserValues } from './schema'
 
@@ -26,9 +27,7 @@ export function UserIdentityFields({ form, creating }: Props) {
       </Field>
       {creating && (
         <Field label={t('users.password')} error={errors.password?.message}>
-          {(control) => (
-            <Input {...control} {...form.register('password')} type="password" dir="ltr" autoComplete="new-password" />
-          )}
+          {(control) => <PasswordInput {...control} {...form.register('password')} autoComplete="new-password" />}
         </Field>
       )}
     </>

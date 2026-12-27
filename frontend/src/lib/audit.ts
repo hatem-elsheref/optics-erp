@@ -16,6 +16,11 @@ export type AuditEvent = {
   subject_label: string | null
   data: Record<string, unknown>
   reason: string | null
+  actor_id?: string | null
+  subject_type?: string | null
+  subject_id?: string | null
+  ip?: string | null
+  device?: string | null
 }
 
 /** `from` and `to` are bare dates, which the server reads as Cairo days. Empty means not filtered. */
@@ -23,7 +28,14 @@ export type AuditFilters = { branch_id: string; actor_id: string; event: string;
 
 export type AuditPage = { data: AuditEvent[]; meta: { next_cursor: string | null } }
 
-export const listAuditEvents = (filters: Partial<AuditFilters>, cursor: string | null, signal: AbortSignal) => {
+/** What else the trail can be asked by: one record's history (`subject_type=user&subject_id=…`). */
+export type AuditSubject = { subject_type: string; subject_id: string }
+
+export const listAuditEvents = (
+  filters: Partial<AuditFilters & AuditSubject>,
+  cursor: string | null,
+  signal: AbortSignal,
+) => {
   const query = new URLSearchParams(filters)
   if (cursor) query.set('cursor', cursor)
   const text = query.toString()

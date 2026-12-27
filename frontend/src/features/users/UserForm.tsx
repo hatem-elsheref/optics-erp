@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { applyServerErrors, errorMessage } from '@/api/errors'
+import { FormSection, FormSheet } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { RowsSkeleton } from '@/components/ui/skeleton'
 
 import type { User } from './api'
 import { useFormOptions, useSaveUser } from './hooks'
@@ -23,7 +24,7 @@ type Props = {
   returnFocus: HTMLElement | null
 }
 
-/** The add and edit dialog. Mounted only while open, so every opening starts from the user given. */
+/** The add and edit sheet, in three sections: identity, access, permission overrides. Mounted only while open, so every opening starts from the user given. */
 export function UserForm({ user, onClose, returnFocus }: Props) {
   const { t } = useTranslation()
   const options = useFormOptions(user?.branches ?? [])
@@ -61,50 +62,53 @@ export function UserForm({ user, onClose, returnFocus }: Props) {
   })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          returnFocus?.focus()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{t(user ? 'users.edit' : 'users.add')}</DialogTitle>
-        </DialogHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <UserIdentityFields form={form} creating={!user} />
-          {options.loading && <output>{t('common.loading')}</output>}
-          {options.error && (
-            <div className="flex flex-wrap items-center gap-3">
-              <p role="alert">{errorMessage(options.error)}</p>
-              <Button variant="outline" onClick={options.retry}>
-                {t('common.retry')}
-              </Button>
-            </div>
-          )}
-          {options.ready && (
-            <>
-              <UserRoleField control={form.control} roles={options.roles} current={user?.role.id} />
-              <UserBranchesField control={form.control} branches={options.branches} role={role} />
-              {!role?.is_system && (
-                <>
-                  <UserOverridesField control={form.control} name="permissions_grant" />
-                  <UserOverridesField control={form.control} name="permissions_deny" />
-                </>
-              )}
-            </>
-          )}
-          <DialogFooter>
-            <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
-              {t('common.cancel')}
+    <FormSheet
+      wide
+      title={t(user ? 'users.edit' : 'users.add')}
+      description={user ? user.name : t('users.addHint')}
+      busy={busy}
+      returnFocus={returnFocus}
+      onClose={onClose}
+      onSubmit={submit}
+      footer={
+        <>
+          <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" aria-disabled={blocked || undefined}>
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <FormSection title={t('users.identity')}>
+        <UserIdentityFields form={form} creating={!user} />
+      </FormSection>
+      <FormSection title={t('users.access')} description={t('users.accessHint')}>
+        {options.loading && <RowsSkeleton rows={2} rowClass="h-10" />}
+        {options.error && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/8 p-3">
+            <p role="alert" className="flex-1 text-sm font-semibold text-destructive">
+              {errorMessage(options.error)}
+            </p>
+            <Button variant="outline" size="sm" onClick={options.retry}>
+              {t('common.retry')}
             </Button>
-            <Button type="submit" aria-disabled={blocked || undefined}>
-              {t('common.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </div>
+        )}
+        {options.ready && (
+          <>
+            <UserRoleField control={form.control} roles={options.roles} current={user?.role.id} />
+            <UserBranchesField control={form.control} branches={options.branches} role={role} />
+          </>
+        )}
+      </FormSection>
+      {options.ready && !role?.is_system && (
+        <FormSection title={t('users.overrides')} description={t('users.overridesHint')}>
+          <UserOverridesField control={form.control} name="permissions_grant" />
+          <UserOverridesField control={form.control} name="permissions_deny" />
+        </FormSection>
+      )}
+    </FormSheet>
   )
 }
