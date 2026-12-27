@@ -27,7 +27,7 @@ Route::middleware('staff')->group(function (): void {
     | assigned branches, those with neither hidden, and ?branch_id= outside them is 403 branch_forbidden.
     |
     | GET    /audit-events    Cursor list (branch_id, actor_id, event, subject_type, subject_id, from, to, cursor).
-    |                         from/to: YYYY-MM-DD (a whole UTC day) or YYYY-MM-DDTHH:MM:SS+HH:MM; both inclusive.
+    |                         from/to: YYYY-MM-DD (a whole Africa/Cairo day) or YYYY-MM-DDTHH:MM:SS+HH:MM; both inclusive.
     |
     */
     Route::get('audit-events', ListAuditEventsController::class)->name('audit-events.index');

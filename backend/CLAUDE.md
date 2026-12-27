@@ -12,6 +12,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Controllers do HTTP only. FormRequest `authorize()` calls the Policy and holds validation.
 - One Action (write) or Query (read) per endpoint. Write Actions take a readonly DTO from `Data/`, never `array $input`.
 - Audited writes run `RecordAudit` inside the same `DB::transaction`.
+- Audit branches: `branch_id` is where it happened (the subject's branch, else the active one). `user.*` events also pass
+  `branchIds` = the target's assigned branches (before and after, for an update); `auth.*` events the person's own.
+  Without `branches.all` a reader sees a row through either; rows with neither are for `branches.all` only.
 - Responses: `{data, meta}`; lists use cursor pagination through `CursorPage::of()`, never `cursorPaginate()` directly.
 - Morph types are short keys (`user`, `role`, `branch`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
@@ -37,9 +40,14 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Test DB credentials go in `.env.testing` (gitignored).
 - A shop's database is `TENANCY_DB_PREFIX` + its name (default `tenant_`; set your own on a shared dev machine). The
   blueprint's `tenant:create` ignores it: use `platform:onboard`, or pass `--database`.
+- `.env.example` ships the dev prefix `TENANCY_DB_PREFIX=ahmed_tenant_`; production must set its own.
 
 ## Checks
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
 - New shop: `php artisan migrate && php artisan platform:onboard <name> --owner-name= --owner-phone= --branch-name= --branch-code=`
   (served at `<name>.optics.test`; prints the owner's password once). Manage: `platform:tenants`, `platform:suspend <name>`,
   `platform:activate <name>`, `platform:limits <name> --max-branches= --max-users= --trial-ends=YYYY-MM-DD`.
+- Locked out (e.g. the only owner forgot): `php artisan platform:reset-password <name> <phone|username>` prints a new
+  password once and signs that person out everywhere; recorded in the shop's trail (actor `platform`) and the platform's.
+- After pulling a new tenant migration, `php artisan tenants:migrate` brings existing shops up to date (`migrate` only
+  touches the central database).
