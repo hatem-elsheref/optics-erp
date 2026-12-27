@@ -17,10 +17,11 @@ function initialLanguage(): Language {
   }
 }
 
-/** Keeps <html lang dir> in step with the language, so Tailwind's logical utilities and Radix flip together. */
+/** Keeps <html lang dir> (so Tailwind's logical utilities and Radix flip together) and the tab title in step. */
 function applyDocument(language: string) {
   document.documentElement.lang = language
   document.documentElement.dir = directionOf(language)
+  document.title = i18n.t('common.appName')
 }
 
 /** Arabic is in the first file the browser loads; English comes when somebody picks it. */

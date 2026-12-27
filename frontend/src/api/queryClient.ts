@@ -39,8 +39,8 @@ export const createQueryClient = () =>
         networkMode: 'online',
         staleTime: 30_000,
         refetchOnWindowFocus: false,
-        // A refusal (4xx) will be refused again.
-        retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status < 500),
+        // A refusal (4xx) will be refused again. No answer (0) and 5xx may pass.
+        retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
       },
       mutations: { networkMode: 'online' },
     },

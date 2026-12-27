@@ -1,8 +1,6 @@
-import { branchStore } from '@/lib/branchStore'
-
 /**
- * Every query key of the app comes from here. Keys start with the tenant, and branch-scoped ones also carry the
- * active branch, so switching either never shows what was cached for the other.
+ * Every query key of the app comes from here. Keys start with the tenant, and branch-scoped ones also carry their
+ * branch, so neither ever shows what was cached for another.
  */
 const root = () => ['t', window.location.hostname] as const
 
@@ -25,7 +23,15 @@ export const queryKeys = {
   users: domain('users'),
   roles: domain('roles'),
   auditEvents: domain('audit-events'),
-  /** For anything fetched with `branchScoped: true`. */
-  inBranch: (name: string, ...parts: readonly unknown[]) =>
-    [...root(), 'b', branchStore.get(), name, ...parts] as const,
+  /**
+   * For data fetched with a `branchId`: give the key and the request the same one (see `useActiveBranch`).
+   */
+  branchDomain: (name: string) => {
+    const all = (branchId: string) => [...root(), 'b', branchId, name] as const
+    return {
+      all,
+      list: (branchId: string, filters: Record<string, unknown> = {}) => [...all(branchId), 'list', filters] as const,
+      detail: (branchId: string, id: string) => [...all(branchId), 'detail', id] as const,
+    }
+  },
 }

@@ -11,8 +11,7 @@ const join = (messages: string[]): string => [...new Set(messages)].join(' ')
 
 /** One sentence for a toast, whatever was thrown. */
 export function errorMessage(error: unknown): string {
-  // fetch rejects with TypeError when the server cannot be reached.
-  if (!(error instanceof ApiError)) return i18n.t(error instanceof TypeError ? 'errors.network' : 'errors.unknown')
+  if (!(error instanceof ApiError)) return i18n.t('errors.unknown')
   // A suspended shop is named even when the body could not be read.
   if (error.status === 402) return i18n.t('errors.tenant_suspended')
 

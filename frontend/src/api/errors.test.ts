@@ -76,7 +76,9 @@ describe('applyServerErrors', () => {
 
   it('returns a general message for anything that carries no codes', () => {
     expect(applyServerErrors(form(), new ApiError(500, 'Server Error', {}))).toBe(i18n.t('errors.unknown'))
-    expect(applyServerErrors(form(), new TypeError('Failed to fetch'))).toBe(i18n.t('errors.network'))
+    expect(applyServerErrors(form(), new TypeError('a bug'))).toBe(i18n.t('errors.unknown'))
+    const offline = new ApiError(0, 'Failed to fetch', { request: [{ code: 'network', params: {} }] })
+    expect(applyServerErrors(form(), offline)).toBe(i18n.t('errors.network'))
   })
 })
 

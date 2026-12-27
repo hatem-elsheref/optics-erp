@@ -31,15 +31,65 @@ const refuse = (status: number, body: Record<string, unknown>) =>
   server.use(http.get(url('/api/thing'), () => HttpResponse.json(body, { status })))
 
 describe('apiJson', () => {
-  it('sends X-Branch-Id only for branch-scoped calls', async () => {
+  it('sends X-Branch-Id only when given a branch', async () => {
     const requests = record()
-    branchStore.set('01BRANCH')
+    branchStore.set('01OTHER')
 
     await apiJson('/api/branches')
-    await apiJson('/api/stock', { branchScoped: true })
+    await apiJson('/api/stock', { branchId: '01BRANCH' })
 
     expect(requests[0]!.headers.get('X-Branch-Id')).toBeNull()
     expect(requests[1]!.headers.get('X-Branch-Id')).toBe('01BRANCH')
+  })
+
+  it('keeps the branch a request was made for when the active one changes before it is sent', async () => {
+    const requests = record()
+    branchStore.set('A')
+
+    // A write waits for the CSRF cookie, so the store changes before the request leaves.
+    const saving = apiJson('/api/stock', { body: {}, branchId: branchStore.get()! })
+    branchStore.set('B')
+    await saving
+
+    expect(requests[1]!.headers.get('X-Branch-Id')).toBe('A')
+  })
+
+  it('gives the wait of a 429 in seconds', async () => {
+    server.use(
+      http.get(url('/api/thing'), () =>
+        HttpResponse.json({ message: 'x', errors: {} }, { status: 429, headers: { 'Retry-After': '42' } }),
+      ),
+    )
+    await expect(apiJson('/api/thing')).rejects.toMatchObject({ status: 429, retryAfter: 42 })
+
+    refuse(429, { message: 'x', errors: {} })
+    await expect(apiJson('/api/thing')).rejects.toMatchObject({ status: 429, retryAfter: undefined })
+  })
+
+  it('throws ApiError with status 0 when the server cannot be reached', async () => {
+    server.use(http.get(url('/api/thing'), () => HttpResponse.error()))
+
+    for (const call of [apiJson('/api/thing'), apiBlob('/api/thing')]) {
+      await expect(call).rejects.toMatchObject({
+        name: 'ApiError',
+        status: 0,
+        errors: { request: [{ code: 'network', params: {} }] },
+      })
+    }
+  })
+
+  it('leaves a cancelled request as an abort', async () => {
+    record()
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(apiJson('/api/thing', { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('throws ApiError when a successful answer is not JSON', async () => {
+    server.use(http.get(url('/api/thing'), () => new HttpResponse('<h1>portal</h1>', { status: 200 })))
+
+    await expect(apiJson('/api/thing')).rejects.toMatchObject({ name: 'ApiError', status: 200, errors: {} })
   })
 
   it('sends Accept and the current language', async () => {
@@ -135,9 +185,8 @@ describe('apiJson', () => {
 describe('apiBlob and apiUpload', () => {
   it('downloads a blob with the same headers and errors', async () => {
     const requests = record()
-    branchStore.set('01BRANCH')
 
-    const blob = await apiBlob('/api/export', { branchScoped: true })
+    const blob = await apiBlob('/api/export', { branchId: '01BRANCH' })
 
     expect(await blob.text()).toBe('{"data":"ok"}')
     expect(requests[0]!.headers.get('X-Branch-Id')).toBe('01BRANCH')

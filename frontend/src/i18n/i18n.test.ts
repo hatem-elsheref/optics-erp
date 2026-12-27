@@ -33,10 +33,12 @@ describe('translations', () => {
   it('keeps <html> in step with the language, Arabic first', async () => {
     expect(i18n.language).toBe('ar')
     expect(document.documentElement).toMatchObject({ lang: 'ar', dir: 'rtl' })
+    expect(document.title).toBe(ar.common.appName)
 
     await i18n.changeLanguage('en')
 
     expect(document.documentElement).toMatchObject({ lang: 'en', dir: 'ltr' })
+    expect(document.title).toBe(en.common.appName)
     expect(i18n.t('errors.network')).toBe(en.errors.network)
     expect(localStorage.getItem('optics.lang')).toBe('en')
   })

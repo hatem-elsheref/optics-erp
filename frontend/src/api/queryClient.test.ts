@@ -50,7 +50,7 @@ describe('createQueryClient', () => {
     expect(mutations!.networkMode).toBe('online')
     expect(retry(0, refusal(422))).toBe(false)
     expect(retry(0, refusal(500))).toBe(true)
-    expect(retry(0, new TypeError('offline'))).toBe(true)
+    expect(retry(0, new ApiError(0, 'offline'))).toBe(true)
     expect(retry(2, refusal(500))).toBe(false)
   })
 })

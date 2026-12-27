@@ -1,4 +1,4 @@
-/** The active branch: sent as X-Branch-Id, part of branch-scoped query keys, remembered per user. */
+/** The active branch, remembered per user. Components read it with `useActiveBranch()`. */
 const key = (userId: string) => `optics.branch.${userId}`
 
 let user: string | null = null

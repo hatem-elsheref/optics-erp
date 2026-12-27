@@ -24,8 +24,10 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 
 - Only `src/api/http.ts` calls `fetch`: `apiJson<T>` (returns the whole `{data, meta}`), `apiBlob`, `apiUpload`.
   Cookies, CSRF, `Accept-Language` and errors are handled there.
-- Pass `branchScoped: true` for branch-scoped endpoints (sends `X-Branch-Id` from `branchStore`).
-- Failures are `ApiError { status, message, errors }`. Never show `message` (English server text): use
+- Branch-scoped endpoints take `branchId` (sent as `X-Branch-Id`); see "Branch-scoped data".
+- `apiUpload` only POSTs (PHP does not read a multipart PUT/PATCH): for an update add `_method=PUT` to the form.
+- Every failure is an `ApiError { status, message, errors, retryAfter? }`; status 0 means no answer. The exception is
+  a request cancelled through its `signal` (AbortError). Never show `message` (server or browser English): use
   `errorMessage(error)` from `@/api/errors`.
 - `onUnauthorized` / `onTenantSuspended` report 401 / 402; the app shell subscribes once.
 - Lists are cursor-paginated (`meta.next_cursor`): use `useInfiniteQuery`.
@@ -34,15 +36,29 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 ## Query keys
 
 - Only from `queryKeys` (`src/api/queryKeys.ts`); no inline key arrays.
-- Every key starts `['t', tenant, …]`. Anything fetched with `branchScoped: true` uses
-  `queryKeys.inBranch(name, …)` → `['t', tenant, 'b', branchId, name, …]`.
-- Read the branch in components with `useSyncExternalStore(branchStore.subscribe, branchStore.get)`, so a switch
-  re-renders and the new key is used.
-- Invalidate the narrowest key: `queryKeys.users.all()` after a user write. Also reset the cache on a branch switch
-  (`queryClient.resetQueries()`) and clear it on sign-out (`queryClient.clear()`, `branchStore.clear()`).
-- A new domain is one line in `queryKeys.ts`.
+- Every key starts `['t', tenant, …]`.
+- Invalidate the narrowest key: `queryKeys.users.all()` after a user write. Clear the cache on sign-out
+  (`queryClient.clear()`, `branchStore.clear()`).
+- A new tenant-wide domain is one line in `queryKeys.ts`.
 
-## Branch
+## Branch-scoped data
+
+The branch is read **once**, during render, and that id goes to both the key and the request. Keys then keep branches
+apart, so a switch needs no cache reset, and a retry or refetch still asks for the branch it was made for.
+
+```ts
+const stock = queryKeys.branchDomain('stock') // all(branchId), list(branchId, filters), detail(branchId, id)
+
+const branchId = useActiveBranch() // '@/lib/useActiveBranch'
+useQuery({
+  queryKey: stock.list(branchId!, filters),
+  queryFn: ({ signal }) => apiJson('/api/stock', { branchId: branchId!, signal }),
+  enabled: branchId !== null,
+})
+```
+
+For a write, take `branchId` in the mutation's variables and invalidate `stock.all(variables.branchId)`. Never call
+`branchStore.get()` inside `queryFn` or `mutationFn`. Working example: `src/api/branchScope.test.tsx`.
 
 After `/auth/me`: `branchStore.load(user.id, me.branches.map((b) => b.id))`, then `branchStore.set(id)` on a switch.
 
