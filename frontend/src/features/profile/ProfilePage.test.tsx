@@ -88,3 +88,23 @@ describe('language', () => {
     expect(bodies).toHaveLength(1)
   })
 })
+
+describe('account and theme', () => {
+  it('shows who is signed in', async () => {
+    open()
+
+    expect(await screen.findByRole('region', { name: ar.profile.account })).toBeTruthy()
+    expect(screen.getAllByText('منى').length).toBeGreaterThan(0)
+    expect(screen.getByText('+201012345678')).toBeTruthy()
+  })
+
+  it('switches to the light theme and keeps it on this browser', async () => {
+    const view = open()
+
+    await view.user.click(await screen.findByRole('button', { name: ar.profile.light, pressed: false }))
+
+    expect(document.documentElement.classList.contains('light')).toBe(true)
+    expect(localStorage.getItem('optics.theme')).toBe('light')
+    expect(screen.getByRole('button', { name: ar.profile.light, pressed: true })).toBeTruthy()
+  })
+})

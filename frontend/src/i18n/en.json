@@ -329,7 +329,18 @@
     "passwordChanged": "Password changed. Other devices were signed out.",
     "language": "Language",
     "arabic": "العربية",
-    "english": "English"
+    "english": "English",
+    "description": "Your account, your password and how the app looks for you.",
+    "account": "Your account",
+    "accountHint": "Your name, role and branches are changed by the shop owner from the staff screen.",
+    "shop": "Shop",
+    "password": "Password",
+    "passwordHint": "After the change, your other devices are signed out.",
+    "preferences": "Preferences",
+    "preferencesHint": "The language follows your account on every device; the theme is kept on this browser.",
+    "theme": "Theme",
+    "dark": "Dark",
+    "light": "Light"
   },
   "errors": {
     "tenant_suspended": "The shop's subscription is suspended. You can only view data.",
