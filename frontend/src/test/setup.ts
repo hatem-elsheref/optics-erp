@@ -18,6 +18,7 @@ afterEach(async () => {
   resetHttpState()
   branchStore.clear()
   localStorage.clear()
+  document.documentElement.classList.remove('light')
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
   if (i18n.language !== 'ar') await i18n.changeLanguage('ar')
 })

@@ -1,14 +1,56 @@
 @import '@fontsource/cairo/arabic-400.css';
+@import '@fontsource/cairo/arabic-500.css';
 @import '@fontsource/cairo/arabic-600.css';
 @import '@fontsource/cairo/arabic-700.css';
+@import '@fontsource/cairo/arabic-800.css';
 @import '@fontsource/cairo/latin-400.css';
+@import '@fontsource/cairo/latin-500.css';
 @import '@fontsource/cairo/latin-600.css';
 @import '@fontsource/cairo/latin-700.css';
+@import '@fontsource/cairo/latin-800.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* Design tokens (shadcn names). Change --primary to change the accent. */
+@custom-variant light (&:where(.light, .light *));
+
+/*
+ * Design tokens (shadcn names). Dark is the default; `.light` on <html> swaps every role at once (src/lib/theme.ts).
+ * Neutrals and status colours are the Kivo family's (as in Borshama). Teal marks only what is live: the current page,
+ * the primary action, the number that matters.
+ */
 :root {
+  color-scheme: dark;
+  --background: #0c111d;
+  --foreground: #f5f5f6;
+  --card: #161b26;
+  --card-foreground: #f5f5f6;
+  --popover: #161b26;
+  --popover-foreground: #f5f5f6;
+  --sidebar: #161b26;
+  --muted: #1f242f;
+  --muted-foreground: #94969c;
+  --accent: #1f242f;
+  --accent-foreground: #f5f5f6;
+  --secondary: #1f242f;
+  --secondary-foreground: #f5f5f6;
+  --border: #2a303c;
+  --input: #333a47;
+  --ring: #2dd4bf;
+  --primary: #2dd4bf;
+  --primary-foreground: #04201d;
+  --destructive: #f97066;
+  --destructive-foreground: #2b0a0a;
+  --warning: #fdb022;
+  --warning-foreground: #2a1f0a;
+  --success: #47cd89;
+  --success-foreground: #052e1a;
+  --brand-deep: #0f766e;
+  --shadow-color: 0 0 0;
+  --radius: 0.625rem;
+}
+
+/* Same roles, darker accents so text on white keeps at least 4.5:1. */
+:root.light {
   color-scheme: light;
   --background: #f5f6f8;
   --foreground: #101828;
@@ -16,6 +58,7 @@
   --card-foreground: #101828;
   --popover: #ffffff;
   --popover-foreground: #101828;
+  --sidebar: #ffffff;
   --muted: #f2f4f7;
   --muted-foreground: #5d6679;
   --accent: #eef0f4;
@@ -29,7 +72,11 @@
   --primary-foreground: #ffffff;
   --destructive: #c01048;
   --destructive-foreground: #ffffff;
-  --radius: 0.5rem;
+  --warning: #b54708;
+  --warning-foreground: #ffffff;
+  --success: #067647;
+  --success-foreground: #ffffff;
+  --shadow-color: 16 24 40;
 }
 
 @theme inline {
@@ -39,6 +86,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -52,19 +100,367 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 4px);
   --font-sans: 'Cairo', ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
+  /* Fixed product scale, ratio about 1.125. No fluid type in app UI. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+  /* Soft offset shadows, for things that float (menus, dialogs). Cards stay flat on hairlines. */
+  --shadow-pop: 0 12px 32px -8px rgb(var(--shadow-color) / 0.45), 0 2px 6px -2px rgb(var(--shadow-color) / 0.2);
+  --shadow-dialog: 0 24px 64px -16px rgb(var(--shadow-color) / 0.55), 0 4px 12px -4px rgb(var(--shadow-color) / 0.25);
+}
+
+:root.light {
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.14), 0 2px 6px -2px rgb(16 24 40 / 0.06);
+  --shadow-dialog: 0 24px 64px -16px rgb(16 24 40 / 0.22), 0 4px 12px -4px rgb(16 24 40 / 0.08);
+}
+
+/* Latin blocks (dir="ltr") in an Arabic page stay on the same edge as their neighbours. */
+:where([dir='rtl'] .block[dir='ltr']) {
+  text-align: right;
 }
 
 @layer base {
   * {
     border-color: var(--border);
   }
-  body {
-    background-color: var(--background);
-    color: var(--foreground);
+  html {
     font-family: var(--font-sans);
+    background: var(--background);
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--border) transparent;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* Numbers line up wherever they appear: tables, KPIs, codes. */
+  body,
+  input,
+  button,
+  select,
+  textarea {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin scrollbars in the theme's hairline colour. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Overlay motion: state change only, short. */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+/* `--sheet-from` is set per side and direction (components/ui/sheet.tsx), so one keyframe serves both languages. */
+@keyframes sheet-in {
+  from {
+    transform: translate(var(--sheet-x, 0), var(--sheet-y, 0));
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translate(var(--sheet-x, 0), var(--sheet-y, 0));
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Sidebar looks. Every look defines the same --side-* values, so the sidebar markup never changes.
+ * Default follows the theme; brand and dark carry white text on the deep accent.
+ */
+.side {
+  --side-bg: var(--sidebar);
+  --side-ink: var(--foreground);
+  --side-muted: var(--muted-foreground);
+  --side-hair: var(--border);
+  --side-hover: var(--muted);
+  --side-active: color-mix(in oklab, var(--primary) 12%, transparent);
+  --side-active-ink: var(--primary);
+  --side-mark: var(--primary);
+  --side-mark-ink: var(--primary-foreground);
+  background: var(--side-bg);
+  color: var(--side-ink);
+}
+.side[data-look='brand'],
+.side[data-look='dark'] {
+  --side-ink: #ffffff;
+  --side-muted: rgb(255 255 255 / 0.68);
+  --side-hair: rgb(255 255 255 / 0.12);
+  --side-hover: rgb(255 255 255 / 0.08);
+  --side-active: rgb(255 255 255 / 0.14);
+  --side-active-ink: #ffffff;
+  --side-mark: #ffffff;
+  --side-mark-ink: var(--brand-deep);
+}
+.side[data-look='brand'] {
+  --side-bg: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--brand-deep) 92%, white) 0%,
+    var(--brand-deep) 45%,
+    color-mix(in srgb, var(--brand-deep) 62%, black) 100%
+  );
+}
+.side[data-look='dark'] {
+  --side-bg: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--brand-deep) 30%, #0b1220) 0%,
+    #0d1320 60%,
+    color-mix(in srgb, var(--brand-deep) 18%, #080c15) 100%
+  );
+  --side-active: color-mix(in oklab, var(--brand-deep) 45%, rgb(255 255 255 / 0.1));
+}
+
+/* Login: calm and exact. A faint grid that fades out, one soft light at the top, one entrance. */
+.login-bg {
+  background:
+    radial-gradient(42% 32% at 50% 0%, color-mix(in oklab, var(--primary) 15%, transparent), transparent 75%),
+    var(--background);
+}
+.login-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(58% 52% at 50% 38%, #000, transparent 78%);
+  mask-image: radial-gradient(58% 52% at 50% 38%, #000, transparent 78%);
+}
+@keyframes login-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.login-in {
+  animation: login-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Browser autofill would otherwise paint a yellow or blue box over the field. */
+.login-field:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  box-shadow: inset 0 0 0 100px var(--card);
+  caret-color: var(--foreground);
+}
+
+/* Skeleton: a band of light sweeps across, the reading way in each direction. */
+.skeleton {
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 60% 100%;
+  background-repeat: no-repeat;
+  background-position: -100% 0;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+:root[dir='rtl'] .skeleton {
+  animation-name: skeleton-sweep-rtl;
+  background-position: 200% 0;
+}
+@keyframes skeleton-sweep {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+@keyframes skeleton-sweep-rtl {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/*
+ * Loader: the outline of a lens traced in a loop over a faint track, with the pupil breathing in the middle
+ * (components/Loader.tsx, mirrored in index.html). A delayed fade-in means a quick load never flashes it.
+ */
+.lens-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2;
+}
+.lens-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 60 140;
+  animation: lens-trace 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.lens-pupil {
+  fill: var(--primary);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lens-breathe 1.6s ease-in-out infinite;
+}
+.lens-wrap {
+  animation: fade-in 0.3s ease-out 0.25s both;
+}
+@keyframes lens-trace {
+  to {
+    stroke-dashoffset: -200;
+  }
+}
+@keyframes lens-breathe {
+  0%,
+  100% {
+    transform: scale(0.7);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Phones: room for the bottom navigation; no rubber band; iOS does not zoom a focused field. */
+:root {
+  --tabbar-h: 0px;
+}
+@media (max-width: 1023px) {
+  :root {
+    --tabbar-h: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 1023px) and (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .skeleton {
+    background-image: none;
+  }
+  .login-in,
+  .lens-wrap {
+    animation: none;
+  }
+  .lens-line {
+    animation: none;
+    stroke-dasharray: none;
   }
 }
