@@ -30,7 +30,7 @@ describe('command palette', () => {
     const palette = await openPalette(user)
 
     await user.keyboard('النشاط')
-    await waitFor(() => expect(palette.getAllByRole('option').map((o) => o.textContent)).toEqual([ar.nav.audit]))
+    await waitFor(() => expect(palette.getAllByRole('option').map((o) => o.textContent)).toEqual([`${ar.nav.audit}GA`]))
     await user.keyboard('{Enter}')
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

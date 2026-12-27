@@ -45,7 +45,7 @@ export function RolesPage() {
   )
 
   const addButton = canWrite && (
-    <Button data-new-item onClick={(event) => setEditing({ opener: event.currentTarget })}>
+    <Button data-new-item aria-keyshortcuts="n" onClick={(event) => setEditing({ opener: event.currentTarget })}>
       <PlusIcon aria-hidden />
       {t('roles.add')}
     </Button>

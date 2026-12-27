@@ -620,5 +620,17 @@
     "newVersionHint": "Reload to use it; save what you are typing first.",
     "reload": "Reload",
     "offline": "You are offline. What is on screen stays; saving waits for the connection."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "The quickest way around. They wait while you type in a field.",
+    "general": "General",
+    "goTo": "Go to",
+    "then": "then",
+    "palette": "Search and commands",
+    "help": "This list",
+    "search": "Search the list",
+    "newItem": "Add a new item",
+    "close": "Close the window"
   }
 }

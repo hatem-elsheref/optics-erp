@@ -42,7 +42,12 @@ export function UsersPage() {
   }, [asked, act, location.pathname, location.search, navigate])
 
   const add = (
-    <Button ref={addButton} data-new-item onClick={(event) => act('add', undefined, event.currentTarget)}>
+    <Button
+      ref={addButton}
+      data-new-item
+      aria-keyshortcuts="n"
+      onClick={(event) => act('add', undefined, event.currentTarget)}
+    >
       <PlusIcon aria-hidden />
       {t('users.add')}
     </Button>

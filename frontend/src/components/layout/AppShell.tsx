@@ -1,10 +1,12 @@
 import { motion } from 'motion/react'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 
-import { Loader } from '@/components/Loader'
+import { useDocumentTitle } from '@/lib/documentTitle'
+import { useThemedFavicon } from '@/lib/favicon'
 import { pageEnter } from '@/lib/motion'
+import { useAuth } from '@/lib/session'
 import { useDesktop } from '@/lib/useMediaQuery'
 
 import { BottomNav } from './BottomNav'
@@ -14,7 +16,11 @@ import { Header } from './Header'
 import { MoreSheet } from './MoreSheet'
 import { OfflineBanner } from './OfflineBanner'
 import { ScreenBoundary } from './ScreenBoundary'
+import { ShortcutsDialog } from './ShortcutsDialog'
+import { ScreenLoading, TopProgress } from './TopProgress'
 import { SuspendedBanner } from './SuspendedBanner'
+import { screenOf } from './useScreens'
+import { useShortcuts } from './useShortcuts'
 
 /**
  * Layout route around every signed-in screen. Desktop: the sidebar beside the page. Phone and tablet (< lg): one way
@@ -27,22 +33,16 @@ export function AppShell() {
   const desktop = useDesktop()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
-
-  // Ctrl+K or ⌘K. The physical key (code) makes it work on the Arabic layout, where `key` is another letter.
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      const isK = event.code === 'KeyK' || event.key.toLowerCase() === 'k'
-      if (isK && (event.ctrlKey || event.metaKey) && !event.altKey) {
-        event.preventDefault()
-        setPaletteOpen((open) => !open)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  const [helpOpen, setHelpOpen] = useState(false)
+  const { me } = useAuth()
+  const screen = screenOf(pathname)
+  useDocumentTitle(screen ? t(screen.label) : null, me.tenant.name)
+  useThemedFavicon()
+  useShortcuts({ onPalette: () => setPaletteOpen((open) => !open), onHelp: () => setHelpOpen(true) })
 
   return (
     <div className="flex min-h-dvh">
+      <TopProgress />
       <a
         href="#main"
         className="sr-only z-50 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:start-3 focus:top-3"
@@ -65,7 +65,7 @@ export function AppShell() {
             <ScreenBoundary key={pathname}>
               {/* Each screen comes in softly from the reading side; nothing waits for the old one to leave. */}
               <motion.div {...pageEnter(i18n.dir() === 'rtl')}>
-                <Suspense fallback={<Loader size="sm" />}>
+                <Suspense fallback={<ScreenLoading />}>
                   <Outlet />
                 </Suspense>
               </motion.div>
@@ -80,7 +80,8 @@ export function AppShell() {
           <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
         </>
       )}
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onShortcuts={() => setHelpOpen(true)} />
+      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   )
 }

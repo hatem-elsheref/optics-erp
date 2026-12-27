@@ -3,6 +3,7 @@ import { GlobeIcon, LockIcon, UserIcon } from 'lucide-react'
 import { useEffect, useId } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+
 import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -13,6 +14,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Switch } from '@/components/ui/switch'
+import { useDocumentTitle } from '@/lib/documentTitle'
 
 import { useLogin } from './hooks'
 import { LoginBand, LoginBrand } from './LoginBrand'
@@ -33,6 +35,7 @@ const shop = shopHost(
  */
 export function LoginPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('auth.title'))
   const navigate = useNavigate()
   const from = localPath((useLocation().state as { from?: string } | null)?.from)
   const login = useLogin()

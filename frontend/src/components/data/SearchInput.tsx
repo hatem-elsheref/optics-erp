@@ -57,6 +57,7 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
         ref={input}
         type="search"
         aria-label={label}
+        aria-keyshortcuts="/"
         placeholder={placeholder ?? label}
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -68,6 +69,15 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
         }}
         className="h-9 ps-9 pe-9 [&::-webkit-search-cancel-button]:hidden"
       />
+      {!text && (
+        // The shortcut that reaches this box from anywhere on the page.
+        <kbd
+          aria-hidden
+          className="pointer-events-none absolute end-2 top-1/2 hidden h-5 min-w-5 -translate-y-1/2 place-items-center rounded border bg-muted px-1 font-sans text-[0.6875rem] font-medium text-muted-foreground sm:grid [input:focus~&]:hidden"
+        >
+          /
+        </kbd>
+      )}
       {text && (
         <button
           type="button"

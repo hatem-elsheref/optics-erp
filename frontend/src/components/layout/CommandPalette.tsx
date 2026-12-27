@@ -1,4 +1,13 @@
-import { CheckIcon, CornerDownLeftIcon, LanguagesIcon, LogOutIcon, MoonIcon, StoreIcon, SunIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  CornerDownLeftIcon,
+  KeyboardIcon,
+  LanguagesIcon,
+  LogOutIcon,
+  MoonIcon,
+  StoreIcon,
+  SunIcon,
+} from 'lucide-react'
 import { Dialog as DialogPrimitive, VisuallyHidden } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -18,12 +27,13 @@ import { toggleTheme, useTheme } from '@/lib/theme'
 import { useLanguageSwitch } from '@/lib/useLanguageSwitch'
 import { useLogout } from '@/lib/useSignOut'
 
+import { chordFor } from './shortcuts'
 import { useScreens } from './useScreens'
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void }
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; onShortcuts?: () => void }
 
 /** Ctrl/⌘+K: every screen this person can open, the branch switch, theme, language and sign-out. Keyboard first. */
-export function CommandPalette({ open, onOpenChange }: Props) {
+export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const screens = useScreens()
@@ -62,7 +72,13 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                     onSelect={() => run(() => void navigate(path))}
                   >
                     <Icon aria-hidden />
-                    {t(label)}
+                    <span className="flex-1">{t(label)}</span>
+                    {chordFor(path) && (
+                      <span className="flex items-center gap-1" dir="ltr" aria-hidden>
+                        <Kbd>G</Kbd>
+                        <Kbd>{chordFor(path)}</Kbd>
+                      </span>
+                    )}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -109,6 +125,13 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                   <LanguagesIcon aria-hidden />
                   {t('command.toggleLanguage')}
                 </CommandItem>
+                {onShortcuts && (
+                  <CommandItem value={`pref shortcuts ${t('shortcuts.title')}`} onSelect={() => run(onShortcuts)}>
+                    <KeyboardIcon aria-hidden />
+                    <span className="flex-1">{t('shortcuts.title')}</span>
+                    <Kbd aria-hidden>?</Kbd>
+                  </CommandItem>
+                )}
               </CommandGroup>
 
               <CommandGroup heading={t('command.account')}>

@@ -59,7 +59,11 @@ export function BranchesPage() {
   )
 
   const addButton = canCreate && (
-    <Button data-new-item onClick={(event) => setOpen({ kind: 'edit', opener: event.currentTarget })}>
+    <Button
+      data-new-item
+      aria-keyshortcuts="n"
+      onClick={(event) => setOpen({ kind: 'edit', opener: event.currentTarget })}
+    >
       <PlusIcon aria-hidden />
       {t('branches.add')}
     </Button>

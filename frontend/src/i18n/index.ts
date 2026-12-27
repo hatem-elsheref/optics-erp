@@ -21,7 +21,7 @@ function initialLanguage(): Language {
 function applyDocument(language: string) {
   document.documentElement.lang = language
   document.documentElement.dir = directionOf(language)
-  document.title = i18n.t('common.appName')
+  document.title = i18n.t('app.name')
 }
 
 /** Arabic is in the first file the browser loads; English comes when somebody picks it. */
