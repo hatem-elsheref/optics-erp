@@ -83,13 +83,30 @@ it('lets a person hand out only their own branches', function () {
 it('lets a person act on someone who reaches no further than they do', function () {
     $actor = person(['users.manage', 'audit.view'], ['a', 'b']);
 
+    $refused = ['field' => 'user', 'code' => 'beyond_own', 'params' => [], 'status' => 422];
+
     expect(refusal(fn ($guard) => $guard->reach($actor, person(['audit.view'], ['a']), 'user')))->toBeNull()
-        ->and(refusal(fn ($guard) => $guard->reach($actor, person(['settings.manage'], ['a']), 'user')))
-        ->toBe(beyondOwn('user', 'permissions', ['settings.manage']))
-        ->and(refusal(fn ($guard) => $guard->reach($actor, person(['audit.view'], ['a', 'c']), 'user')))
-        ->toBe(beyondOwn('user', 'branches', ['c']))
+        // Nothing about the other person is given away.
+        ->and(refusal(fn ($guard) => $guard->reach($actor, person(['settings.manage'], ['a']), 'user')))->toBe($refused)
+        ->and(refusal(fn ($guard) => $guard->reach($actor, person(['audit.view'], ['a', 'c']), 'user')))->toBe($refused)
         // Someone with every branch is out of reach of someone without.
-        ->and(refusal(fn ($guard) => $guard->reach($actor, person(['branches.all']), 'user')))
-        ->toBe(beyondOwn('user', 'permissions', ['branches.all']))
-        ->and(refusal(fn ($guard) => $guard->reach(person(['branches.all']), person([], ['c']), 'user')))->toBeNull();
+        ->and(refusal(fn ($guard) => $guard->reach($actor, person(['branches.all']), 'user')))->toBe($refused)
+        // So is someone with no branch at all.
+        ->and(refusal(fn ($guard) => $guard->reach($actor, person([]), 'user')))->toBe($refused)
+        ->and(refusal(fn ($guard) => $guard->reach(person(['branches.all']), person([], ['c']), 'user')))->toBeNull()
+        ->and(refusal(fn ($guard) => $guard->reach(person(['branches.all']), person([]), 'user')))->toBeNull();
+});
+
+it('keeps the owner role among owners', function () {
+    $owner = person([Permissions::ALL]);
+    $owner->role->is_system = true;
+    $almost = person(Permissions::all());
+    $refused = ['field' => 'user', 'code' => 'beyond_own', 'params' => [], 'status' => 422];
+
+    expect(refusal(fn ($guard) => $guard->reach($almost, $owner, 'user')))->toBe($refused)
+        ->and(refusal(fn ($guard) => $guard->role($almost, $owner->role, 'user')))->toBe($refused)
+        ->and(refusal(fn ($guard) => $guard->reach($owner, $owner, 'user')))->toBeNull()
+        ->and(refusal(fn ($guard) => $guard->role($owner, $owner->role, 'user')))->toBeNull()
+        ->and(refusal(fn ($guard) => $guard->role(person([]), new Role(['permissions' => ['audit.view']]), 'role_id')))
+        ->toBe(beyondOwn('role_id', 'permissions', ['audit.view']));
 });

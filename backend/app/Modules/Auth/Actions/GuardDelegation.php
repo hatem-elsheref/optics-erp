@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Actions;
 
 use App\Modules\Auth\Data\Permissions;
+use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Shared\Http\ApiError;
 
 /**
  * Managing staff is not the same as being the owner: a person hands out only what they hold themselves, and does not
- * act on anyone who reaches further than they do. Every refusal is `beyond_own`, naming what is out of reach.
+ * act on anyone who reaches further than they do. Every refusal is `beyond_own`. About what the actor sent, it names
+ * what is out of reach; about another person, it says nothing of what they hold.
  * A person holds the branches they are assigned to, open or not; `branches.all` is every branch.
  */
 final class GuardDelegation
@@ -18,27 +20,59 @@ final class GuardDelegation
     /** @param  list<string>  $permissions  what is being given or changed; `*` is everything */
     public function permissions(User $actor, array $permissions, string $field): void
     {
-        $wanted = in_array(Permissions::ALL, $permissions, true) ? Permissions::all() : $permissions;
-
-        $this->refuse($field, 'permissions', array_diff($wanted, $actor->permissions()));
+        $this->refuse($field, 'permissions', $this->missingPermissions($actor, $permissions));
     }
 
     /** @param  list<string>  $branchIds */
     public function branches(User $actor, array $branchIds, string $field): void
     {
-        if ($actor->seesAllBranches()) {
-            return;
-        }
-
-        $this->refuse($field, 'branches', array_diff($branchIds, $actor->branches->modelKeys()));
+        $this->refuse($field, 'branches', $this->missingBranches($actor, $branchIds));
     }
 
-    /** Whether the actor may act on this person at all. */
+    /** Whether the actor may give someone this role. The owner role passes only from owner to owner. */
+    public function role(User $actor, Role $role, string $field): void
+    {
+        if ($role->is_system && ! $actor->role->is_system) {
+            ApiError::make($field, 'beyond_own');
+        }
+
+        $this->permissions($actor, $role->permissions, $field);
+    }
+
+    /**
+     * Whether the actor may act on this person at all. Without `branches.all` that leaves out anyone with no branch:
+     * they are in none of the actor's.
+     */
     public function reach(User $actor, User $target, string $field): void
     {
-        // Someone with every branch holds `branches.all`, so the first check already covers them.
-        $this->permissions($actor, $target->permissions(), $field);
-        $this->branches($actor, $target->branches->modelKeys(), $field);
+        $branchIds = $target->branches->modelKeys();
+
+        if (($target->role->is_system && ! $actor->role->is_system)
+            || $this->missingPermissions($actor, $target->permissions()) !== []
+            || $this->missingBranches($actor, $branchIds) !== []
+            || ($branchIds === [] && ! $actor->seesAllBranches())) {
+            ApiError::make($field, 'beyond_own');
+        }
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     * @return array<array-key, string>
+     */
+    private function missingPermissions(User $actor, array $permissions): array
+    {
+        $wanted = in_array(Permissions::ALL, $permissions, true) ? Permissions::all() : $permissions;
+
+        return array_diff($wanted, $actor->permissions());
+    }
+
+    /**
+     * @param  list<string>  $branchIds
+     * @return array<array-key, string>
+     */
+    private function missingBranches(User $actor, array $branchIds): array
+    {
+        return $actor->seesAllBranches() ? [] : array_diff($branchIds, $actor->branches->modelKeys());
     }
 
     /** @param  array<array-key, string>  $offending */

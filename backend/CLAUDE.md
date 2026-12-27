@@ -15,7 +15,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Responses: `{data, meta}`; lists use cursor pagination.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
-  `role_system`, `role_in_use`, `beyond_own`, `branches_required`, `last_owner`, `self_deactivate`, `phone_invalid`,
+  `role_system`, `role_in_use`, `beyond_own`, `branches_required`, `last_owner`, `self_deactivate`, `self_password`,
+  `phone_invalid`,
   `login_required`, `username_phone_like`, `invalid_credentials`, `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).

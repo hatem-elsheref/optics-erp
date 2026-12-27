@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Requests;
 
 use App\Modules\Auth\Data\ResetPasswordData;
-use App\Modules\Auth\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ResetUserPasswordRequest extends FormRequest
@@ -25,9 +24,6 @@ final class ResetUserPasswordRequest extends FormRequest
 
     public function passwordData(): ResetPasswordData
     {
-        $target = $this->route('user');
-        $self = $target instanceof User && $target->is($this->user());
-
-        return new ResetPasswordData($this->validated('password'), $self && $this->hasSession() ? $this->session()->getId() : null);
+        return new ResetPasswordData($this->validated('password'));
     }
 }

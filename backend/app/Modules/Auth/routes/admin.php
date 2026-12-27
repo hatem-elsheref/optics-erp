@@ -27,8 +27,8 @@ Route::middleware('staff')->group(function (): void {
     /*
     |----- Staff — START ----------------------------------------------------
     |
-    | All take users.manage. Without branches.all: only people who work inside the actor's own branches
-    | (GET outside them is 404, a write is 422 beyond_own).
+    | All take users.manage. Without branches.all: only people who work inside the actor's own branches, and in
+    | at least one (GET otherwise is 404, a write is 422 beyond_own). Only an owner writes to an owner.
     |
     | GET    /users                      Cursor list (search, per_page, cursor)
     | POST   /users                      Create
@@ -36,7 +36,7 @@ Route::middleware('staff')->group(function (): void {
     | PUT    /users/{user}               Full replace, password excepted
     | POST   /users/{user}/activate      Switch on (counts against max_users)
     | POST   /users/{user}/deactivate    Switch off and sign out
-    | PUT    /users/{user}/password      Set a password and sign out
+    | PUT    /users/{user}/password      Set another's password and sign them out
     |
     */
     Route::get('users', [UserController::class, 'index'])->name('users.index');

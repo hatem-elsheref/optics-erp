@@ -10,8 +10,8 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Staff by name. Someone without `branches.all` sees only those who work inside their branches and nowhere else
- * (the same rule as UserPolicy::view).
+ * Staff by name. Someone without `branches.all` sees only those who work in at least one of their branches and nowhere
+ * else (the same rule as UserPolicy::view).
  */
 final class ListUsers
 {
@@ -37,7 +37,7 @@ final class ListUsers
      */
     private function within(Builder $users, array $branchIds): void
     {
-        $users->whereDoesntHave('branches', fn (Builder $query) => $query->whereKeyNot($branchIds));
+        $users->whereHas('branches')->whereDoesntHave('branches', fn (Builder $query) => $query->whereKeyNot($branchIds));
 
         // And not holding `branches.all`: it is denied to them, or neither their grants nor their role give it.
         $users->where(fn (Builder $query) => $query

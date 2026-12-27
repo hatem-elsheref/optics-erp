@@ -107,6 +107,8 @@ it('hides users who can reach a branch outside the admin\'s branches', function 
         member(['branches.all'], [$this->mine]),
         member([], [$this->mine], ['permissions_grant' => ['branches.all']]),
         owner([$this->mine]),
+        // No branch at all, and not every branch either.
+        member(),
     ];
     // Holding it by role and having it denied leaves only the assigned branches.
     $denied = member(['branches.all'], [$this->mine], ['name' => 'C denied', 'permissions_deny' => ['branches.all']]);
@@ -122,7 +124,7 @@ it('hides users who can reach a branch outside the admin\'s branches', function 
         $this->getJson($this->tenantUrl("/api/users/{$user->id}"))->assertNotFound()->assertJsonPath('errors.resource.0.code', 'not_found');
     }
 
-    $this->actingAs(owner(), 'sanctum')->getJson($this->tenantUrl('/api/users'))->assertOk()->assertJsonCount(9, 'data');
+    $this->actingAs(owner(), 'sanctum')->getJson($this->tenantUrl('/api/users'))->assertOk()->assertJsonCount(10, 'data');
 });
 
 it('answers with the user\'s role, branches and overrides', function () {
@@ -205,7 +207,9 @@ it('refuses editing such a user with beyond_own', function (Closure $target) {
             $this->putJson("{$url}/password", ['password' => 'brand-new-pass']),
         ] as $response
     ) {
-        $response->assertStatus(422)->assertJsonPath('errors.user.0.code', 'beyond_own');
+        $response->assertStatus(422)
+            ->assertJsonPath('errors.user.0.code', 'beyond_own')
+            ->assertJsonPath('errors.user.0.params', []);
     }
 
     expect([$user->fresh()->getAttributes(), $user->branches()->pluck('branches.id')->all()])->toBe($before)
@@ -215,6 +219,7 @@ it('refuses editing such a user with beyond_own', function (Closure $target) {
     'every branch' => [fn () => member(['branches.all'])],
     'the owner' => [fn () => owner([$this->mine])],
     'more permissions, same branch' => [fn () => member(['settings.manage'], [$this->mine])],
+    'no branch at all' => [fn () => member()],
 ]);
 
 it('refuses assigning a branch the admin lacks', function () {
@@ -259,11 +264,50 @@ it('refuses a role that holds more than the admin, even with the excess denied',
     'every permission' => [['*'], []],
 ]);
 
-it('refuses the owner role to an admin who is not all-powerful', function () {
-    $this->actingAs(member(['users.manage', 'branches.all']), 'sanctum')
-        ->postJson($this->tenantUrl('/api/users'), userForm([$this->mine], ['role_id' => owner()->role_id]))
-        ->assertStatus(422)
-        ->assertJsonPath('errors.role_id.0.code', 'beyond_own');
+it('refuses the owner role to anyone but an owner', function () {
+    $target = member([], [$this->mine]);
+    $ownerRoleId = owner()->role_id;
+    // Every permission there is, but not the owner role.
+    $this->actingAs(member(Permissions::all()), 'sanctum');
+
+    foreach (
+        [
+            $this->postJson($this->tenantUrl('/api/users'), userForm([$this->mine], ['role_id' => $ownerRoleId])),
+            $this->putJson($this->tenantUrl("/api/users/{$target->id}"), formOf($target, ['role_id' => $ownerRoleId])),
+        ] as $response
+    ) {
+        $response->assertStatus(422)->assertJsonPath('errors.role_id.0.code', 'beyond_own');
+    }
+
+    expect($target->fresh()->role_id)->toBe($target->role_id)
+        ->and(User::query()->where('username', 'nour')->exists())->toBeFalse();
+});
+
+it('lets only an owner write to an owner', function () {
+    $target = owner([$this->mine]);
+    owner();
+    $before = $target->fresh()->getAttributes();
+    $this->actingAs(member(Permissions::all()), 'sanctum');
+    $url = $this->tenantUrl("/api/users/{$target->id}");
+
+    // Seen, but not touched.
+    $this->getJson($url)->assertOk();
+
+    foreach (
+        [
+            $this->putJson($url, formOf($target, ['name' => 'Taken over'])),
+            $this->postJson("{$url}/deactivate"),
+            $this->postJson("{$url}/activate"),
+            $this->putJson("{$url}/password", ['password' => 'brand-new-pass']),
+        ] as $response
+    ) {
+        $response->assertStatus(422)
+            ->assertJsonPath('errors.user.0.code', 'beyond_own')
+            ->assertJsonPath('errors.user.0.params', []);
+    }
+
+    expect($target->fresh()->getAttributes())->toBe($before)
+        ->and(AuditEvent::query()->count())->toBe(0);
 });
 
 it('refuses granting a permission the admin lacks', function () {
@@ -389,17 +433,13 @@ it('protects the last active owner', function () {
     $last = owner([$this->mine]);
     User::factory()->owner()->inactive()->create();
     $cashier = Role::query()->firstOrCreate(['slug' => 'cashier'], ['name' => 'Cashier']);
-    // All-powerful, so only the last-owner rule stands in the way.
-    $this->actingAs(member(Permissions::all()), 'sanctum');
+    $this->actingAs($last, 'sanctum');
     $url = $this->tenantUrl("/api/users/{$last->id}");
 
     $this->postJson("{$url}/deactivate")->assertStatus(422)->assertJsonPath('errors.user.0.code', 'last_owner');
     $this->putJson($url, formOf($last, ['role_id' => $cashier->id]))
         ->assertStatus(422)
         ->assertJsonPath('errors.user.0.code', 'last_owner');
-    // Nor by their own hand.
-    $this->actingAs($last, 'sanctum');
-    $this->postJson("{$url}/deactivate")->assertStatus(422)->assertJsonPath('errors.user.0.code', 'last_owner');
 
     expect($last->fresh()->only(['is_active', 'role_id']))->toBe(['is_active' => true, 'role_id' => $last->role_id]);
 
@@ -482,17 +522,20 @@ it('revokes sessions on deactivate and on password reset', function () {
     $browser->send('GET', '/api/auth/me')->assertStatus(401);
 });
 
-it('keeps the session of an admin who resets their own password', function () {
+it('refuses resetting one\'s own password without the current one', function () {
     $admin = member(['users.manage'], [$this->mine], ['username' => 'hany', 'password' => 'secret-pass']);
     $browser = new SpaBrowser($this, rtrim($this->tenantUrl('/'), '/'));
     $other = new SpaBrowser($this, rtrim($this->tenantUrl('/'), '/'));
     $browser->send('POST', '/api/auth/login', ['login' => 'hany', 'password' => 'secret-pass'])->assertOk();
     $other->send('POST', '/api/auth/login', ['login' => 'hany', 'password' => 'secret-pass'])->assertOk();
 
-    $browser->send('PUT', "/api/users/{$admin->id}/password", ['password' => 'brand-new-pass'])->assertNoContent();
+    $browser->send('PUT', "/api/users/{$admin->id}/password", ['password' => 'brand-new-pass'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.user.0.code', 'self_password');
 
-    $browser->send('GET', '/api/auth/me')->assertOk();
-    $other->send('GET', '/api/auth/me')->assertStatus(401);
+    expect(Hash::check('secret-pass', $admin->fresh()->password))->toBeTrue()
+        ->and(DB::table('sessions')->where('user_id', $admin->id)->count())->toBe(2)
+        ->and(AuditEvent::query()->where('event', 'user.password_reset')->exists())->toBeFalse();
 });
 
 it('audits every change with severity notice and never the password', function () {
@@ -547,3 +590,16 @@ it('refuses a role that is gone by the time of the write', function () {
     expect(fn () => app(SaveUser::class)->handle($data, owner()))
         ->toThrow(fn (ApiError $e) => expect([$e->field, $e->errorCode, $e->status])->toBe(['role_id', 'exists', 422]));
 });
+
+it('answers a phone or username taken in the meantime with unique, not a 500', function (?string $phone, ?string $username, string $field) {
+    User::factory()->create(['phone' => '+201111111111', 'username' => 'taken']);
+    $role = Role::factory()->create();
+    // Straight to the action: the form's own check has already passed when the other write lands.
+    $data = new UserData('Nour', $phone, $username, 'secret-pass', $role->id, [$this->mine->id], [], []);
+
+    expect(fn () => app(SaveUser::class)->handle($data, owner()))
+        ->toThrow(fn (ApiError $e) => expect([$e->field, $e->errorCode, $e->status])->toBe([$field, 'unique', 422]));
+})->with([
+    'phone' => ['+201111111111', null, 'phone'],
+    'username' => [null, 'TAKEN', 'username'],
+]);

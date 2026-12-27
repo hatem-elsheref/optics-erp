@@ -25,8 +25,9 @@ final class UserPolicy
             return Response::deny();
         }
 
-        $within = $user->seesAllBranches()
-            || (! $target->seesAllBranches() && array_diff($target->branches->modelKeys(), $user->branches->modelKeys()) === []);
+        $branchIds = $target->branches->modelKeys();
+        $within = $user->seesAllBranches() || (! $target->seesAllBranches()
+            && $branchIds !== [] && array_diff($branchIds, $user->branches->modelKeys()) === []);
 
         return $within ? Response::allow() : Response::denyAsNotFound();
     }

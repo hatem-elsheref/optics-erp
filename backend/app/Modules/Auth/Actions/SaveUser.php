@@ -13,6 +13,7 @@ use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
 use App\Shared\Http\ApiError;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,15 @@ final class SaveUser
     ) {}
 
     public function handle(UserData $data, User $actor, ?User $user = null): User
+    {
+        try {
+            return $this->save($data, $actor, $user);
+        } catch (UniqueConstraintViolationException $e) {
+            $this->refuseTaken($e);
+        }
+    }
+
+    private function save(UserData $data, User $actor, ?User $user): User
     {
         // Retried: two writes at once can deadlock on the locks below, and the second then sees the first.
         return DB::transaction(function () use ($data, $actor, $user): User {
@@ -86,6 +96,21 @@ final class SaveUser
         }, attempts: 3);
     }
 
+    /**
+     * Another write took the phone or username after the form checked it: the same answer the form gives.
+     * The column is read from the index MySQL names, not from the statement, which carries what was typed.
+     */
+    private function refuseTaken(UniqueConstraintViolationException $e): never
+    {
+        $cause = (string) $e->getPrevious()?->getMessage();
+
+        if (preg_match("/for key '(?:users\.)?users_(phone|username)_unique'/", $cause, $match) === 1) {
+            ApiError::make($match[1], 'unique');
+        }
+
+        throw $e;
+    }
+
     /** @param  list<string>  $branchIds */
     private function guard(UserData $data, User $actor, Role $role, array $branchIds): void
     {
@@ -100,7 +125,7 @@ final class SaveUser
         }
 
         // The role whole, whatever is denied from it, then what is added: together they cover the effective set.
-        $this->delegation->permissions($actor, $role->permissions, 'role_id');
+        $this->delegation->role($actor, $role, 'role_id');
         $this->delegation->permissions($actor, $data->permissionsGrant, 'permissions_grant');
         $this->delegation->branches($actor, $branchIds, 'branch_ids');
 
