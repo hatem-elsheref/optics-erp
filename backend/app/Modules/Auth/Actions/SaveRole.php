@@ -38,6 +38,10 @@ final class SaveRole
             $this->guard->permissions($actor, Permissions::effective($role->permissions, [], []), 'permissions');
             $this->guard->permissions($actor, $data->permissions, 'permissions');
 
+            if ($role->exists) {
+                $this->keepEveryonePlaced($role, $data->permissions);
+            }
+
             $created = ! $role->exists;
             $before = $role->only(['name', 'permissions']);
             $role->fill(['name' => $data->name, 'permissions' => $data->permissions]);
@@ -58,5 +62,29 @@ final class SaveRole
 
             return $role;
         }, attempts: 3);
+    }
+
+    /**
+     * Without `branches.all` a person needs a branch of their own, as SaveUser asks of them.
+     *
+     * @param  list<string>  $permissions  what the role is to hold
+     */
+    private function keepEveryonePlaced(Role $role, array $permissions): void
+    {
+        $everywhere = static fn (array $held): bool => in_array('branches.all', Permissions::effective($held, [], []), true);
+
+        if (! $everywhere($role->permissions) || $everywhere($permissions)) {
+            return;
+        }
+
+        $users = $role->users()
+            ->where('is_active', true)
+            ->whereDoesntHave('branches')
+            ->whereJsonDoesntContain('permissions_grant', 'branches.all')
+            ->count();
+
+        if ($users > 0) {
+            ApiError::make('permissions', 'branches_required', ['users' => $users]);
+        }
     }
 }

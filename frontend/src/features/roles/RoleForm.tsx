@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
+import { ApiError } from '@/api/http'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,6 +31,13 @@ type Props = {
   returnFocus: HTMLElement | null
 }
 
+/** How many the server says removing `branches.all` would strand; its general sentence is about one person's form. */
+function leftWithoutBranch(error: Error): number | undefined {
+  if (!(error instanceof ApiError)) return undefined
+  const refusal = error.errors.permissions?.find((entry) => entry.code === 'branches_required')
+  return refusal?.params.users as number | undefined
+}
+
 /** The add, edit and read-only dialog. Mounted only while open, so every opening starts from the role given. */
 export function RoleForm({ role, onClose, returnFocus }: Props) {
   const { t } = useTranslation()
@@ -40,6 +48,11 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
     defaultValues: { name: role?.name ?? '', permissions: role?.permissions ?? [] },
   })
   const save = useSaveRole(role?.id, (error) => {
+    const users = leftWithoutBranch(error)
+    if (users !== undefined) {
+      form.setError('permissions', { type: 'server', message: t('roles.needBranches', { users }) })
+      return
+    }
     const rest = applyServerErrors(form, error)
     if (rest) toast.error(rest)
   })

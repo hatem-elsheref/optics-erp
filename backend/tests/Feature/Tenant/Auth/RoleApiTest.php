@@ -6,6 +6,7 @@ use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Data\Permissions;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
+use App\Modules\Branches\Models\Branch;
 
 /** @param  list<string>  $permissions */
 function roleActor(array $permissions): User
@@ -238,4 +239,39 @@ it('refuses an actor adding a permission to their own role', function () {
         ->assertJsonPath('errors.permissions.0.params.permissions', ['audit.view']);
 
     expect(Role::query()->findOrFail($actor->role_id)->permissions)->toBe(['roles.manage', 'branches.all']);
+});
+
+it('refuses taking branches.all from a role while someone would be left without a branch', function () {
+    $role = Role::factory()->create(['permissions' => ['branches.all', 'audit.view']]);
+    User::factory()->count(2)->create(['role_id' => $role->id]);
+    // Not counted: one has a branch, one holds branches.all themselves, one is switched off.
+    User::factory()->create(['role_id' => $role->id])->branches()->attach(Branch::factory()->create()->id);
+    User::factory()->create(['role_id' => $role->id, 'permissions_grant' => ['branches.all']]);
+    User::factory()->create(['role_id' => $role->id, 'is_active' => false]);
+    $this->actingAs(roleActor(['roles.manage', 'branches.all', 'audit.view']), 'sanctum');
+    $url = $this->tenantUrl("/api/roles/{$role->id}");
+
+    $this->putJson($url, ['name' => 'Auditor', 'permissions' => ['audit.view']])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.permissions.0.code', 'branches_required')
+        ->assertJsonPath('errors.permissions.0.params.users', 2);
+
+    expect($role->fresh()->permissions)->toBe(['branches.all', 'audit.view'])
+        ->and(AuditEvent::query()->where('event', 'role.updated')->exists())->toBeFalse();
+
+    // Keeping it, other changes go through.
+    $this->putJson($url, ['name' => 'Renamed', 'permissions' => ['branches.all']])->assertOk();
+});
+
+it('takes branches.all from a role when everyone on it keeps somewhere to work', function () {
+    $role = Role::factory()->create(['permissions' => ['branches.all']]);
+    User::factory()->create(['role_id' => $role->id])->branches()->attach(Branch::factory()->create()->id);
+    User::factory()->create(['role_id' => $role->id, 'permissions_grant' => ['branches.all']]);
+    User::factory()->create(['role_id' => $role->id, 'is_active' => false]);
+
+    $this->actingAs(roleActor(['roles.manage', 'branches.all']), 'sanctum')
+        ->putJson($this->tenantUrl("/api/roles/{$role->id}"), ['name' => 'Bounded', 'permissions' => []])
+        ->assertOk();
+
+    expect($role->fresh()->permissions)->toBe([]);
 });

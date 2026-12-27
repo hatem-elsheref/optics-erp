@@ -69,6 +69,7 @@
     "permissions": "Permissions",
     "systemNote": "This is a system role with every permission. It cannot be changed or deleted.",
     "beyondNote": "This role has permissions you do not have, so you cannot edit it.",
+    "needBranches": "Some people with this role have no branch (people: {{users}}). Give them a branch before removing access to all branches.",
     "notYours": "You do not have this permission.",
     "deleteTitle": "Delete the role {{name}}?",
     "deleteBody": "A deleted role cannot be brought back."

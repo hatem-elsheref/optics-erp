@@ -290,6 +290,17 @@ describe('adding and editing', () => {
     expect(await within(dialog).findByText(message)).toBeTruthy()
   })
 
+  it('says how many would be left without a branch', async () => {
+    list(cashier)
+    server.use(http.put(url('/api/roles/r2'), () => refuse('permissions', 'branches_required', { users: 3 })))
+    const { user, dialog } = await openRole(cashier, ar.common.edit)
+
+    await user.click(within(dialog).getByRole('button', { name: ar.common.save }))
+
+    expect(await within(dialog).findByText(ar.roles.needBranches.replace('{{users}}', '3'))).toBeTruthy()
+    expect(within(dialog).queryByText(ar.errors.branches_required)).toBeNull()
+  })
+
   it('asks for a name before sending', async () => {
     list()
     const { user } = open()
