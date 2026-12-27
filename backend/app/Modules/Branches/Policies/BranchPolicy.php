@@ -23,7 +23,7 @@ final class BranchPolicy
 
     public function create(User $user): bool
     {
-        return $user->seesAllBranches();
+        return $user->hasPermission('branches.manage') && $user->seesAllBranches();
     }
 
     /** Also activating and deactivating. */

@@ -88,14 +88,17 @@ it('shows a reachable branch only', function () {
     $this->getJson($this->tenantUrl('/api/branches/01ARZ3NDEKTSV4RRFFQ69G5FAV'))->assertNotFound();
 });
 
-it('creates a branch only with branches.all', function () {
+it('creates a branch only with both branches.manage and branches.all', function () {
     $data = ['code' => 'maadi', 'name' => 'Maadi', 'phone' => '0223456789', 'address' => '9 Road 9'];
 
     $this->actingAs(staff(['branches.manage'], [$this->mine]), 'sanctum')
         ->postJson($this->tenantUrl('/api/branches'), $data)
         ->assertForbidden();
+    $this->actingAs(staff(['branches.all']), 'sanctum')
+        ->postJson($this->tenantUrl('/api/branches'), $data)
+        ->assertForbidden();
 
-    $response = $this->actingAs(staff(['branches.all']), 'sanctum')
+    $response = $this->actingAs(staff(['branches.manage', 'branches.all']), 'sanctum')
         ->postJson($this->tenantUrl('/api/branches'), $data)
         ->assertCreated()
         ->assertJsonPath('data.code', 'MAADI')
@@ -110,7 +113,7 @@ it('creates a branch only with branches.all', function () {
 });
 
 it('validates branch input', function (array $data, string $field, string $code) {
-    $this->actingAs(staff(['branches.all']), 'sanctum')
+    $this->actingAs(staff(['branches.manage', 'branches.all']), 'sanctum')
         ->postJson($this->tenantUrl('/api/branches'), $data + ['code' => 'NEW', 'name' => 'New'])
         ->assertStatus(422)
         ->assertJsonPath("errors.{$field}.0.code", $code);
@@ -174,6 +177,17 @@ it('updates a reachable branch with branches.manage and refuses another branch',
         ])
         ->and($this->other->fresh()->name)->not->toBe('Hijacked')
         ->and($this->other->fresh()->is_active)->toBeTrue();
+});
+
+it('does not let a user without branches.all reopen a closed branch of theirs', function () {
+    $closed = Branch::factory()->inactive()->create();
+
+    $this->actingAs(staff(['branches.manage'], [$this->mine, $closed]), 'sanctum')
+        ->postJson($this->tenantUrl("/api/branches/{$closed->id}/activate"))
+        ->assertForbidden()
+        ->assertJsonPath('errors.auth.0.code', 'forbidden');
+
+    expect($closed->fresh()->is_active)->toBeFalse();
 });
 
 it('locks the code once a document number was issued', function () {
