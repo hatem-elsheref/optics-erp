@@ -18,6 +18,7 @@ const CODES = [
   ...['csrf_mismatch', 'too_many_requests', 'invalid'],
   ...['required', 'present', 'string', 'integer', 'array', 'distinct', 'in', 'ulid', 'max', 'min', 'unique', 'exists'],
   ...['confirmed', 'current_password', 'date_format', 'after', 'alpha_dash'],
+  ...['password_like_login', 'different', 'not_pending', 'password_change_required'],
   ...['unknown', 'network'],
 ]
 

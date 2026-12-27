@@ -45,6 +45,18 @@ describe('placeholders', () => {
     expect(bare()).toEqual([])
   })
 
+  it('show on forgot password and on choosing a password', async () => {
+    const forgot = renderApp(<AppRoutes />, { route: '/forgot-password' })
+    await screen.findByLabelText(ar.auth.login)
+    expect(bare()).toEqual([])
+    forgot.unmount()
+
+    signedIn(makeMe({ must_change_password: true }))
+    renderApp(<AppRoutes />, { route: '/change-password' })
+    await screen.findByLabelText(ar.choose.current)
+    expect(bare()).toEqual([])
+  })
+
   it('show on the profile, the branch form and the custom theme colour', async () => {
     signedIn(makeMe())
     server.use(http.get(url('/api/branches'), () => paged([])))

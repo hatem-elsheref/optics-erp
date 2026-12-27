@@ -33,11 +33,14 @@ function channel() {
 
 const unauthorized = channel()
 const tenantSuspended = channel()
+const passwordChangeRequired = channel()
 
 /** 401: the session is gone. Returns the unsubscribe function. */
 export const onUnauthorized = unauthorized.on
 /** 402: the shop is suspended (reads still work, writes are refused). Returns the unsubscribe function. */
 export const onTenantSuspended = tenantSuspended.on
+/** 403 `password_change_required`: the person must choose a new password before anything else. */
+export const onPasswordChangeRequired = passwordChangeRequired.on
 
 let csrf: Promise<void> | null = null
 
@@ -125,7 +128,12 @@ async function send(path: string, call: Call, retried = false): Promise<Response
   if (response.status === 401) unauthorized.emit()
   if (response.status === 402) tenantSuspended.emit()
 
-  throw await failure(response)
+  const error = await failure(response)
+  // The house envelope: `errors.auth[0].code`, not a top-level code.
+  if (response.status === 403 && error.errors.auth?.[0]?.code === 'password_change_required') {
+    passwordChangeRequired.emit()
+  }
+  throw error
 }
 
 async function json<T>(response: Response): Promise<T> {

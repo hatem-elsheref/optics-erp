@@ -81,7 +81,10 @@
       "limit_users_nearAction": "Manage staff",
       "limit_branches_reached": "Branch limit reached: {{active}} of {{max}}",
       "limit_branches_reachedHint": "To open a branch, close one or ask for a higher limit.",
-      "limit_branches_reachedAction": "Manage branches"
+      "limit_branches_reachedAction": "Manage branches",
+      "password_reset_requests": "New password requests: {{n}}",
+      "password_reset_requestsHint": "Staff who forgot their password are waiting for a temporary one.",
+      "password_reset_requestsAction": "Review requests"
     },
     "error": "Could not load the home screen"
   },
@@ -103,7 +106,13 @@
     "capBranches": "Every branch with its own staff, and you always know which one you act in.",
     "capRoles": "A role for every staff member with exact permissions: each sees only their part.",
     "capAudit": "An activity log nobody can edit: every change with who made it and when.",
-    "remember": "Remember me"
+    "remember": "Remember me",
+    "forgot": "Forgot password?",
+    "noAccount": "No account? Your shop manager adds you from the Staff screen.",
+    "throttled": "Too many attempts.",
+    "tryIn": "Try again in",
+    "tryNow": "You can try again now.",
+    "inactiveHint": "Ask your shop manager to switch it back on."
   },
   "nav": {
     "label": "Main menu",
@@ -208,7 +217,6 @@
     "deactivateBody": "They are signed out and cannot sign in until activated again.",
     "resetPassword": "Reset password",
     "resetTitle": "New password for {{name}}",
-    "resetBody": "They are signed out on every device and sign in with the new password.",
     "newPassword": "New password",
     "confirmPassword": "Confirm password",
     "passwordReset": "Password changed.",
@@ -244,7 +252,23 @@
     "memberSince": "Added on",
     "noBranches": "No branch yet.",
     "by": "by {{name}}",
-    "deactivated": "{{name}} was deactivated"
+    "deactivated": "{{name}} was deactivated",
+    "staffTab": "Staff",
+    "requestsTab": "Password requests",
+    "requestsLabel": "New password requests",
+    "requestsEmpty": "No requests",
+    "requestsEmptyHint": "When someone forgets their password and asks for a new one, the request shows here.",
+    "requester": "Staff member",
+    "requestedAt": "Requested",
+    "setTemporary": "Set temporary password",
+    "dismiss": "Dismiss",
+    "dismissTitle": "Dismiss {{name}}’s request?",
+    "dismissBody": "The request is closed without changing their password. They can ask again.",
+    "dismissed": "Request dismissed.",
+    "pendingBadge": "Password request",
+    "pendingBanner": "{{name}} asked for a new password",
+    "pendingBannerHint": "Set a temporary password and give it to them; they will be asked to choose their own at sign-in.",
+    "temporaryBody": "They are signed out on every device and asked to choose their own password at their next sign-in."
   },
   "permissionGroups": {
     "branches": "Branches",
@@ -416,7 +440,11 @@
     "after": "The date must be after {{date}}.",
     "alpha_dash": "Use only English letters, numbers, - and _.",
     "unknown": "Something went wrong. Try again.",
-    "network": "Cannot reach the server. Check your connection."
+    "network": "Cannot reach the server. Check your connection.",
+    "password_like_login": "The password cannot be the mobile number or the username.",
+    "different": "Choose a password different from the current one.",
+    "not_pending": "This request was already handled.",
+    "password_change_required": "Choose a new password first."
   },
   "alerts": {
     "title": "Alerts",
@@ -513,7 +541,7 @@
       "indigo": "Indigo",
       "violet": "Violet",
       "emerald": "Emerald",
-      "amber": "Amber",
+      "fuchsia": "Fuchsia",
       "rose": "Rose",
       "slate": "Graphite",
       "custom": "Your own colour",
@@ -600,7 +628,8 @@
     "branchPhone": "0225250000",
     "address": "e.g. 12 Street 9, Maadi",
     "hex": "#2563EB",
-    "branches": "Choose branches"
+    "branches": "Choose branches",
+    "temporaryPassword": "The password your manager gave you"
   },
   "select": {
     "clear": "Clear choice",
@@ -690,5 +719,52 @@
   "copy": {
     "label": "Copy {{what}}",
     "copied": "Copied"
+  },
+  "forgot": {
+    "title": "Forgot your password?",
+    "lead": "No problem. Enter your mobile number or username and we will ask your shop manager to set a new password for you.",
+    "loginHint": "The same one you sign in with.",
+    "send": "Send request to the manager",
+    "how": "We send no texts or e-mails: your shop manager sets a temporary password and gives it to you in person.",
+    "back": "Back to sign in",
+    "throttled": "Too many requests for this account.",
+    "sentTitle": "Your request was sent to the manager",
+    "sentBody": "If that account exists, your managers have been asked to set a new password. Ask them for it.",
+    "nextTitle": "What happens next?",
+    "step1": "A shop manager sets a temporary password for you on the Staff screen.",
+    "step2": "They give it to you in person or over the phone.",
+    "step3": "Sign in with it and you will be asked to choose your own right away.",
+    "resend": "Send the request again",
+    "resendIn": "Resend in",
+    "other": "Use another account"
+  },
+  "choose": {
+    "title": "Choose your own password",
+    "lead": "Hi {{name}}, you signed in with a temporary password. Choose your own now to continue.",
+    "current": "Temporary password",
+    "currentHint": "The one your shop manager gave you.",
+    "submit": "Save and continue",
+    "done": "Password saved. Welcome.",
+    "devices": "You will be signed out on any other device."
+  },
+  "password": {
+    "strength": "Password strength",
+    "weak": "Weak",
+    "fair": "Fair",
+    "good": "Good",
+    "strong": "Strong",
+    "rules": "Password rules",
+    "met": "met",
+    "notMet": "not met",
+    "rule": {
+      "min": "At least 8 characters",
+      "notLogin": "Not your mobile number or username",
+      "different": "Different from the temporary one",
+      "match": "Confirmation matches"
+    },
+    "generate": "Generate a strong password",
+    "generated": "Temporary password",
+    "generatedHint": "Copy it and give it to them. It is not shown again after saving.",
+    "copyWhat": "the temporary password"
   }
 }

@@ -5,6 +5,9 @@ import { NotFoundPage } from '@/components/ErrorPages'
 import { AppShell } from '@/components/layout/AppShell'
 import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
+import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { CHANGE_PASSWORD_PATH } from '@/features/auth/localPath'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { HomePage } from '@/features/home/HomePage'
@@ -24,7 +27,10 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route element={<RequireAuth />}>
+        {/* Outside the shell: nothing else is reachable until a temporary password is replaced. */}
+        <Route path={CHANGE_PASSWORD_PATH} element={<ChangePasswordPage />} />
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path={screens.profile.path} element={<ProfilePage />} />

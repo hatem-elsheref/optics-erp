@@ -18,6 +18,8 @@ export type Me = {
   locale: 'ar' | 'en'
   role: { id: string; slug: string; name: string }
   permissions: string[]
+  /** A temporary password (set by a manager, or a new account): nothing opens until they choose their own. */
+  must_change_password: boolean
   /** The active branches this person may work in. */
   branches: Branch[]
   tenant: {

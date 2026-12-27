@@ -149,13 +149,52 @@ describe('signing in', () => {
     expect(path()).toBe('/login')
   })
 
-  it('says how long to wait after too many attempts', async () => {
-    refuse('too_many_attempts', 429, { seconds: 42 })
+  it('counts the wait down after too many attempts and holds the button meanwhile', async () => {
+    refuse('too_many_attempts', 429, { seconds: 45 })
     const { user } = app('/login')
 
     await signIn(user)
 
-    expect(await screen.findByText(ar.errors.too_many_attempts.replace('{{seconds}}', '42'))).toBeTruthy()
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain(ar.auth.throttled)
+    expect(notice.textContent).toContain(ar.auth.tryIn)
+    expect(notice.textContent).toMatch(/0:4[45]/)
+    expect(screen.getByRole('button', { name: ar.auth.signIn }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('says a switched-off account is switched off, above the form', async () => {
+    refuse('account_inactive', 403)
+    const { user } = app('/login')
+
+    await signIn(user)
+
+    const notice = await screen.findByRole('alert')
+    expect(within(notice).getByText(ar.errors.account_inactive)).toBeTruthy()
+    expect(within(notice).getByText(ar.auth.inactiveHint)).toBeTruthy()
+    expect(screen.getByLabelText(ar.auth.login).getAttribute('aria-invalid')).toBe('false')
+  })
+
+  it('goes to "forgot password" with what was typed', async () => {
+    const { user } = app('/login')
+
+    await user.type(await screen.findByLabelText(ar.auth.login), 'hany')
+    await user.click(screen.getByRole('link', { name: ar.auth.forgot }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: ar.forgot.title })).toBeTruthy()
+    expect(path()).toBe('/forgot-password')
+    expect(screen.getByLabelText<HTMLInputElement>(ar.auth.login).value).toBe('hany')
+  })
+
+  it('sends someone with a temporary password to choose their own first', async () => {
+    server.use(
+      http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe({ must_change_password: true }) })),
+    )
+    const { user } = app('/login')
+
+    await signIn(user)
+
+    expect(await screen.findByRole('heading', { level: 1, name: ar.choose.title })).toBeTruthy()
+    expect(path()).toBe('/change-password')
   })
 
   it('disables the button while it waits', async () => {

@@ -2,23 +2,28 @@ import { useQueryClient } from '@tanstack/react-query'
 import { CloudOffIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
-import { onTenantSuspended, onUnauthorized } from '@/api/http'
+import { onPasswordChangeRequired, onTenantSuspended, onUnauthorized } from '@/api/http'
+import { queryKeys } from '@/api/queryKeys'
 import { Loader } from '@/components/Loader'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useMe } from '@/lib/session'
+import { useMe, type Me } from '@/lib/session'
 import { logoutKey, useEndSession } from '@/lib/useSignOut'
 
 import { AuthProvider } from './AuthProvider'
+import { CHANGE_PASSWORD_PATH, localPath } from './localPath'
 import { SessionExpiredDialog } from './SessionExpiredDialog'
 
-/** Layout route of everything behind sign-in. The one place that listens for 401 and 402. */
+/**
+ * Layout route of everything behind sign-in. The one place that listens for 401, 402 and 403
+ * `password_change_required`. An account with a temporary password is held on the change-password page.
+ */
 export function RequireAuth() {
   const { t } = useTranslation()
-  const { pathname, search, hash } = useLocation()
+  const { pathname, search, hash, state } = useLocation()
   const endSession = useEndSession()
   const client = useQueryClient()
   const [writeRefused, setWriteRefused] = useState(false)
@@ -37,9 +42,24 @@ export function RequireAuth() {
     [client, endSession, pathname, search, hash, signedIn],
   )
   useEffect(() => onTenantSuspended(() => setWriteRefused(true)), [])
+  // The server says a new password comes first (set meanwhile by a manager): the guard below takes it from here.
+  useEffect(
+    () =>
+      onPasswordChangeRequired(() =>
+        client.setQueryData<Me>(queryKeys.auth.me(), (old) => old && { ...old, must_change_password: true }),
+      ),
+    [client],
+  )
 
   // A failed refresh keeps the screen: what we know about the person still holds.
   if (me.data) {
+    const onChangePage = pathname === CHANGE_PASSWORD_PATH
+    if (me.data.must_change_password && !onChangePage) {
+      return <Navigate to={CHANGE_PASSWORD_PATH} replace state={{ from: pathname + search + hash }} />
+    }
+    if (!me.data.must_change_password && onChangePage) {
+      return <Navigate to={localPath((state as { from?: string } | null)?.from)} replace />
+    }
     return (
       <AuthProvider me={me.data} writeRefused={writeRefused}>
         <Outlet />

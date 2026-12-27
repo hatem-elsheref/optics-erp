@@ -15,6 +15,7 @@ export const makeMe = (over: Partial<Me> = {}): Me => ({
   locale: 'ar',
   role: { id: 'r1', slug: 'owner', name: 'المدير' },
   permissions: ['branches.manage', 'branches.all', 'users.manage', 'roles.manage', 'audit.view'],
+  must_change_password: false,
   branches: [maadi, nasrCity],
   tenant: { name: 'محل', status: 'active', trial_ends_at: null, max_branches: 3, max_users: 10 },
   ...over,
