@@ -1,0 +1,31 @@
+# Optics ERP — backend
+
+Laravel 13 API, database per tenant (blueprint `tenant-saas`, stancl/tenancy). React app lives in `../frontend`.
+Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
+
+## Layout
+- Modules: `app/Modules/<Module>/{Actions,Queries,Requests,Policies,Data,Models,Resources,Controllers,Enums,routes,Provider.php}`
+- Shared code: `app/Shared`. Tenant migrations: `database/migrations/tenant`.
+
+## Rules
+- Ids are ULID `char(26)` (`HasUlids`); timestamps immutable; money is integer minor units.
+- Controllers do HTTP only. FormRequest `authorize()` calls the Policy and holds validation.
+- One Action (write) or Query (read) per endpoint. Write Actions take a readonly DTO from `Data/`, never `array $input`.
+- Audited writes run `RecordAudit` inside the same `DB::transaction`.
+- Responses: `{data, meta}`; lists use cursor pagination.
+- Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
+  `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `beyond_own`.
+- Active branch header: `X-Branch-Id`.
+- Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
+  `reports.all_branches`; `*` = all.
+- Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
+- Phones stored as E.164 (`+20…`).
+
+## Prerequisites
+- PHP 8.3 (Herd), MySQL 8+ and Redis (`brew services start mysql redis`).
+- Databases `optics_central` and `optics_central_test`; the MySQL user needs `CREATE DATABASE` (one per tenant).
+- Copy `.env.example` to `.env`, set DB credentials, `php artisan key:generate`. Tests run on MySQL only.
+
+## Checks
+- `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
+- New tenant: `php artisan migrate && php artisan tenant:create <name>` (served at `<name>.optics.test`).
