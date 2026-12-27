@@ -1,0 +1,65 @@
+import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { AppRoutes } from '@/AppRoutes'
+import ar from '@/i18n/ar.json'
+import { setAppearance } from '@/lib/appearance'
+
+import { csrf, makeMe, signedIn } from './me'
+import { renderApp } from './render'
+import { server, url } from './server'
+
+/** Every text field on screen that has no placeholder (colour pickers, checkboxes and the like do not count). */
+function bare(root: HTMLElement = document.body): string[] {
+  const fields = root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=hidden]):not([type=file]), textarea',
+  )
+  return [...fields].filter((field) => !field.placeholder.trim()).map((field) => field.name || field.id)
+}
+
+/**
+ * Lint-ish: every text control in the source is given a placeholder in the same element (`placeholder=` or the
+ * search box's label). Catches a new form that forgets one.
+ */
+describe('placeholders', () => {
+  const sources = import.meta.glob<string>('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true })
+
+  it('are written on every <Input>, <PasswordInput> and <Textarea> in the source', () => {
+    const missing: string[] = []
+    for (const [file, text] of Object.entries(sources)) {
+      if (file.endsWith('.test.tsx') || file.includes('/components/ui/')) continue
+      for (const match of text.matchAll(/<(Input|PasswordInput|Textarea)\b([\s\S]*?)\/?>/g)) {
+        if (!/placeholder=/.test(match[2]!)) missing.push(`${file}: <${match[1]}>`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  beforeEach(() => void server.use(csrf()))
+
+  it('show on the sign-in form', async () => {
+    renderApp(<AppRoutes />, { route: '/login' })
+    await screen.findByLabelText(ar.auth.login)
+    expect(bare()).toEqual([])
+  })
+
+  it('show on the profile, the branch form and the custom theme colour', async () => {
+    signedIn(makeMe())
+    server.use(http.get(url('/api/branches'), () => HttpResponse.json({ data: [], meta: { next_cursor: null } })))
+    const profile = renderApp(<AppRoutes />, { route: '/profile' })
+    await screen.findByLabelText(ar.profile.currentPassword)
+    expect(bare()).toEqual([])
+    profile.unmount()
+
+    const branches = renderApp(<AppRoutes />, { route: '/branches' })
+    await branches.user.click(await screen.findByRole('button', { name: ar.branches.add }))
+    expect(bare(await screen.findByRole('dialog'))).toEqual([])
+    branches.unmount()
+
+    setAppearance({ theme: '#123456' })
+    renderApp(<AppRoutes />, { route: '/settings' })
+    within(await screen.findByRole('radiogroup', { name: ar.settings.theme.title }))
+    expect(bare()).toEqual([])
+  })
+})

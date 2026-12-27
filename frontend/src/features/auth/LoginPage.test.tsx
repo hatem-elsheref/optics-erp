@@ -42,6 +42,29 @@ async function signIn(user: ReturnType<typeof app>['user'], login = '01012345678
 describe('signing in', () => {
   beforeEach(() => void server.use(csrf()))
 
+  it('shows the form beside what the product does, with no invented figures', async () => {
+    app('/login')
+
+    expect(await screen.findByRole('heading', { level: 1, name: ar.auth.welcome })).toBeTruthy()
+    expect(screen.getByLabelText(ar.auth.login)).toBeTruthy()
+    expect(screen.getByLabelText(ar.auth.password)).toBeTruthy()
+    for (const line of [ar.auth.capBranches, ar.auth.capRoles, ar.auth.capAudit]) {
+      expect(screen.getByText(line)).toBeTruthy()
+    }
+    // Language and theme are in reach before signing in (the phone band and the desktop corner).
+    expect(screen.getAllByRole('button', { name: ar.shell.toLight }).length).toBeGreaterThan(0)
+  })
+
+  it('switches to English and to the light theme before signing in', async () => {
+    const { user } = app('/login')
+
+    await user.click((await screen.findAllByRole('button', { name: ar.shell.toLight }))[0]!)
+    expect(document.documentElement.classList.contains('light')).toBe(true)
+
+    await user.click(screen.getAllByRole('button', { name: ar.common.language })[0]!)
+    await waitFor(() => expect(document.documentElement.dir).toBe('ltr'))
+  })
+
   it('signs in by phone with the keyboard and lands on the home page', async () => {
     let body: unknown
     server.use(
@@ -56,9 +79,26 @@ describe('signing in', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
     expect(path()).toBe('/')
-    expect(body).toEqual({ login: '01012345678', password: 'secret123' })
+    expect(body).toEqual({ login: '01012345678', password: 'secret123', remember: false })
     expect(client.getQueryData(queryKeys.auth.me())).toMatchObject({ id: 'u1' })
     expect(branchStore.get()).toBe('b1')
+  })
+
+  it('asks to be remembered when the switch is on', async () => {
+    let body: unknown
+    server.use(
+      http.post(url('/api/auth/login'), async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ data: makeMe() })
+      }),
+    )
+    const { user } = app('/login')
+
+    await user.click(await screen.findByRole('switch', { name: ar.auth.remember }))
+    await user.click(screen.getByLabelText(ar.auth.login))
+    await signIn(user)
+
+    await waitFor(() => expect(body).toEqual({ login: '01012345678', password: 'secret123', remember: true }))
   })
 
   it('returns to the page that asked for a sign-in', async () => {
