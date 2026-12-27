@@ -76,6 +76,7 @@
 
 :root[data-font='cairo'] {
   --app-font: 'Cairo', ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --font-scale: 1;
 }
 
 :root[data-density='compact'] {
@@ -224,7 +225,8 @@ tr:focus-visible {
   html {
     font-family: var(--font-sans);
     /* Text size is a setting of this browser; every size is in rem, so the whole interface follows. */
-    font-size: calc(100% * var(--text-scale, 1));
+    /* Tajawal draws smaller than Cairo at the same size: --font-scale lifts it one step (lib/appearance FONT_SCALE). */
+    font-size: calc(100% * var(--text-scale, 1) * var(--font-scale, 1.0625));
     background: var(--background);
     -webkit-text-size-adjust: 100%;
     scrollbar-color: var(--border) transparent;
@@ -447,6 +449,15 @@ tr:focus-visible {
 .login-in {
   animation: login-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+/*
+ * A left-to-right field (phone, username) in an Arabic page keeps its icon on the page's start side, like every other
+ * field: the room for the icon goes on that side too (`ps-` would follow the field's own direction).
+ */
+[dir='rtl'] [data-slot='input'][data-icon][dir='ltr'] {
+  padding-right: 2.375rem;
+  padding-left: 0.75rem;
+}
+
 /* Browser autofill would otherwise paint a yellow or blue box over the field. */
 .login-field:-webkit-autofill {
   -webkit-text-fill-color: var(--foreground);

@@ -6,7 +6,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-import { DEFAULT_THEME, accentCss, isTheme } from './accent'
+import { DEFAULT_THEME, RENAMED_THEMES, accentCss, isTheme } from './accent'
 
 export type Mode = 'dark' | 'light' | 'system'
 /** Surface, accent tint, solid deep accent, or always dark. */
@@ -35,6 +35,11 @@ export const SIDE_MODES: readonly SideMode[] = ['normal', 'rail', 'hover']
 export const DENSITIES: readonly Density[] = ['comfortable', 'compact']
 export const TEXT_SCALES: readonly TextScale[] = [90, 100, 110, 125]
 export const FONTS: readonly Font[] = ['tajawal', 'cairo']
+/**
+ * Tajawal reads about one step smaller than Cairo at the same size, so the whole interface is drawn that much larger
+ * with it. Applied in index.css (`--font-scale` per `data-font`); kept here as the one place that names the numbers.
+ */
+export const FONT_SCALE: Record<Font, number> = { tajawal: 1.0625, cairo: 1 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
   mode: 'dark',
@@ -57,6 +62,9 @@ const LIGHT_QUERY = '(prefers-color-scheme: light)'
 const pick = <T>(list: readonly T[], value: unknown, fallback: T): T =>
   list.includes(value as T) ? (value as T) : fallback
 
+const renamed = (theme: unknown) =>
+  typeof theme === 'string' && Object.hasOwn(RENAMED_THEMES, theme) ? RENAMED_THEMES[theme] : theme
+
 export function parseAppearance(raw: string | null, legacy: { theme?: string | null; rail?: string | null } = {}) {
   let value: Partial<Record<keyof Appearance, unknown>> = {}
   try {
@@ -67,7 +75,7 @@ export function parseAppearance(raw: string | null, legacy: { theme?: string | n
   const d = DEFAULT_APPEARANCE
   return {
     mode: pick(MODES, value.mode, d.mode),
-    theme: isTheme(value.theme) ? value.theme.toLowerCase() : d.theme,
+    theme: isTheme(renamed(value.theme)) ? (renamed(value.theme) as string).toLowerCase() : d.theme,
     sideLook: pick(SIDE_LOOKS, value.sideLook, d.sideLook),
     sideMode: pick(SIDE_MODES, value.sideMode, d.sideMode),
     density: pick(DENSITIES, value.density, d.density),
@@ -131,6 +139,7 @@ function apply(look: Appearance) {
   root.classList.toggle('light', mode === 'light')
   root.dataset.density = look.density
   root.dataset.font = look.font
+  root.style.setProperty('--font-scale', String(FONT_SCALE[look.font]))
   root.style.setProperty('--text-scale', String(look.textScale / 100))
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', mode)
   applyAccent(look.theme)

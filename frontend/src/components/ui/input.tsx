@@ -12,12 +12,19 @@ type InputProps = ComponentProps<'input'> & {
 /** A text field. Always give it a translated `placeholder` that shows what goes in (an example or a hint). */
 export function Input({ className, type = 'text', icon: Icon, ...props }: InputProps) {
   const input = (
-    <input data-slot="input" type={type} className={cn(controlClass, Icon && 'ps-9.5', className)} {...props} />
+    <input
+      data-slot="input"
+      data-icon={Icon ? '' : undefined}
+      type={type}
+      className={cn(controlClass, Icon && 'ps-9.5', className)}
+      {...props}
+    />
   )
   if (!Icon) return input
   return (
-    // A left-to-right field (phone, username) keeps its icon on its own start side, with the padding.
-    <div data-slot="input-wrap" dir={props.dir} className="relative w-full">
+    // The icon follows the page: on the start side of every field, even one typed left to right (a phone, a
+    // username). Its padding then follows the page too (index.css), while the text itself stays left to right.
+    <div data-slot="input-wrap" className="relative w-full">
       <Icon
         aria-hidden
         strokeWidth={1.9}

@@ -34,3 +34,30 @@ describe('theme colours', () => {
     expect(resolveAccent('nope')).toEqual(resolveAccent('teal'))
   })
 })
+
+/** Hue in degrees of a "#rrggbb" colour. */
+function hue(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  if (max === min) return 0
+  const d = max - min
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return (h * 60 + 360) % 360
+}
+
+describe('theme presets and the status colours', () => {
+  // index.css: --warning in dark and light.
+  const WARNING = { dark: '#fdb022', light: '#b54708' }
+
+  it.each(THEME_PRESETS.filter((preset) => preset.id !== 'slate').map((preset) => preset.id))(
+    '%s stays clear of the warning hue, so warning badges stand out',
+    (id) => {
+      const preset = THEME_PRESETS.find((p) => p.id === id)!
+      for (const mode of ['dark', 'light'] as const) {
+        const apart = Math.abs(hue(preset[mode]) - hue(WARNING[mode]))
+        expect(Math.min(apart, 360 - apart)).toBeGreaterThanOrEqual(30)
+      }
+    },
+  )
+})

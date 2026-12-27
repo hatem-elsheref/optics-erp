@@ -95,6 +95,8 @@ describe('appearance', () => {
       sideMode: 'hover',
     })
     expect(parseAppearance('not json')).toEqual(DEFAULT_APPEARANCE)
+    // Amber was replaced (too close to the warning colour): a stored choice of it becomes fuchsia.
+    expect(parseAppearance('{"theme":"amber"}').theme).toBe('fuchsia')
     expect(parseAppearance(null, { theme: 'light', rail: '1' })).toMatchObject({ mode: 'light', sideMode: 'rail' })
 
     localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ ...DEFAULT_APPEARANCE, theme: '#ABCDEF' }))

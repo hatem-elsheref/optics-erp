@@ -84,12 +84,16 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   { id: 'indigo', dark: '#818cf8', light: '#4338ca' },
   { id: 'violet', dark: '#a78bfa', light: '#6d28d9' },
   { id: 'emerald', dark: '#34d399', light: '#047857' },
-  { id: 'amber', dark: '#fbbf24', light: '#b45309' },
+  // Not amber: it sat on top of the warning colour, so a warning badge stopped standing out.
+  { id: 'fuchsia', dark: '#e879f9', light: '#a21caf' },
   { id: 'rose', dark: '#fb7185', light: '#be123c' },
   { id: 'slate', dark: '#cbd5e1', light: '#334155' },
 ]
 
 export const DEFAULT_THEME = 'teal'
+
+/** Presets that were replaced, and what a stored choice of them becomes. */
+export const RENAMED_THEMES: Readonly<Record<string, string>> = { amber: 'fuchsia' }
 
 export const isTheme = (value: unknown): value is string =>
   typeof value === 'string' && (isHex(value) || THEME_PRESETS.some((preset) => preset.id === value))
