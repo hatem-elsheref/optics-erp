@@ -105,7 +105,9 @@
     "ownPassword": "To change your password,",
     "profile": "go to your account",
     "beyond": "Has more access than you",
-    "empty": "No users."
+    "empty": "No users.",
+    "everyBranch": "All branches",
+    "keptOverrides": "Also set, beyond what you can change: {{list}}"
   },
   "permissionGroups": {
     "branches": "Branches",
@@ -134,6 +136,77 @@
     "reports": {
       "all_branches": "Reports across all branches"
     }
+  },
+  "audit": {
+    "filters": "Filter the log",
+    "all": "All",
+    "when": "When",
+    "actor": "User",
+    "event": "Action",
+    "subject": "Item",
+    "branch": "Branch",
+    "from": "From date",
+    "to": "To date",
+    "details": "Details",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "reason": "Reason",
+    "empty": "Nothing to show.",
+    "events": {
+      "auth": {
+        "login": "Signed in",
+        "login_failed": "Failed sign-in",
+        "password_changed": "Changed own password"
+      },
+      "user": {
+        "created": "User added",
+        "updated": "User edited",
+        "password_reset": "User password reset",
+        "activated": "User activated",
+        "deactivated": "User deactivated"
+      },
+      "role": {
+        "created": "Role added",
+        "updated": "Role edited",
+        "deleted": "Role deleted"
+      },
+      "branch": {
+        "created": "Branch added",
+        "updated": "Branch edited",
+        "activated": "Branch activated",
+        "deactivated": "Branch deactivated"
+      },
+      "tenant": {
+        "onboarded": "Shop created",
+        "suspended": "Shop suspended",
+        "activated": "Shop activated",
+        "limits_changed": "Shop limits changed"
+      }
+    },
+    "fields": {
+      "name": "Name",
+      "code": "Code",
+      "phone": "Phone",
+      "address": "Address",
+      "username": "Username",
+      "role": "Role",
+      "role_id": "Role",
+      "branch_ids": "Branches",
+      "permissions": "Permissions",
+      "permissions_grant": "Extra permissions",
+      "permissions_deny": "Removed permissions"
+    }
+  },
+  "profile": {
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "passwordChanged": "Password changed. Other devices were signed out.",
+    "language": "Language",
+    "arabic": "العربية",
+    "english": "English"
   },
   "errors": {
     "tenant_suspended": "The shop's subscription is suspended. You can only view data.",

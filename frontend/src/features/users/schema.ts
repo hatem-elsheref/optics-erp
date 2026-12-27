@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
+import { newPassword } from '@/lib/password'
 import type { Role } from '@/lib/roles'
 
 import { givesAllBranches } from './access'
@@ -60,10 +61,7 @@ export type UserValues = z.infer<ReturnType<typeof userSchema>>
 export function passwordSchema(t: TFunction) {
   return z
     .object({
-      password: z
-        .string()
-        .min(8, t('errors.min', { min: 8 }))
-        .max(255, t('errors.max', { max: 255 })),
+      password: newPassword(t),
       password_confirmation: z.string(),
     })
     .refine((values) => values.password === values.password_confirmation, {

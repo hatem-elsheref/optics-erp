@@ -1,0 +1,191 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { AppRoutes } from '@/AppRoutes'
+import i18n from '@/i18n'
+import ar from '@/i18n/ar.json'
+import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
+import { renderApp } from '@/test/render'
+import { server, url } from '@/test/server'
+
+import type { AuditEvent } from './api'
+import { EVENTS } from './events'
+
+const event = (over: Partial<AuditEvent>): AuditEvent => ({
+  id: 'e1',
+  occurred_at: '2026-12-26T22:30:00+00:00',
+  actor_name: 'حاتم',
+  branch_id: maadi.id,
+  event: 'branch.updated',
+  subject_label: 'فرع المعادي',
+  data: {},
+  reason: null,
+  ...over,
+})
+const page = (data: unknown[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+
+/** Serves the trail, and collects the query string of each read. */
+function trail(answer: (query: URLSearchParams) => Response = () => page([event({})])) {
+  const reads: Record<string, string>[] = []
+  server.use(
+    http.get(url('/api/audit-events'), ({ request }) => {
+      expect(request.headers.get('X-Branch-Id')).toBeNull()
+      const query = new URL(request.url).searchParams
+      reads.push(Object.fromEntries(query))
+      return answer(query)
+    }),
+  )
+  return reads
+}
+
+const open = () => renderApp(<AppRoutes />, { route: '/audit' })
+const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
+
+async function choose(view: ReturnType<typeof open>, label: string, option: string) {
+  // The header has a branch picker of the same name.
+  const filters = within(await screen.findByRole('group', { name: ar.audit.filters }))
+  await view.user.click(filters.getByRole('combobox', { name: label }))
+  await view.user.click(await screen.findByRole('option', { name: option }))
+}
+
+beforeEach(() => {
+  signedIn(makeMe())
+  const listed = [maadi, nasrCity].map((branch) => ({ ...branch, phone: null, address: null, is_active: true }))
+  server.use(
+    http.get(url('/api/branches'), () => page(listed)),
+    http.get(url('/api/users'), () => page([{ id: 'u9', name: 'سارة' }])),
+  )
+})
+
+describe('activity log', () => {
+  it('shows who did what, where, and when in Cairo', async () => {
+    trail()
+    open()
+
+    const found = await row('حاتم')
+    expect(within(found).getByText(ar.audit.events.branch.updated)).toBeTruthy()
+    expect(within(found).getByText('فرع المعادي')).toBeTruthy()
+    expect(await within(found).findByText(maadi.name)).toBeTruthy()
+    // 22:30 UTC is past midnight in Cairo.
+    expect(found.textContent).toMatch(/27.*12:30/)
+  })
+
+  it('falls back to the raw name of an unknown event', async () => {
+    trail(() => page([event({ event: 'sale.voided' })]))
+    open()
+
+    expect(within(await row('حاتم')).getByText('sale.voided')).toBeTruthy()
+  })
+
+  it('has words for every event it offers', () => {
+    for (const name of EVENTS) expect(i18n.exists(`audit.events.${name}`), name).toBe(true)
+  })
+
+  it('says why a sign-in failed', async () => {
+    trail(() => page([event({ event: 'auth.login_failed', data: { code: 'invalid_credentials' } })]))
+    const view = open()
+    await view.user.click(within(await row('حاتم')).getByRole('button', { name: ar.audit.details }))
+
+    expect(screen.getByRole('rowheader', { name: ar.audit.reason })).toBeTruthy()
+    expect(screen.getByText(ar.errors.invalid_credentials)).toBeTruthy()
+  })
+
+  it('sends the chosen filters', async () => {
+    const reads = trail()
+    const view = open()
+    await row('حاتم')
+    expect(reads).toEqual([{}])
+
+    await choose(view, ar.audit.branch, nasrCity.name)
+    await choose(view, ar.audit.actor, 'سارة')
+    await choose(view, ar.audit.event, ar.audit.events.auth.login)
+    fireEvent.change(screen.getByLabelText(ar.audit.from), { target: { value: '2026-12-01' } })
+    fireEvent.change(screen.getByLabelText(ar.audit.to), { target: { value: '2026-12-27' } })
+
+    await waitFor(() =>
+      expect(reads.at(-1)).toEqual({
+        branch_id: nasrCity.id,
+        actor_id: 'u9',
+        event: 'auth.login',
+        from: '2026-12-01',
+        to: '2026-12-27',
+      }),
+    )
+  })
+
+  it('does not send a half-typed year', async () => {
+    const reads = trail()
+    open()
+    await row('حاتم')
+
+    fireEvent.change(screen.getByLabelText(ar.audit.from), { target: { value: '0002-12-01' } })
+    fireEvent.change(screen.getByLabelText(ar.audit.to), { target: { value: '2026-12-27' } })
+
+    await waitFor(() => expect(reads.at(-1)).toEqual({ to: '2026-12-27' }))
+    expect(reads.some((read) => 'from' in read)).toBe(false)
+  })
+
+  it('appends the next page, and starts over when a filter changes', async () => {
+    const reads = trail((query) =>
+      query.has('cursor') ? page([event({ id: 'e2', actor_name: 'سارة' })]) : page([event({})], 'next'),
+    )
+    const view = open()
+    await view.user.click(await screen.findByRole('button', { name: ar.common.loadMore }))
+
+    expect(await row('سارة')).toBeTruthy()
+    expect(await row('حاتم')).toBeTruthy()
+
+    await choose(view, ar.audit.branch, maadi.name)
+    await waitFor(() => expect(reads.at(-1)).toEqual({ branch_id: maadi.id }))
+  })
+
+  it('opens what changed, in words', async () => {
+    trail(() =>
+      page([
+        event({
+          event: 'user.updated',
+          data: {
+            before: { name: 'سارة', branch_ids: [maadi.id], permissions_grant: [] },
+            after: { name: 'سارة علي', branch_ids: [maadi.id, nasrCity.id], permissions_grant: ['audit.view'] },
+          },
+        }),
+      ]),
+    )
+    const view = open()
+    const button = within(await row('حاتم')).getByRole('button', { name: ar.audit.details })
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    await view.user.click(button)
+
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('سارة علي')).toBeTruthy()
+    expect(screen.getByRole('rowheader', { name: ar.audit.fields.branch_ids })).toBeTruthy()
+    expect(
+      screen.getByText(new Intl.ListFormat('ar', { type: 'unit' }).format([maadi.name, nasrCity.name])),
+    ).toBeTruthy()
+    expect(screen.getByText(ar.permissions.audit.view)).toBeTruthy()
+  })
+
+  it('has no actor filter without users.manage', async () => {
+    signedIn(makeMe({ permissions: ['audit.view'] }))
+    trail()
+    open()
+    await row('حاتم')
+
+    expect(screen.queryByRole('combobox', { name: ar.audit.actor })).toBeNull()
+  })
+
+  it('says when there is nothing', async () => {
+    trail(() => page([]))
+    open()
+
+    expect(await screen.findByText(ar.audit.empty)).toBeTruthy()
+  })
+
+  it('is closed without audit.view', async () => {
+    signedIn(makeMe({ permissions: ['users.manage'] }))
+    open()
+
+    expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+  })
+})

@@ -154,6 +154,14 @@ describe('staff list', () => {
     expect(await row(boss.name)).toBeTruthy()
   })
 
+  it('says "all branches" for someone who has them without any assigned', async () => {
+    list(user({ branches: [], role: { id: area.id, slug: area.slug, name: area.name } }), boss)
+    open()
+
+    const found = await row(sara.name)
+    expect(await within(found).findByText(ar.users.everyBranch)).toBeTruthy()
+  })
+
   it('offers neither deactivate nor reset on your own row, and points to the profile', async () => {
     list(me, sara)
     open()
@@ -312,6 +320,10 @@ describe('the form', () => {
     const view = await openEdit(target)
 
     expect(view.dialog.querySelector('input[type="password"]')).toBeNull()
+    // What the actor cannot offer is listed, not ticked or unticked.
+    const kept = ar.users.keptOverrides.replace('{{list}}', ar.permissions.settings.manage)
+    expect(within(group(view.dialog, ar.users.deny)).getByText(kept)).toBeTruthy()
+    expect(within(group(view.dialog, ar.users.grant)).queryByText(kept)).toBeNull()
     await view.user.click(
       within(group(view.dialog, ar.users.deny)).getByRole('checkbox', { name: ar.permissions.audit.view }),
     )

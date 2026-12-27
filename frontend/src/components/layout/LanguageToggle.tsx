@@ -1,22 +1,14 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { useLanguageSwitch } from '@/lib/useLanguageSwitch'
 
-import { useSaveLocale } from './hooks'
-
-/** Switches at once, then saves it on the account. A read-only shop keeps the choice in this browser only. */
 export function LanguageToggle() {
-  const { t, i18n } = useTranslation()
-  const save = useSaveLocale()
-
-  const toggle = () => {
-    const next = i18n.language === 'ar' ? 'en' : 'ar'
-    void i18n.changeLanguage(next)
-    save.mutate(next)
-  }
+  const { t } = useTranslation()
+  const { language, change, pending } = useLanguageSwitch()
 
   return (
-    <Button variant="ghost" size="sm" disabled={save.isPending} onClick={toggle}>
+    <Button variant="ghost" size="sm" disabled={pending} onClick={() => change(language === 'ar' ? 'en' : 'ar')}>
       {t('common.language')}
     </Button>
   )

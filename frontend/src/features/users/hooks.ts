@@ -4,8 +4,9 @@ import { queryKeys } from '@/api/queryKeys'
 import { useAllBranches } from '@/lib/branches'
 import { useAllRoles } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
+import { listUsers, type UserPage } from '@/lib/users'
 
-import { listUsers, resetPassword, saveUser, setUserActive, type User, type UserInput, type UserPage } from './api'
+import { resetPassword, saveUser, setUserActive, type User, type UserInput } from './api'
 
 // `paged`: the cache holds pages, so a plain list of users elsewhere must not share the key.
 const listKey = () => queryKeys.users.list({ paged: true })

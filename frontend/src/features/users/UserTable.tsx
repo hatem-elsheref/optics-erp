@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAllRoles } from '@/lib/roles'
 
-import { useUserAccess } from './access'
+import { givesAllBranches, useUserAccess } from './access'
 import type { User } from './api'
 import { DeactivateDialog } from './DeactivateDialog'
 import { useSetUserActive } from './hooks'
@@ -50,6 +50,11 @@ export function UserTable({ users, onEdit, onReset }: Props) {
         <TableBody>
           {users.map((user) => {
             const beyond = outOfReach(user, roles)
+            const role = roles.find(({ id }) => id === user.role.id)
+            const everywhere =
+              user.branches.length === 0 &&
+              role !== undefined &&
+              givesAllBranches(role, user.permissions_grant, user.permissions_deny)
             return (
               <TableRow
                 key={user.id}
@@ -72,11 +77,15 @@ export function UserTable({ users, onEdit, onReset }: Props) {
                 </TableCell>
                 <TableCell>{user.role.name}</TableCell>
                 <TableCell>
-                  <ul>
-                    {user.branches.map((branch) => (
-                      <li key={branch.id}>{branch.name}</li>
-                    ))}
-                  </ul>
+                  {everywhere ? (
+                    t('users.everyBranch')
+                  ) : (
+                    <ul>
+                      {user.branches.map((branch) => (
+                        <li key={branch.id}>{branch.name}</li>
+                      ))}
+                    </ul>
+                  )}
                 </TableCell>
                 <TableCell>{t(user.is_active ? 'users.active' : 'users.inactive')}</TableCell>
                 <TableCell>

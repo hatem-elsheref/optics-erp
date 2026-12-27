@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { csrf, makeMe, signedIn } from '@/test/me'
@@ -156,7 +157,9 @@ describe('adding and editing', () => {
         return HttpResponse.json({ data: branches[1] }, { status: 201 })
       }),
     )
-    const { user } = await add()
+    const { user, client } = await add()
+    // The staff list shows branch names, so it is read again too.
+    client.setQueryData(queryKeys.users.list(), [])
 
     await user.type(field(ar.branches.code), 'zam')
     await user.type(field(ar.branches.name), closed.name)
@@ -167,6 +170,7 @@ describe('adding and editing', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(await screen.findByText(ar.common.saved)).toBeTruthy()
     await waitFor(() => expect(meReads).toBe(2))
+    expect(client.getQueryState(queryKeys.users.list())?.isInvalidated).toBe(true)
   })
 
   it('closes once saved, without waiting for the list to be read again', async () => {

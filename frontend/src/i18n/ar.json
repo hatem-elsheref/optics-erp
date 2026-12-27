@@ -105,7 +105,9 @@
     "ownPassword": "لتغيير كلمة مرورك",
     "profile": "اذهب إلى حسابك",
     "beyond": "صلاحياته تتجاوز صلاحياتك",
-    "empty": "لا يوجد مستخدمون."
+    "empty": "لا يوجد مستخدمون.",
+    "everyBranch": "كل الفروع",
+    "keptOverrides": "محددة أيضاً، ولا تملك صلاحية تغييرها: {{list}}"
   },
   "permissionGroups": {
     "branches": "الفروع",
@@ -134,6 +136,77 @@
     "reports": {
       "all_branches": "تقارير كل الفروع"
     }
+  },
+  "audit": {
+    "filters": "تصفية السجل",
+    "all": "الكل",
+    "when": "الوقت",
+    "actor": "المستخدم",
+    "event": "الحدث",
+    "subject": "على",
+    "branch": "الفرع",
+    "from": "من تاريخ",
+    "to": "إلى تاريخ",
+    "details": "التفاصيل",
+    "field": "البيان",
+    "before": "قبل",
+    "after": "بعد",
+    "reason": "السبب",
+    "empty": "لا توجد أحداث.",
+    "events": {
+      "auth": {
+        "login": "تسجيل دخول",
+        "login_failed": "محاولة دخول فاشلة",
+        "password_changed": "تغيير كلمة المرور"
+      },
+      "user": {
+        "created": "إضافة مستخدم",
+        "updated": "تعديل مستخدم",
+        "password_reset": "تغيير كلمة مرور مستخدم",
+        "activated": "تفعيل مستخدم",
+        "deactivated": "إيقاف مستخدم"
+      },
+      "role": {
+        "created": "إضافة دور",
+        "updated": "تعديل دور",
+        "deleted": "حذف دور"
+      },
+      "branch": {
+        "created": "إضافة فرع",
+        "updated": "تعديل فرع",
+        "activated": "تفعيل فرع",
+        "deactivated": "إيقاف فرع"
+      },
+      "tenant": {
+        "onboarded": "إنشاء المحل",
+        "suspended": "إيقاف اشتراك المحل",
+        "activated": "تفعيل اشتراك المحل",
+        "limits_changed": "تغيير حدود الاشتراك"
+      }
+    },
+    "fields": {
+      "name": "الاسم",
+      "code": "الكود",
+      "phone": "الهاتف",
+      "address": "العنوان",
+      "username": "اسم المستخدم",
+      "role": "الدور",
+      "role_id": "الدور",
+      "branch_ids": "الفروع",
+      "permissions": "الصلاحيات",
+      "permissions_grant": "صلاحيات إضافية",
+      "permissions_deny": "صلاحيات مسحوبة"
+    }
+  },
+  "profile": {
+    "changePassword": "تغيير كلمة المرور",
+    "currentPassword": "كلمة المرور الحالية",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "passwordChanged": "تم تغيير كلمة المرور، وتسجيل الخروج من الأجهزة الأخرى.",
+    "language": "اللغة",
+    "arabic": "العربية",
+    "english": "English"
   },
   "errors": {
     "tenant_suspended": "اشتراك المحل متوقف. يمكنك الاطلاع على البيانات فقط.",

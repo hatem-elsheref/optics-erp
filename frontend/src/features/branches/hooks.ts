@@ -14,12 +14,16 @@ export const useBranches = () =>
     getNextPageParam: (page) => page.meta.next_cursor,
   })
 
-/** After a write: the list, and the person, whose own branches (and switcher) may have changed with it. */
+/**
+ * After a write: the list, the staff list, which shows branch names, and the person, whose own branches (and
+ * switcher) may have changed with it.
+ */
 function useRefresh() {
   const client = useQueryClient()
   // Not awaited: the write is done, and the screen should not wait for every page to be read again.
   return () => {
     void client.invalidateQueries({ queryKey: queryKeys.branches.all() })
+    void client.invalidateQueries({ queryKey: queryKeys.users.all() })
     void client.invalidateQueries({ queryKey: queryKeys.auth.me() })
   }
 }
