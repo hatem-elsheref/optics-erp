@@ -1,20 +1,21 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
-import { listRoles, type Role, type RolePage } from '@/lib/roles'
+import { patchPages } from '@/lib/patchPages'
+import type { Role } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
 
-import { deleteRole, listPermissions, saveRole, type RoleInput } from './api'
+import { deleteRole, listPermissions, listRolePage, saveRole, type RoleInput } from './api'
 
-// `paged`: the cache holds pages, so a plain list of roles elsewhere must not share the key.
-const listKey = () => queryKeys.roles.list({ paged: true })
-
-export const useRoles = () =>
+/** The search is part of the key, so changing it starts again from the first page. */
+export const useRoles = (filters: { q?: string }) =>
   useInfiniteQuery({
-    queryKey: listKey(),
-    queryFn: ({ pageParam, signal }) => listRoles(pageParam, signal),
+    // `paged`: the cache holds pages, so a plain list of roles elsewhere must not share the key.
+    queryKey: queryKeys.roles.list({ paged: true, ...filters }),
+    queryFn: ({ pageParam, signal }) => listRolePage(filters, pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.meta.next_cursor,
+    placeholderData: keepPreviousData,
   })
 
 export const usePermissionCatalogue = () =>
@@ -27,10 +28,7 @@ export const usePermissionCatalogue = () =>
 function useRefresh() {
   const client = useQueryClient()
   return (change: (roles: Role[]) => Role[]) => {
-    client.setQueryData<InfiniteData<RolePage>>(
-      listKey(),
-      (old) => old && { ...old, pages: old.pages.map((page) => ({ ...page, data: change(page.data) })) },
-    )
+    patchPages(client, queryKeys.roles.all(), change)
     // Not awaited: the write is done, and the screen should not wait for every page to be read again.
     void client.invalidateQueries({ queryKey: queryKeys.roles.all() })
     // The staff list shows role names.

@@ -149,7 +149,15 @@
     "needBranches": "Some people with this role have no branch (people: {{users}}). Give them a branch before removing access to all branches.",
     "notYours": "You do not have this permission.",
     "deleteTitle": "Delete the role {{name}}?",
-    "deleteBody": "A deleted role cannot be brought back."
+    "deleteBody": "A deleted role cannot be brought back.",
+    "description": "What each kind of staff member may do. A person has one role, plus any overrides.",
+    "search": "Search roles",
+    "emptyHint": "Add a role, then give it to your staff.",
+    "formHint": "Tick what people with this role may do.",
+    "identity": "Role",
+    "allPermissions": "Every permission",
+    "permissionCount": "Permissions: {{count}}",
+    "selected": "{{count}} of {{total}}"
   },
   "users": {
     "add": "Add user",

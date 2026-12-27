@@ -9,6 +9,7 @@ import ar from '@/i18n/ar.json'
 import en from '@/i18n/en.json'
 import { csrf, makeMe, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
+import { rowAction, rowMenu } from '@/test/rowMenu'
 import { server, url } from '@/test/server'
 
 import type { Role } from './api'
@@ -57,7 +58,7 @@ beforeEach(() => {
 /** Opens a role's dialog from its row, once the checklist is there. */
 async function openRole(role: Role, label: string) {
   const view = open()
-  await view.user.click(within(await row(role.name)).getByRole('button', { name: label }))
+  await rowAction(view.user, await row(role.name), label)
   const box = await dialog()
   await within(box).findByRole('checkbox', { name: ar.permissions.audit.view })
   return { ...view, dialog: box }
@@ -128,7 +129,7 @@ describe('read only', () => {
   it('locks the owner role and says why', async () => {
     signedIn(makeMe({ permissions: everything }))
     list(owner, cashier)
-    const { dialog } = await openRole(owner, ar.roles.view)
+    const { dialog, user } = await openRole(owner, ar.roles.view)
 
     expect(within(dialog).getByText(ar.roles.systemNote)).toBeTruthy()
     for (const checkbox of within(dialog).getAllByRole<HTMLButtonElement>('checkbox')) {
@@ -136,9 +137,9 @@ describe('read only', () => {
       expect(checkbox.getAttribute('aria-checked')).toBe('true')
     }
     expect(button(ar.common.save, dialog)).toBeNull()
-    const ownerRow = document.querySelector<HTMLElement>('tbody tr')!
-    expect(button(ar.roles.delete, ownerRow)).toBeNull()
-    expect(button(ar.common.edit, ownerRow)).toBeNull()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await rowMenu(user, await row(owner.name))).toEqual([ar.roles.view])
   })
 
   it('locks a role that holds more than the person does', async () => {
@@ -226,7 +227,7 @@ describe('adding and editing', () => {
       }),
     )
     const view = open()
-    await view.user.click(within(await row(cashier.name)).getByRole('button', { name: ar.common.edit }))
+    await rowAction(view.user, await row(cashier.name), ar.common.edit)
     const form = await dialog()
     const save = within(form).getByRole('button', { name: ar.common.save })
 
@@ -320,8 +321,7 @@ describe('deleting', () => {
 
   async function ask(role: Role) {
     const view = open()
-    const opener = within(await row(role.name)).getByRole('button', { name: ar.roles.delete })
-    await view.user.click(opener)
+    const opener = await rowAction(view.user, await row(role.name), ar.roles.delete)
     const box = await screen.findByRole('dialog', { name: title(role) })
     return { ...view, opener, dialog: box, confirm: () => within(box).getByRole('button', { name: ar.roles.delete }) }
   }
@@ -361,10 +361,10 @@ describe('deleting', () => {
   it('is not offered for a role that holds more than the person does', async () => {
     signedIn()
     list(keeper, cashier)
-    open()
+    const { user } = open()
 
-    expect(button(ar.roles.delete, await row(keeper.name))).toBeNull()
-    expect(button(ar.roles.delete, await row(cashier.name))).toBeTruthy()
+    expect(await rowMenu(user, await row(keeper.name))).toEqual([ar.roles.view])
+    expect(await rowMenu(user, await row(cashier.name))).toEqual([ar.common.edit, ar.roles.delete])
   })
 
   it('says in the dialog how many still have the role', async () => {
@@ -416,5 +416,41 @@ describe('who may open the screen', () => {
 
     expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
     expect(screen.queryByRole('link', { name: ar.nav.roles })).toBeNull()
+  })
+})
+
+describe('search', () => {
+  beforeEach(() => void signedIn())
+
+  it('asks with the search once typing pauses, and says when nothing matches', async () => {
+    const seen: Record<string, string>[] = []
+    server.use(
+      http.get(url('/api/roles'), ({ request }) => {
+        const query = Object.fromEntries(new URL(request.url).searchParams)
+        seen.push(query)
+        return page(query.q ? [] : [cashier])
+      }),
+    )
+    const { user } = open()
+    await row(cashier.name)
+
+    await user.type(screen.getByRole('searchbox', { name: ar.roles.search }), 'xyz')
+
+    expect(await screen.findByText(ar.list.noResults)).toBeTruthy()
+    expect(seen.at(-1)).toEqual({ q: 'xyz' })
+    expect(screen.queryByText(ar.roles.empty)).toBeNull()
+
+    await user.click(screen.getAllByRole('button', { name: ar.list.clearFilters })[0]!)
+
+    expect(await row(cashier.name)).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: ar.roles.search }).value).toBe('')
+  })
+
+  it('says there are none yet, and offers to add one', async () => {
+    list()
+    open()
+
+    expect(await screen.findByText(ar.roles.empty)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: ar.roles.add })).toHaveLength(2)
   })
 })

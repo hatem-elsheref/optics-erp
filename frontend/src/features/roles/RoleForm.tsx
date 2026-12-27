@@ -5,15 +5,8 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { ApiError } from '@/api/http'
+import { FormSection, FormSheet } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
@@ -38,7 +31,7 @@ function leftWithoutBranch(error: Error): number | undefined {
   return refusal?.params.users as number | undefined
 }
 
-/** The add, edit and read-only dialog. Mounted only while open, so every opening starts from the role given. */
+/** The add, edit and read-only sheet. Mounted only while open, so every opening starts from the role given. */
 export function RoleForm({ role, onClose, returnFocus }: Props) {
   const { t } = useTranslation()
   const { lockOf } = useRoleAccess()
@@ -67,50 +60,48 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
     if (!lock && !blocked) save.mutate(values, { onSuccess: onClose })
   })
 
+  const note = lock === 'system' ? t('roles.systemNote') : lock === 'beyond' ? t('roles.beyondNote') : undefined
+
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          returnFocus?.focus()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{t(lock ? 'roles.details' : role ? 'roles.edit' : 'roles.add')}</DialogTitle>
-          {(lock === 'system' || lock === 'beyond') && (
-            <DialogDescription>{t(lock === 'system' ? 'roles.systemNote' : 'roles.beyondNote')}</DialogDescription>
-          )}
-        </DialogHeader>
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <Field label={t('roles.name')} error={errors.name?.message}>
-            {(control) => <Input {...control} {...form.register('name')} readOnly={lock !== null} />}
-          </Field>
-          <Controller
-            control={form.control}
-            name="permissions"
-            render={({ field }) => (
-              <PermissionChecklist
-                ref={field.ref}
-                value={field.value}
-                onChange={field.onChange}
-                lock={lock}
-                error={errors.permissions?.message}
-              />
-            )}
+    <FormSheet
+      wide
+      title={t(lock ? 'roles.details' : role ? 'roles.edit' : 'roles.add')}
+      description={note ?? (lock ? undefined : t('roles.formHint'))}
+      busy={busy}
+      returnFocus={returnFocus}
+      onClose={onClose}
+      onSubmit={submit}
+      footer={
+        !lock && (
+          <>
+            <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" aria-disabled={blocked || undefined}>
+              {t('common.save')}
+            </Button>
+          </>
+        )
+      }
+    >
+      <FormSection title={t('roles.identity')}>
+        <Field label={t('roles.name')} required={!lock} error={errors.name?.message}>
+          {(control) => <Input {...control} {...form.register('name')} readOnly={lock !== null} />}
+        </Field>
+      </FormSection>
+      <Controller
+        control={form.control}
+        name="permissions"
+        render={({ field }) => (
+          <PermissionChecklist
+            ref={field.ref}
+            value={field.value}
+            onChange={field.onChange}
+            lock={lock}
+            error={errors.permissions?.message}
           />
-          {!lock && (
-            <DialogFooter>
-              <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
-                {t('common.cancel')}
-              </Button>
-              <Button type="submit" aria-disabled={blocked || undefined}>
-                {t('common.save')}
-              </Button>
-            </DialogFooter>
-          )}
-        </form>
-      </DialogContent>
-    </Dialog>
+        )}
+      />
+    </FormSheet>
   )
 }
