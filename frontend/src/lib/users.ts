@@ -21,6 +21,10 @@ export type User = {
   last_login_at: string | null
   /** ISO 8601. */
   created_at?: string
+  /** They asked for a new password and no manager has answered yet. */
+  pending_password_request?: { created_at: string } | null
+  /** They still sign in with a temporary password. */
+  must_change_password?: boolean
 }
 
 export type UserPage = Paged<User>

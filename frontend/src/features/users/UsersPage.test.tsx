@@ -521,7 +521,7 @@ describe('resetting a password', () => {
   it('says the sessions end, and wants the password twice', async () => {
     const view = await ask()
 
-    expect(within(view.dialog).getByText(ar.users.resetBody)).toBeTruthy()
+    expect(within(view.dialog).getByText(ar.users.temporaryBody)).toBeTruthy()
     await view.type('secret-pass', 'secret-past')
 
     expect(await within(view.dialog).findByText(ar.errors.confirmed)).toBeTruthy()

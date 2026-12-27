@@ -5,7 +5,12 @@ import type { AuditEvent } from '@/lib/audit'
 export type Usage = { active: number; max: number }
 
 export type AttentionCode =
-  'trial_ending' | 'failed_logins' | 'users_without_branch' | 'limit_users_near' | 'limit_branches_reached'
+  | 'trial_ending'
+  | 'failed_logins'
+  | 'users_without_branch'
+  | 'limit_users_near'
+  | 'limit_branches_reached'
+  | 'password_reset_requests'
 
 /** Something the shop should look at. A code added to the backend later still arrives; the screen skips it. */
 export type Attention = { code: AttentionCode | (string & {}); params: Record<string, number> }

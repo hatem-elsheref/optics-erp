@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/session'
 
 import { useUser } from './hooks'
 import { UserActivity } from './UserActivity'
+import { PendingRequestBanner } from './PendingRequestBanner'
 import { UserHeader } from './UserHeader'
 import { UserOverview } from './UserOverview'
 import { useUserDialogs } from './useUserDialogs'
@@ -75,6 +76,7 @@ export function UserDetailPage() {
     <div className="flex flex-col gap-5">
       <Back />
       <UserHeader user={user} act={act} busy={busy} />
+      <PendingRequestBanner user={user} />
       <Tabs
         value={tab}
         onValueChange={(next) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true })}

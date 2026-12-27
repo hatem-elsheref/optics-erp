@@ -16,6 +16,8 @@ import { useUsers } from './hooks'
 import { useUserColumns } from './UserTable'
 import { UserToolbar } from './UserToolbar'
 import { useUserDialogs } from './useUserDialogs'
+import { PasswordRequestsPanel } from './PasswordRequestsPanel'
+import { UsersTabs } from './UsersTabs'
 
 const rowId = (user: User) => user.id
 
@@ -56,36 +58,43 @@ export function UsersPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={t('nav.users')} description={t('users.description')} actions={add} />
-      <UserToolbar params={params} filtered={filtered} onClear={clear} columns={columns} />
+      <UsersTabs
+        staff={
+          <>
+            <UserToolbar params={params} filtered={filtered} onClear={clear} columns={columns} />
 
-      {users && users.length > 0 && (
-        <DataTable
-          columns={columns}
-          label={t('nav.users')}
-          sort={params.values.sort}
-          sortFallback={USER_SORT}
-          onSort={(sort) => params.update({ sort })}
-          stale={list.isPlaceholderData}
-          onRowEnter={(user, opener) => !beyond(user) && act('edit', user, opener)}
-          cards
-        />
-      )}
-      {users?.length === 0 && !list.isPlaceholderData && (
-        <ListEmpty
-          filtered={filtered}
-          onClear={clear}
-          icon={UsersIcon}
-          title={t('users.empty')}
-          description={t('users.emptyHint')}
-          action={
-            <Button onClick={(event) => act('add', undefined, event.currentTarget)}>
-              <PlusIcon aria-hidden />
-              {t('users.add')}
-            </Button>
-          }
-        />
-      )}
-      <ListStatus list={list} paging={params} columns={7} />
+            {users && users.length > 0 && (
+              <DataTable
+                columns={columns}
+                label={t('nav.users')}
+                sort={params.values.sort}
+                sortFallback={USER_SORT}
+                onSort={(sort) => params.update({ sort })}
+                stale={list.isPlaceholderData}
+                onRowEnter={(user, opener) => !beyond(user) && act('edit', user, opener)}
+                cards
+              />
+            )}
+            {users?.length === 0 && !list.isPlaceholderData && (
+              <ListEmpty
+                filtered={filtered}
+                onClear={clear}
+                icon={UsersIcon}
+                title={t('users.empty')}
+                description={t('users.emptyHint')}
+                action={
+                  <Button onClick={(event) => act('add', undefined, event.currentTarget)}>
+                    <PlusIcon aria-hidden />
+                    {t('users.add')}
+                  </Button>
+                }
+              />
+            )}
+            <ListStatus list={list} paging={params} columns={7} />
+          </>
+        }
+        requests={<PasswordRequestsPanel />}
+      />
       {dialogs}
     </div>
   )

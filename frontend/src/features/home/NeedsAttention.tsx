@@ -3,6 +3,7 @@ import {
   BuildingIcon,
   CircleCheckIcon,
   HourglassIcon,
+  KeyRoundIcon,
   ShieldAlertIcon,
   UsersIcon,
   UserXIcon,
@@ -34,6 +35,11 @@ const KINDS: Record<AttentionCode, Kind> = {
   },
   users_without_branch: { icon: UserXIcon, warning: false, fix: { to: '/users', permission: 'users.manage' } },
   limit_users_near: { icon: UsersIcon, warning: true, fix: { to: '/users', permission: 'users.manage' } },
+  password_reset_requests: {
+    icon: KeyRoundIcon,
+    warning: true,
+    fix: { to: '/users?view=requests', permission: 'users.manage' },
+  },
   limit_branches_reached: {
     icon: BuildingIcon,
     warning: true,

@@ -1,3 +1,4 @@
+import { KeyRoundIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -43,6 +44,12 @@ export function useUserColumns(
               {user.username ? `@${user.username}` : isSelf(user) ? t('users.you') : ''}
             </span>
           </div>
+          {user.pending_password_request && (
+            <Badge tone="warning" className="h-5 px-2 text-[11px]">
+              <KeyRoundIcon aria-hidden />
+              <span className="max-sm:sr-only">{t('users.pendingBadge')}</span>
+            </Badge>
+          )}
         </div>
       ),
     },

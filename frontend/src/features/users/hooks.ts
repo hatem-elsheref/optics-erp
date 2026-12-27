@@ -10,7 +10,9 @@ import { switchActiveAhead, toastSwitch, type ActiveSwitch } from '@/lib/optimis
 import { findInPages, patchPages } from '@/lib/patchPages'
 
 import {
+  dismissPasswordRequest,
   getUser,
+  listPasswordRequests,
   listUserPage,
   resetPassword,
   saveUser,
@@ -124,11 +126,51 @@ export function useSetUserActive() {
   return mutation
 }
 
-/** The dialog shows the failure itself. */
+/** After a password request is answered or dismissed: the list, the badges on staff, the home screen's count. */
+function useRequestsChanged() {
+  const client = useQueryClient()
+  return () => {
+    void client.invalidateQueries({ queryKey: queryKeys.passwordRequests.all() })
+    void client.invalidateQueries({ queryKey: queryKeys.users.all() })
+    void client.invalidateQueries({ queryKey: queryKeys.dashboard() })
+  }
+}
+
+/** The dialog shows the failure itself. A new password also answers the person's pending request. */
 export function useResetPassword(id: string, onError: (error: Error) => void) {
+  const changed = useRequestsChanged()
   return useMutation({
     mutationFn: (password: string) => resetPassword(id, password),
     meta: { done: 'users.passwordReset', handlesError: true },
+    onSuccess: changed,
     onError,
+  })
+}
+
+/** Pending forgotten-password requests, one page. `per_page` 10 is enough for the count on the tab. */
+export const usePasswordRequests = (query: { page?: string; per_page?: string }) =>
+  useQuery({
+    queryKey: queryKeys.passwordRequests.list({ paged: true, ...query }),
+    queryFn: ({ signal }) => listPasswordRequests(query, signal),
+    placeholderData: keepPreviousData,
+  })
+
+/** The pending request of one person, looked up in the first hundred (the list is short by nature). */
+export function usePendingRequestOf(userId: string, enabled: boolean) {
+  const query = { page: '1', per_page: '100' }
+  const list = useQuery({
+    queryKey: queryKeys.passwordRequests.list({ paged: true, ...query }),
+    queryFn: ({ signal }) => listPasswordRequests(query, signal),
+    enabled,
+  })
+  return list.data?.data.find((request) => request.user.id === userId)
+}
+
+export function useDismissPasswordRequest() {
+  const changed = useRequestsChanged()
+  return useMutation({
+    mutationFn: (id: string) => dismissPasswordRequest(id),
+    meta: { done: 'users.dismissed' },
+    onSettled: changed,
   })
 }

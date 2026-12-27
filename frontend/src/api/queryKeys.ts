@@ -21,6 +21,8 @@ export const queryKeys = {
   // Tenant-wide endpoints: the same answer whichever branch is active.
   branches: domain('branches'),
   users: domain('users'),
+  /** Forgotten-password requests waiting for a manager. */
+  passwordRequests: domain('password-requests'),
   roles: domain('roles'),
   auditEvents: domain('audit-events'),
   /** The home screen's summary, always shop-wide (asked without a branch). */

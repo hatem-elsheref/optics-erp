@@ -228,6 +228,17 @@ describe('home', () => {
     expect(fix(items[4]!)).toBe('/branches')
   })
 
+  it('links waiting password requests to the staff screen’s requests', async () => {
+    serve({ ...minimal, attention: [{ code: 'password_reset_requests', params: { count: 2 } }] })
+    open()
+
+    const [item] = within(await attention()).getAllByRole('listitem')
+    expect(item!.textContent).toContain(ar.home.attention.password_reset_requests.replace('{{n}}', '2'))
+    expect(
+      within(item!).getByRole('link', { name: ar.home.attention.password_reset_requestsAction }).getAttribute('href'),
+    ).toBe('/users?view=requests')
+  })
+
   it('hides a fix the person may not open', async () => {
     signedIn(makeMe({ permissions: ['branches.all', 'audit.view'] }))
     serve({ ...minimal, attention: [{ code: 'limit_branches_reached', params: { active: 3, max: 3 } }] })

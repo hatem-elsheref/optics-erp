@@ -1,6 +1,7 @@
 /** Staff are tenant-wide: no request here takes a `branchId`. */
 import { apiJson } from '@/api/http'
 import { withQuery } from '@/lib/paging'
+import type { Paged } from '@/lib/paging'
 import type { User, UserPage } from '@/lib/users'
 
 export type { User }
@@ -41,3 +42,20 @@ export const setUserActive = (id: string, active: boolean) =>
 
 export const resetPassword = (id: string, password: string) =>
   apiJson<void>(`/api/users/${id}/password`, { method: 'PUT', body: { password } })
+
+/** `GET /api/password-requests`: pending, newest first, only those the viewer could resolve. */
+export type PasswordRequest = {
+  id: string
+  status: 'pending'
+  created_at: string
+  requested_ip: string | null
+  user_agent: string | null
+  user: Pick<User, 'id' | 'name' | 'phone' | 'username' | 'role' | 'branches'>
+}
+
+export const listPasswordRequests = (query: { page?: string; per_page?: string }, signal: AbortSignal) =>
+  apiJson<Paged<PasswordRequest>>(withQuery('/api/password-requests', query), { signal })
+
+/** Closes a request without a new password (204). 422 `not_pending` when it was already handled. */
+export const dismissPasswordRequest = (id: string) =>
+  apiJson<void>(`/api/password-requests/${encodeURIComponent(id)}/dismiss`, { method: 'POST' })
