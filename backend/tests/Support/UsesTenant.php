@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use App\Models\Tenant;
+use App\Modules\Platform\Models\Tenant;
 use Best\Blueprint\Tenancy\TenantDomains;
 use Illuminate\Foundation\Testing\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\DB;

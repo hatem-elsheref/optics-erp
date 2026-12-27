@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\Tenant;
+use App\Modules\Platform\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\WithoutTenantTransaction;
 

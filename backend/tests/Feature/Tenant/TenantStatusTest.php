@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Platform\Enums\TenantStatus;
+use App\Modules\Platform\Models\Tenant;
+use App\Shared\Tenancy\TenantProfile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+
+// The tenant record is central, so the wrapping tenant transaction does not roll these changes back.
+$columns = ['name', 'status', 'trial_ends_at', 'max_branches', 'max_users'];
+
+beforeEach(function () use ($columns) {
+    $this->original = Tenant::findOrFail('test')->only($columns);
+
+    // Stand-ins until the real auth routes exist; only their names matter to the middleware.
+    Route::middleware(['api', 'tenant'])->prefix('api/_probe')->group(function (): void {
+        Route::match(['get', 'post', 'put', 'patch', 'delete'], 'thing', fn () => ['data' => 'ok']);
+        Route::post('login', fn () => ['data' => 'ok'])->name('auth.login');
+        Route::post('logout', fn () => ['data' => 'ok'])->name('auth.logout');
+        Route::put('password', fn () => ['data' => 'ok'])->name('auth.password');
+    });
+});
+
+afterEach(function () {
+    Tenant::findOrFail('test')->update($this->original);
+    TenantProfile::forget('test');
+});
+
+function setTenant(array $attributes): void
+{
+    Tenant::findOrFail('test')->update($attributes);
+    TenantProfile::forget('test');
+}
+
+it('allows writes for an active tenant', function () {
+    // A leftover trial date does not matter once the tenant is active.
+    setTenant(['status' => TenantStatus::Active, 'trial_ends_at' => now()->subDay()]);
+
+    $this->postJson($this->tenantUrl('/api/_probe/thing'))->assertOk();
+});
+
+it('allows writes while the trial is running', function () {
+    setTenant(['status' => TenantStatus::Trial, 'trial_ends_at' => now()->addDay()]);
+
+    $this->postJson($this->tenantUrl('/api/_probe/thing'))->assertOk();
+});
+
+it('blocks writes with tenant_suspended when suspended', function (string $method) {
+    setTenant(['status' => TenantStatus::Suspended]);
+
+    $this->json($method, $this->tenantUrl('/api/_probe/thing'))
+        ->assertStatus(402)
+        ->assertJsonPath('errors.tenant.0.code', 'tenant_suspended');
+})->with(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+it('blocks writes when the trial has ended', function () {
+    setTenant(['status' => TenantStatus::Trial, 'trial_ends_at' => now()->subDay()]);
+
+    $this->postJson($this->tenantUrl('/api/_probe/thing'))
+        ->assertStatus(402)
+        ->assertJsonPath('errors.tenant.0.code', 'tenant_suspended');
+});
+
+it('keeps reads open when suspended', function () {
+    setTenant(['status' => TenantStatus::Suspended]);
+
+    $this->getJson($this->tenantUrl('/api/_probe/thing'))->assertOk();
+    $this->call('HEAD', $this->tenantUrl('/api/_probe/thing'))->assertOk();
+});
+
+it('keeps login, logout and own password change open when suspended', function () {
+    setTenant(['status' => TenantStatus::Suspended]);
+
+    $this->postJson($this->tenantUrl('/api/_probe/login'))->assertOk();
+    $this->postJson($this->tenantUrl('/api/_probe/logout'))->assertOk();
+    $this->putJson($this->tenantUrl('/api/_probe/password'))->assertOk();
+});
+
+it('caches the profile until it is forgotten', function () {
+    setTenant(['name' => 'Before', 'max_branches' => 3, 'max_users' => 9]);
+
+    expect(TenantProfile::current())
+        ->name->toBe('Before')
+        ->maxBranches->toBe(3)
+        ->maxUsers->toBe(9);
+
+    Tenant::findOrFail('test')->update(['name' => 'After']);
+    expect(TenantProfile::current()->name)->toBe('Before');
+
+    TenantProfile::forget('test');
+    expect(TenantProfile::current()->name)->toBe('After');
+});
+
+it('stores the profile in real central columns', function () {
+    setTenant(['name' => 'Columns', 'contact_phone' => '+201001234567']);
+
+    $row = DB::connection(config('tenancy.database.central_connection'))->table('tenants')->where('id', 'test')->first();
+
+    expect($row->name)->toBe('Columns')
+        ->and($row->contact_phone)->toBe('+201001234567')
+        ->and((int) $row->max_branches)->toBeGreaterThan(0)
+        ->and(json_decode($row->data, true))->not->toHaveKeys(['name', 'status', 'created_at', 'updated_at']);
+
+    Tenant::findOrFail('test')->update(['contact_phone' => null]);
+});
