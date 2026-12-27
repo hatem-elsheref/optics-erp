@@ -311,3 +311,37 @@ describe('home', () => {
     expect(await tiles()).toBeTruthy()
   })
 })
+
+describe('first steps', () => {
+  const steps = () => screen.findByRole('region', { name: ar.onboarding.title })
+
+  it('ticks what the shop already has, and can be put away for good', async () => {
+    serve({ ...full, staff: { active: 1, max: 10 }, branches: { active: 2, max: 3 } })
+    const { user, unmount } = open()
+    const card = await steps()
+
+    expect(
+      within(card).getByText(ar.onboarding.progress.replace('{{done}}', '1').replace('{{total}}', '4')),
+    ).toBeTruthy()
+    expect(
+      within(card).getByRole('link', { name: `${ar.onboarding.steps.branch} (${ar.onboarding.done})` }),
+    ).toBeTruthy()
+    expect(within(card).getByRole('link', { name: ar.onboarding.steps.staff }).getAttribute('href')).toBe('/users')
+
+    await user.click(within(card).getByRole('button', { name: ar.onboarding.dismiss }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: ar.onboarding.title })).toBeNull())
+    unmount()
+    open()
+    await tiles()
+    expect(screen.queryByRole('region', { name: ar.onboarding.title })).toBeNull()
+  })
+
+  it('goes away by itself once every step is done', async () => {
+    localStorage.setItem('optics.onboarding.rolesReviewed', '1')
+    localStorage.setItem('optics.appearance', JSON.stringify({ mode: 'light' }))
+    serve(full)
+    open()
+    await tiles()
+    expect(screen.queryByRole('region', { name: ar.onboarding.title })).toBeNull()
+  })
+})

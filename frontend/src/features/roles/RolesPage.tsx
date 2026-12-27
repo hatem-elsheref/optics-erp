@@ -1,5 +1,5 @@
 import { PlusIcon, ShieldIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ColumnsMenu } from '@/components/data/ColumnsMenu'
@@ -11,6 +11,8 @@ import { SearchInput } from '@/components/data/SearchInput'
 import { ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
+import { ROLES_REVIEWED } from '@/lib/onboarding'
+import { useStoredFlag } from '@/lib/storedFlag'
 import { useListParams } from '@/lib/useListParams'
 
 import { useRoleAccess } from './access'
@@ -30,6 +32,9 @@ export function RolesPage() {
   const [editing, setEditing] = useState<{ role?: Role; opener: HTMLElement } | null>(null)
   const [deleting, setDeleting] = useState<{ role: Role; opener: HTMLElement } | null>(null)
   const params = useListParams(ROLE_FILTERS)
+  // Opening this screen ticks "review the roles" on Home's first steps.
+  const [, setReviewed] = useStoredFlag(ROLES_REVIEWED)
+  useEffect(() => setReviewed(true), [setReviewed])
   const list = useRoles(params.request)
   const roles = list.data?.data
   const filtered = params.isFiltered()

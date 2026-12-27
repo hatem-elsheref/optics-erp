@@ -17,6 +17,7 @@ import { useDashboard } from './hooks'
 import { KpiTiles } from './KpiTiles'
 import { LatestActivity } from './LatestActivity'
 import { NeedsAttention } from './NeedsAttention'
+import { Onboarding } from './Onboarding'
 
 /** Days before the trial's end from which the greeting says so too ("needs attention" always does). */
 export const TRIAL_BADGE_DAYS = 3
@@ -46,6 +47,7 @@ function ShopLine({ tenant }: { tenant: Dashboard['tenant'] }) {
 function Body({ data }: { data: Dashboard }) {
   return (
     <>
+      <Onboarding data={data} />
       <KpiTiles data={data} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {data.activity && <LatestActivity events={data.activity.latest} className="lg:col-span-2" />}

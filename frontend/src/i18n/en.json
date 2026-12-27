@@ -642,5 +642,23 @@
     "description": "What you typed has not been saved and will be lost if you close the form.",
     "keep": "Keep editing",
     "discard": "Discard changes"
+  },
+  "onboarding": {
+    "title": "First steps",
+    "progress": "{{done}} of {{total}} done",
+    "dismiss": "Hide first steps",
+    "done": "done",
+    "steps": {
+      "branch": "Add a second branch",
+      "staff": "Add a staff member",
+      "roles": "Review roles and permissions",
+      "appearance": "Choose how the app looks"
+    },
+    "hints": {
+      "branch": "Follow each branch on its own",
+      "staff": "So everyone signs in as themselves",
+      "roles": "What each role may do",
+      "appearance": "Colours, sidebar and text size"
+    }
   }
 }
