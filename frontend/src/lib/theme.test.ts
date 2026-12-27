@@ -12,11 +12,11 @@ describe('theme', () => {
 
     expect(result.current).toBe('light')
     expect(document.documentElement.classList.contains('light')).toBe(true)
-    expect(localStorage.getItem('optics.theme')).toBe('light')
+    expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ mode: 'light' })
 
     act(() => setTheme('dark'))
     expect(getTheme()).toBe('dark')
     expect(document.documentElement.classList.contains('light')).toBe(false)
-    expect(localStorage.getItem('optics.theme')).toBe('dark')
+    expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ mode: 'dark' })
   })
 })

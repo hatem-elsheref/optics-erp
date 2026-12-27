@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
 import { Hint } from '@/components/ui/tooltip'
+import { useAppearance } from '@/lib/appearance'
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
@@ -15,29 +16,26 @@ type SidebarProps = {
   collapsed?: boolean
   /** Shows the fold button. */
   onToggleCollapsed?: () => void
+  /** What the fold button says: open for good (normal) or not. A hover rail shows labels but is not open for good. */
+  pinned?: boolean
 }
 
 /**
  * A 64px brand row, 42px links with their icon, and the branch card pinned at the foot. Colours come from the
  * .side look (index.css), so the markup never changes between looks.
  */
-export function Sidebar({ collapsed = false, onToggleCollapsed }: SidebarProps) {
+export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collapsed }: SidebarProps) {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const screens = useScreens()
+  const { sideLook } = useAppearance()
   const rtl = i18n.dir() === 'rtl'
   const tipSide = rtl ? 'left' : 'right'
-  const Fold = collapsed
-    ? rtl
-      ? PanelRightOpenIcon
-      : PanelLeftOpenIcon
-    : rtl
-      ? PanelRightCloseIcon
-      : PanelLeftCloseIcon
-  const foldLabel = collapsed ? t('shell.expand') : t('shell.collapse')
+  const Fold = !pinned ? (rtl ? PanelRightOpenIcon : PanelLeftOpenIcon) : rtl ? PanelRightCloseIcon : PanelLeftCloseIcon
+  const foldLabel = pinned ? t('shell.collapse') : t('shell.expand')
 
   return (
-    <div data-look="default" className="side flex h-full flex-col">
+    <div data-look={sideLook} className="side flex h-full flex-col">
       <div
         className={cn(
           'flex h-16 shrink-0 items-center gap-2.5 border-b border-(--side-hair) px-4',
@@ -60,7 +58,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed }: SidebarProps) 
                   to={path}
                   end={path === '/'}
                   className={cn(
-                    'group relative flex h-[42px] items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150',
+                    'group relative flex h-(--nav-h) items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150',
                     'text-(--side-muted) hover:bg-(--side-hover) hover:text-(--side-ink)',
                     'aria-[current=page]:bg-(--side-active) aria-[current=page]:text-(--side-active-ink)',
                     collapsed && 'justify-center px-0',
@@ -82,7 +80,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed }: SidebarProps) 
             <button
               type="button"
               onClick={onToggleCollapsed}
-              aria-expanded={!collapsed}
+              aria-expanded={pinned}
               aria-label={foldLabel}
               className={cn(
                 'flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-(--side-muted) transition-colors hover:bg-(--side-hover) hover:text-(--side-ink)',
@@ -90,7 +88,9 @@ export function Sidebar({ collapsed = false, onToggleCollapsed }: SidebarProps) 
               )}
             >
               <Fold aria-hidden className="size-[18px] shrink-0" strokeWidth={1.9} />
-              <span className={cn(collapsed && 'sr-only')}>{t('shell.collapse')}</span>
+              <span aria-hidden className={cn('truncate', collapsed && 'sr-only')}>
+                {foldLabel}
+              </span>
             </button>
           </Hint>
         )}

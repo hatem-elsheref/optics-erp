@@ -3,20 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 
 import { Loader } from '@/components/Loader'
-import { useStoredFlag } from '@/lib/storedFlag'
 import { useDesktop } from '@/lib/useMediaQuery'
-import { cn } from '@/lib/utils'
 
 import { BottomNav } from './BottomNav'
 import { CommandPalette } from './CommandPalette'
+import { DesktopSidebar } from './DesktopSidebar'
 import { Header } from './Header'
 import { MoreSheet } from './MoreSheet'
 import { ScreenBoundary } from './ScreenBoundary'
-import { Sidebar } from './Sidebar'
 import { SuspendedBanner } from './SuspendedBanner'
-
-/** The folded sidebar is a choice of this browser. */
-export const RAIL_KEY = 'optics.sidebar.rail'
 
 /**
  * Layout route around every signed-in screen. Desktop: the sidebar beside the page. Phone and tablet (< lg): one way
@@ -27,7 +22,6 @@ export function AppShell() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const desktop = useDesktop()
-  const [rail, setRail] = useStoredFlag(RAIL_KEY)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
 
@@ -53,16 +47,7 @@ export function AppShell() {
         {t('shell.skip')}
       </a>
 
-      {desktop && (
-        <aside
-          className={cn(
-            'sticky top-0 h-dvh shrink-0 overflow-hidden border-e bg-sidebar transition-[width] duration-200 ease-out print:hidden',
-            rail ? 'w-[72px]' : 'w-64',
-          )}
-        >
-          <Sidebar collapsed={rail} onToggleCollapsed={() => setRail(!rail)} />
-        </aside>
-      )}
+      {desktop && <DesktopSidebar />}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <SuspendedBanner />

@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
+import { getAppearance, setAppearance } from '@/lib/appearance'
 import ar from '@/i18n/ar.json'
 import { maadi, makeMe, signedIn } from '@/test/me'
 import { Path } from '@/test/Path'
@@ -19,6 +20,8 @@ const app = (route = '/') =>
   )
 
 const menu = async () => within(await screen.findByRole('navigation', { name: ar.nav.label }))
+/** Whether a menu link shows only its icon (its name kept for screen readers). */
+const labelHidden = (name: string) => screen.getByRole('link', { name }).querySelector('span.sr-only') !== null
 const linkNames = async () => (await menu()).getAllByRole('link').map((link) => link.textContent)
 
 describe('sidebar', () => {
@@ -26,7 +29,7 @@ describe('sidebar', () => {
     signedIn(makeMe({ permissions: ['users.manage'] }))
     app('/users')
 
-    expect(await linkNames()).toEqual([ar.nav.home, ar.nav.roles, ar.nav.users, ar.nav.profile])
+    expect(await linkNames()).toEqual([ar.nav.home, ar.nav.roles, ar.nav.users, ar.nav.profile, ar.nav.settings])
     expect((await menu()).getByRole('link', { name: ar.nav.users }).getAttribute('aria-current')).toBe('page')
   })
 
@@ -41,6 +44,7 @@ describe('sidebar', () => {
       ar.nav.users,
       ar.nav.audit,
       ar.nav.profile,
+      ar.nav.settings,
     ])
   })
 
@@ -52,11 +56,60 @@ describe('sidebar', () => {
 
     expect(screen.getByRole('button', { name: ar.shell.expand }).getAttribute('aria-expanded')).toBe('false')
     expect((await menu()).getByRole('link', { name: ar.nav.branches })).toBeTruthy()
-    expect(localStorage.getItem('optics.sidebar.rail')).toBe('1')
+    expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ sideMode: 'rail' })
 
     unmount()
     app()
     expect(await screen.findByRole('button', { name: ar.shell.expand })).toBeTruthy()
+  })
+
+  it('opens in the width chosen in Settings, and the fold button keeps the setting in step', async () => {
+    signedIn()
+    setAppearance({ sideMode: 'rail' })
+    const { user } = app()
+
+    const fold = await screen.findByRole('button', { name: ar.shell.expand })
+    expect(document.querySelector('aside')?.dataset.sideMode).toBe('rail')
+    expect(labelHidden(ar.nav.branches)).toBe(true)
+
+    await user.click(fold)
+
+    expect(getAppearance().sideMode).toBe('normal')
+    expect(document.querySelector('aside')?.dataset.sideMode).toBe('normal')
+    expect(labelHidden(ar.nav.branches)).toBe(false)
+  })
+
+  it('a hover rail opens over the page while the pointer or the keyboard is in it', async () => {
+    signedIn()
+    setAppearance({ sideMode: 'hover' })
+    const { user } = app()
+
+    await screen.findByRole('button', { name: ar.shell.expand })
+    const aside = document.querySelector('aside')!
+    expect(aside.className).toContain('w-[72px]')
+    expect(labelHidden(ar.nav.branches)).toBe(true)
+
+    await user.hover(aside.firstElementChild!)
+    await waitFor(() => expect(labelHidden(ar.nav.branches)).toBe(false))
+    // Over the page: the column keeps its rail width.
+    expect(aside.className).toContain('w-[72px]')
+    // Not open for good: the button still offers to pin it.
+    expect(screen.getByRole('button', { name: ar.shell.expand })).toBeTruthy()
+
+    await user.unhover(aside.firstElementChild!)
+    await waitFor(() => expect(labelHidden(ar.nav.branches)).toBe(true))
+
+    await user.click(screen.getByRole('button', { name: ar.shell.expand }))
+    expect(getAppearance().sideMode).toBe('normal')
+  })
+
+  it('wears the sidebar style chosen in Settings', async () => {
+    signedIn()
+    setAppearance({ sideLook: 'brand' })
+    app()
+
+    await menu()
+    expect(document.querySelector('aside .side')?.getAttribute('data-look')).toBe('brand')
   })
 
   it('switches the branch from the card and shows the one branch of a single-branch person', async () => {
@@ -98,11 +151,11 @@ describe('header', () => {
     await user.click(await screen.findByRole('button', { name: ar.shell.toLight }))
 
     expect(document.documentElement.classList.contains('light')).toBe(true)
-    expect(localStorage.getItem('optics.theme')).toBe('light')
+    expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ mode: 'light' })
 
     await user.click(screen.getByRole('button', { name: ar.shell.toDark }))
     expect(document.documentElement.classList.contains('light')).toBe(false)
-    expect(localStorage.getItem('optics.theme')).toBe('dark')
+    expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ mode: 'dark' })
   })
 
   it('the bell lists the latest activity for whoever may read the log', async () => {
@@ -173,7 +226,7 @@ describe('phone shell', () => {
     const sheet = within(await screen.findByRole('dialog'))
     const reached = [...inBar, ...sheet.getAllByRole('link').map((link) => link.textContent)]
     expect(reached.sort()).toEqual(
-      [ar.nav.home, ar.nav.branches, ar.nav.roles, ar.nav.users, ar.nav.audit, ar.nav.profile].sort(),
+      [ar.nav.home, ar.nav.branches, ar.nav.roles, ar.nav.users, ar.nav.audit, ar.nav.profile, ar.nav.settings].sort(),
     )
     expect(sheet.getByRole('button', { name: ar.shell.toLight })).toBeTruthy()
     expect(sheet.getByRole('button', { name: ar.common.language })).toBeTruthy()

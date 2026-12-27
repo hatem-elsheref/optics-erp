@@ -52,7 +52,7 @@ export function TableHead({ className, numeric, ...props }: ComponentProps<'th'>
     <th
       scope="col"
       className={cn(
-        'h-11 px-4 text-start align-middle text-xs font-semibold whitespace-nowrap text-muted-foreground',
+        'h-(--head-h) px-4 text-start align-middle text-xs font-semibold whitespace-nowrap text-muted-foreground',
         numeric && 'text-end',
         className,
       )}
@@ -62,7 +62,12 @@ export function TableHead({ className, numeric, ...props }: ComponentProps<'th'>
 }
 
 export function TableCell({ className, numeric, ...props }: ComponentProps<'td'> & CellProps) {
-  return <td className={cn('h-12 px-4 py-2 align-middle', numeric && 'text-end tabular-nums', className)} {...props} />
+  return (
+    <td
+      className={cn('h-(--row-h) px-4 py-1.5 align-middle', numeric && 'text-end tabular-nums', className)}
+      {...props}
+    />
+  )
 }
 
 export function TableCaption({ className, ...props }: ComponentProps<'caption'>) {

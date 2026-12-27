@@ -104,7 +104,7 @@ describe('account and theme', () => {
     await view.user.click(await screen.findByRole('button', { name: ar.profile.light, pressed: false }))
 
     expect(document.documentElement.classList.contains('light')).toBe(true)
-    expect(localStorage.getItem('optics.theme')).toBe('light')
+    expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ mode: 'light' })
     expect(screen.getByRole('button', { name: ar.profile.light, pressed: true })).toBeTruthy()
   })
 })

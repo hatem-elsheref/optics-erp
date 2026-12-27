@@ -1,4 +1,4 @@
-import { ChevronDownIcon, LogOutIcon, MoonIcon, SunIcon, UserIcon } from 'lucide-react'
+import { ChevronDownIcon, LogOutIcon, MoonIcon, SettingsIcon, SunIcon, UserIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -50,6 +50,12 @@ export function UserMenu() {
           <Link to={screens.profile.path}>
             <UserIcon aria-hidden />
             {t(screens.profile.label)}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to={screens.settings.path}>
+            <SettingsIcon aria-hidden />
+            {t(screens.settings.label)}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={toggleTheme}>

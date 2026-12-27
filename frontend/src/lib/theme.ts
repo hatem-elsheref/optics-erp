@@ -1,33 +1,18 @@
 /**
- * Dark or light. Dark is the default; light is `.light` on <html>, which swaps every colour token at once.
- * The class is the source of truth: index.html sets it from storage before the first paint, so there is no flash.
+ * Dark or light, as shown now. Dark is the default; light is `.light` on <html>, which swaps every colour token at
+ * once. The choice (dark, light or system) is part of the look in `@/lib/appearance`; this is the quick toggle.
  */
 import { useSyncExternalStore } from 'react'
 
+import { setAppearance, subscribeAppearance } from './appearance'
+
 export type Theme = 'dark' | 'light'
-
-/** Read by the inline script in index.html too: keep the two in step. */
-export const THEME_KEY = 'optics.theme'
-
-const listeners = new Set<() => void>()
 
 export const getTheme = (): Theme => (document.documentElement.classList.contains('light') ? 'light' : 'dark')
 
-export function setTheme(theme: Theme): void {
-  document.documentElement.classList.toggle('light', theme === 'light')
-  try {
-    localStorage.setItem(THEME_KEY, theme)
-  } catch {
-    /* refused storage: the choice lasts as long as the tab */
-  }
-  listeners.forEach((listener) => listener())
-}
+/** An explicit choice: leaves "system" behind. */
+export const setTheme = (theme: Theme): void => setAppearance({ mode: theme })
 
 export const toggleTheme = () => setTheme(getTheme() === 'light' ? 'dark' : 'light')
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
-}
-
-export const useTheme = (): Theme => useSyncExternalStore(subscribe, getTheme)
+export const useTheme = (): Theme => useSyncExternalStore(subscribeAppearance, getTheme)

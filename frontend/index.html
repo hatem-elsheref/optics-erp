@@ -6,12 +6,28 @@
     <meta name="color-scheme" content="dark light" />
     <title>إدارة محل النظارات</title>
     <script>
-      // Before the first paint: the stored theme (src/lib/theme.ts) and language, so nothing flashes.
+      // Before the first paint: the look of this browser (src/lib/appearance.ts) and the language, so nothing flashes.
       try {
-        if (localStorage.getItem('optics.theme') === 'light') document.documentElement.classList.add('light')
+        var d = document.documentElement
+        var a = JSON.parse(localStorage.getItem('optics.appearance') || 'null') || {
+          mode: localStorage.getItem('optics.theme'),
+        }
+        var m = a.mode === 'light' || a.mode === 'system' ? a.mode : 'dark'
+        if (m === 'system') m = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        if (m === 'light') d.classList.add('light')
+        document.querySelector('meta[name="color-scheme"]').content = m
+        if (a.density === 'compact') d.dataset.density = 'compact'
+        if ([90, 110, 125].indexOf(a.textScale) > -1) d.style.setProperty('--text-scale', a.textScale / 100)
+        var css = localStorage.getItem('optics.accent-css')
+        if (css) {
+          var st = document.createElement('style')
+          st.id = 'accent-css'
+          st.textContent = css
+          document.head.appendChild(st)
+        }
         if (localStorage.getItem('optics.lang') === 'en') {
-          document.documentElement.lang = 'en'
-          document.documentElement.dir = 'ltr'
+          d.lang = 'en'
+          d.dir = 'ltr'
         }
       } catch (e) {}
     </script>

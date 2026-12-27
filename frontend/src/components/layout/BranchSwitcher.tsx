@@ -9,13 +9,13 @@ import { cn } from '@/lib/utils'
 
 // Lit in teal: the active branch is the one live thing at the foot of the sidebar (the signature card).
 const card = cn(
-  'flex w-full items-center gap-3 rounded-xl border border-primary/30 bg-primary/6 p-2.5 text-start transition-colors',
+  'flex w-full items-center gap-3 rounded-xl border border-(--side-card-edge) bg-(--side-card) p-2.5 text-start transition-colors',
   'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 )
 
 function Tile() {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--side-tile) text-(--side-tile-ink)">
       <StoreIcon aria-hidden className="size-[18px]" strokeWidth={2} />
     </span>
   )
@@ -52,7 +52,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
           aria-label={t('shell.branch')}
           className={cn(
             card,
-            'hover:border-primary/45 hover:bg-primary/10 data-[state=open]:border-primary/55 data-[state=open]:bg-primary/12',
+            'hover:bg-(--side-card-hover) data-[state=open]:bg-(--side-card-hover)',
             collapsed && 'justify-center border-transparent bg-transparent p-1.5',
           )}
         >

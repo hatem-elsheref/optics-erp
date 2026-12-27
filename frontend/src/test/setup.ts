@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { resetHttpState } from '@/api/http'
 import i18n from '@/i18n'
+import { syncAppearance } from '@/lib/appearance'
 import { branchStore } from '@/lib/branchStore'
 
 import { server } from './server'
@@ -18,7 +19,8 @@ afterEach(async () => {
   resetHttpState()
   branchStore.clear()
   localStorage.clear()
-  document.documentElement.classList.remove('light')
+  // Storage is empty again: back to the house look.
+  syncAppearance()
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
   if (i18n.language !== 'ar') await i18n.changeLanguage('ar')
 })

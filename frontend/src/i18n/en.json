@@ -92,7 +92,17 @@
     "subtitle": "Sign in to run your shop and its branches.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "capsLock": "Caps Lock is on"
+    "capsLock": "Caps Lock is on",
+    "welcome": "Welcome back",
+    "shopAt": "{{shop}} shop",
+    "brandKicker": "For optical shops in Egypt",
+    "brandTitle": "Your shop and its branches, clear at a glance.",
+    "brandLead": "One system for the day at the counter and for watching every branch from your phone.",
+    "capabilities": "What it does today",
+    "capBranches": "Every branch with its own staff, and you always know which one you act in.",
+    "capRoles": "A role for every staff member with exact permissions: each sees only their part.",
+    "capAudit": "An activity log nobody can edit: every change with who made it and when.",
+    "preferences": "Language and appearance"
   },
   "nav": {
     "label": "Main menu",
@@ -101,7 +111,8 @@
     "roles": "Roles",
     "users": "Users",
     "audit": "Activity log",
-    "profile": "My account"
+    "profile": "My account",
+    "settings": "Settings"
   },
   "shell": {
     "branch": "Branch",
@@ -438,5 +449,105 @@
     "fromDay": "From {{date}}",
     "untilDay": "Until {{date}}",
     "dateRanges": "Quick ranges"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "How the app looks and reads on this device.",
+    "sections": "Settings sections",
+    "back": "All settings",
+    "restore": "Restore defaults",
+    "restored": "The appearance is back to its defaults.",
+    "perDevice": "These choices are kept on this device only, so the counter can look different from your phone.",
+    "nav": {
+      "appearance": "Appearance",
+      "appearanceHint": "Mode and colour",
+      "sidebar": "Sidebar",
+      "sidebarHint": "Style and width",
+      "display": "Density and text size",
+      "displayHint": "Spacing and type size",
+      "language": "Language and region",
+      "languageHint": "Arabic or English, and dates",
+      "account": "Account",
+      "accountHint": "Your details and password"
+    },
+    "mode": {
+      "title": "Mode",
+      "hint": "Dark is the default. System follows your operating system and changes with it.",
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
+    "theme": {
+      "title": "Theme colour",
+      "hint": "Colours the primary button, the current page and selections. Surfaces stay the same, and text stays readable in both modes.",
+      "presets": "Ready-made colours",
+      "teal": "Teal",
+      "ocean": "Ocean blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "emerald": "Emerald",
+      "amber": "Amber",
+      "rose": "Rose",
+      "slate": "Graphite",
+      "custom": "Your own colour",
+      "pick": "Pick a colour",
+      "hex": "Colour code",
+      "adjusted": "Adjusted slightly so text stays readable: {{dark}} in dark, {{light}} in light.",
+      "default": "Default"
+    },
+    "sideLook": {
+      "title": "Sidebar style",
+      "hint": "The background of the sidebar.",
+      "default": "Default",
+      "defaultHint": "The card surface",
+      "tint": "Tint",
+      "tintHint": "A wash of the theme colour",
+      "brand": "Brand",
+      "brandHint": "Deep theme colour, white text",
+      "dark": "Always dark",
+      "darkHint": "Dark even in light mode"
+    },
+    "sideMode": {
+      "title": "Sidebar width",
+      "hint": "The fold button at the foot of the sidebar switches between normal and rail.",
+      "normal": "Normal",
+      "normalHint": "Icons with names",
+      "rail": "Rail",
+      "railHint": "Names show on hover",
+      "hover": "Expand on hover",
+      "hoverHint": "Opens over the page without moving it"
+    },
+    "density": {
+      "title": "Density",
+      "hint": "The height of table rows, fields and sidebar links.",
+      "comfortable": "Comfortable",
+      "comfortableHint": "More room, easy to touch",
+      "compact": "Compact",
+      "compactHint": "More rows on screen"
+    },
+    "text": {
+      "title": "Text size",
+      "hint": "Scales all text and spacing together.",
+      "sample": "Prescription: OD -1.25 / OS -1.00",
+      "s90": "Small",
+      "s100": "Default",
+      "s110": "Large",
+      "s125": "Larger"
+    },
+    "language": {
+      "title": "Language",
+      "hint": "Saved on your account and applied whenever you sign in.",
+      "region": "Dates and time",
+      "regionHint": "All times are Cairo time, with Latin digits.",
+      "today": "Today",
+      "time": "Now",
+      "zone": "Time zone",
+      "cairo": "Cairo (Africa/Cairo)"
+    },
+    "account": {
+      "title": "Your account",
+      "hint": "Your name, mobile number and password are on your profile page.",
+      "open": "Open your profile"
+    }
   }
 }
