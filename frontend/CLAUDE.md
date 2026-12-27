@@ -40,8 +40,9 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - Lists are numbered pages (`page`, `per_page`; `meta` = `PageMeta` in `@/lib/paging`). `useListParams(names)`
   (`@/lib/useListParams`) keeps search, filters, `sort` (replace) and `page` (push) in the URL; `per_page` is the
   saved choice (`usePageSize`, 10/15/25/50/100). Send `params.request`; a filter change goes back to page 1.
-- `<ListStatus list={…} paging={params} />` (`src/components`) under a list: skeleton, error with retry, and the
-  `Pager` ("1–15 من 240", first/prev, 1 … 4 5 6 … 16, next/last, rows per page).
+- `<ListStatus list={…} paging={params} pager={false} />` (`src/components`) under a list: skeleton, error with
+  retry. The `Pager` sits in the table card's footer: `<DataTable footer={<ListPager list={…} paging={params} />}>`
+  ("عرض 1–15 من 240" + `PageSizeMenu` "صفوف: 15 ▾"; `PageLinks`: prev, 1 … 4 5 6 … 16 with a go-to-page "…", next).
 - `DataTable` (`src/components/data`, TanStack Table v9) draws the rows from `Column<Row>[]` (`columns.ts`: `sort`,
   `numeric`, `hideBelow`, `hideable`, `card`) via `useColumns(tableId, …)`, which keeps column visibility per table
   in localStorage (`ColumnsMenu` switches them). Server sort through `SortableHead` + `nextSort` (`aria-sort`); sticky

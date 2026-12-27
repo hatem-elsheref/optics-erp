@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useColumns } from '@/components/data/columns'
 import { DataTable } from '@/components/data/DataTable'
 import { ListEmpty } from '@/components/data/ListEmpty'
-import { ListStatus } from '@/components/ListStatus'
+import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useListParams } from '@/lib/useListParams'
@@ -73,6 +73,7 @@ export function UsersPage() {
                 stale={list.isPlaceholderData}
                 onRowEnter={(user, opener) => !beyond(user) && act('edit', user, opener)}
                 cards
+                footer={<ListPager list={list} paging={params} />}
               />
             )}
             {users?.length === 0 && !list.isPlaceholderData && (
@@ -90,7 +91,7 @@ export function UsersPage() {
                 }
               />
             )}
-            <ListStatus list={list} paging={params} columns={7} />
+            <ListStatus list={list} paging={params} columns={7} pager={false} />
           </>
         }
         requests={<PasswordRequestsPanel />}

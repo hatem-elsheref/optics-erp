@@ -25,6 +25,8 @@ type Props = {
   columns?: number
   /** A short feed: no rows-per-page choice. */
   fixedSize?: boolean
+  /** False when the table draws the pager in its own footer (`<DataTable footer={<ListPager … />}>`). */
+  pager?: boolean
 }
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -33,7 +35,7 @@ const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
  * Around a paged list: loading (a table-shaped skeleton), a failure with a retry, and the pager under the rows. A
  * page past the end (rows deleted meanwhile) moves to the last one.
  */
-export function ListStatus({ list, paging, columns, fixedSize }: Props) {
+export function ListStatus({ list, paging, columns, fixedSize, pager = true }: Props) {
   const { t } = useTranslation()
   const meta = list.data?.meta
   const past = meta !== undefined && meta.total > 0 && meta.current_page > meta.last_page
@@ -42,11 +44,6 @@ export function ListStatus({ list, paging, columns, fixedSize }: Props) {
   useEffect(() => {
     if (past && setPage) setPage(meta.last_page, { replace: true })
   }, [past, setPage, meta?.last_page])
-
-  const onPage = (page: number) => {
-    setPage?.(page)
-    window.scrollTo?.({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })
-  }
 
   return (
     <>
@@ -74,17 +71,30 @@ export function ListStatus({ list, paging, columns, fixedSize }: Props) {
           </Button>
         </div>
       )}
-      {meta && paging && meta.total > 0 && (
-        <Pager
-          meta={meta}
-          onPage={onPage}
-          perPage={paging.perPage}
-          onPerPage={paging.setPerPage}
-          busy={list.isFetching && list.isPlaceholderData}
-          fixedSize={fixedSize}
-          className="px-1"
-        />
-      )}
+      {pager && <ListPager list={list} paging={paging} fixedSize={fixedSize} />}
     </>
+  )
+}
+
+/**
+ * The pager of a paged list, for a table's footer (`DataTable footer`): nothing until there are rows. Turning a page
+ * scrolls back to the top.
+ */
+export function ListPager({ list, paging, fixedSize }: Pick<Props, 'list' | 'paging' | 'fixedSize'>) {
+  const meta = list.data?.meta
+  if (!meta || !paging || meta.total === 0) return null
+  const onPage = (page: number) => {
+    paging.setPage(page)
+    window.scrollTo?.({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })
+  }
+  return (
+    <Pager
+      meta={meta}
+      onPage={onPage}
+      perPage={paging.perPage}
+      onPerPage={paging.setPerPage}
+      busy={list.isFetching && list.isPlaceholderData}
+      fixedSize={fixedSize}
+    />
   )
 }

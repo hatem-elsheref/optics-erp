@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useColumns } from '@/components/data/columns'
 import { DataTable } from '@/components/data/DataTable'
 import { ListEmpty } from '@/components/data/ListEmpty'
-import { ListStatus } from '@/components/ListStatus'
+import { ListPager, ListStatus } from '@/components/ListStatus'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAllBranches } from '@/lib/branches'
 import { useListParams } from '@/lib/useListParams'
@@ -56,6 +56,7 @@ export function AuditPage() {
           activeId={open?.event.id}
           onRowEnter={(event, opener) => hasDetails(event) && setOpen({ event, opener })}
           cards
+          footer={<ListPager list={list} paging={params} />}
         />
       )}
       {events?.length === 0 && !list.isPlaceholderData && (
@@ -67,7 +68,7 @@ export function AuditPage() {
           description={t('audit.emptyHint')}
         />
       )}
-      <ListStatus list={list} paging={params} columns={6} />
+      <ListStatus list={list} paging={params} columns={6} pager={false} />
       {open && (
         <AuditDetailSheet event={open.event} branches={names} returnFocus={open.opener} onClose={() => setOpen(null)} />
       )}

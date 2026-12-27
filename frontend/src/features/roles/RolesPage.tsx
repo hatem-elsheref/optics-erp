@@ -8,7 +8,7 @@ import { DataTable } from '@/components/data/DataTable'
 import { DataToolbar } from '@/components/data/DataToolbar'
 import { ListEmpty } from '@/components/data/ListEmpty'
 import { SearchInput } from '@/components/data/SearchInput'
-import { ListStatus } from '@/components/ListStatus'
+import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { ROLES_REVIEWED } from '@/lib/onboarding'
@@ -76,6 +76,7 @@ export function RolesPage() {
           label={t('nav.roles')}
           stale={list.isPlaceholderData}
           onRowEnter={(role, opener) => setEditing({ role, opener })}
+          footer={<ListPager list={list} paging={params} />}
         />
       )}
       {roles?.length === 0 && !list.isPlaceholderData && (
@@ -88,7 +89,7 @@ export function RolesPage() {
           action={addButton}
         />
       )}
-      <ListStatus list={list} paging={params} columns={4} />
+      <ListStatus list={list} paging={params} columns={4} pager={false} />
 
       {editing && <RoleForm role={editing.role} returnFocus={editing.opener} onClose={() => setEditing(null)} />}
       {deleting && (

@@ -1,10 +1,12 @@
-import { ChevronFirstIcon, ChevronLastIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { motion } from 'motion/react'
+import { Trans, useTranslation } from 'react-i18next'
 
-import { Select } from '@/components/ui/select'
-import { PAGE_SIZES, pageSlots, type PageMeta } from '@/lib/paging'
+import { quick } from '@/lib/motion'
+import type { PageMeta } from '@/lib/paging'
 import { cn } from '@/lib/utils'
+
+import { PageLinks } from './PageLinks'
+import { PageSizeMenu } from './PageSizeMenu'
 
 type Props = {
   meta: PageMeta
@@ -21,105 +23,59 @@ type Props = {
 const number = new Intl.NumberFormat('en')
 
 /**
- * Under every paged list: where you are ("1–15 of 240"), rows per page, and numbered pages with first, previous,
- * next and last (`1 … 4 5 6 … 16`). A phone shows previous, "page 4 of 16" and next.
+ * The footer bar of a paged list (inside the table card, under a hairline): where you are ("Showing 1–15 of 240",
+ * the total stressed) with the rows-per-page menu on one side, the page controls on the other. With one page only
+ * the words and the rows menu are left.
  */
 export function Pager({ meta, onPage, perPage, onPerPage, busy, fixedSize, className }: Props) {
   const { t } = useTranslation()
   const { current_page: current, last_page: last, total } = meta
-  const go = (page: number) => () => {
+  const go = (page: number) => {
     if (!busy && page !== current && page >= 1 && page <= last) onPage(page)
   }
+  const range = `${meta.from ?? 0}-${meta.to ?? 0}-${total}`
 
   return (
     <nav
       aria-label={t('list.pagination')}
-      className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground', className)}
+      className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm', className)}
     >
-      <p aria-live="polite" className="tabular-nums">
-        {total === 0
-          ? t('list.rangeEmpty')
-          : t('list.range', {
-              from: number.format(meta.from ?? 0),
-              to: number.format(meta.to ?? 0),
-              total: number.format(total),
-            })}
-      </p>
-      {!fixedSize && (
-        <div className="flex items-center gap-2 max-sm:hidden">
-          <span aria-hidden>{t('list.perPage')}</span>
-          <Select
-            aria-label={t('list.perPage')}
-            value={String(perPage)}
-            onChange={(size) => onPerPage(Number(size))}
-            options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
-            className="h-8 w-20 min-w-0"
-          />
-        </div>
-      )}
-      {last > 1 && (
-        <ul className="ms-auto flex items-center gap-1">
-          <Step label={t('list.firstPage')} disabled={current === 1} onClick={go(1)} className="max-sm:hidden">
-            <ChevronFirstIcon aria-hidden className="rtl:rotate-180" />
-          </Step>
-          <Step label={t('list.previousPage')} disabled={current === 1} onClick={go(current - 1)}>
-            <ChevronLeftIcon aria-hidden className="rtl:rotate-180" />
-          </Step>
-          <li className="px-2 tabular-nums sm:hidden">{t('list.pageOf', { page: current, last })}</li>
-          {pageSlots(current, last).map((slot, index) =>
-            slot === 'gap' ? (
-              <li key={`gap-${index}`} aria-hidden className="w-6 text-center max-sm:hidden">
-                …
-              </li>
-            ) : (
-              <li key={slot} className="max-sm:hidden">
-                <button
-                  type="button"
-                  onClick={go(slot)}
-                  aria-current={slot === current ? 'page' : undefined}
-                  aria-label={t('list.page', { page: slot })}
-                  className={cn(
-                    'grid h-8 min-w-8 place-items-center rounded-lg px-2 font-medium tabular-nums transition-colors',
-                    slot === current
-                      ? 'bg-primary/12 text-primary'
-                      : 'text-foreground/80 hover:bg-muted hover:text-foreground',
-                  )}
-                >
-                  {slot}
-                </button>
-              </li>
-            ),
+      <div className="flex min-w-0 items-center gap-1.5">
+        <motion.p
+          key={range}
+          data-slot="range"
+          aria-live="polite"
+          initial={{ opacity: 0.35 }}
+          animate={{ opacity: 1 }}
+          transition={quick}
+          className="px-1 whitespace-nowrap text-muted-foreground tabular-nums"
+        >
+          {total === 0 ? (
+            t('list.rangeEmpty')
+          ) : (
+            <Trans
+              i18nKey="list.range"
+              values={{
+                from: number.format(meta.from ?? 0),
+                to: number.format(meta.to ?? 0),
+                total: number.format(total),
+              }}
+              components={{
+                lead: <span className="max-sm:hidden" />,
+                num: <span dir="ltr" className="text-foreground/85" />,
+                total: <strong className="font-bold text-foreground" />,
+              }}
+            />
           )}
-          <Step label={t('list.nextPage')} disabled={current === last} onClick={go(current + 1)}>
-            <ChevronRightIcon aria-hidden className="rtl:rotate-180" />
-          </Step>
-          <Step label={t('list.lastPage')} disabled={current === last} onClick={go(last)} className="max-sm:hidden">
-            <ChevronLastIcon aria-hidden className="rtl:rotate-180" />
-          </Step>
-        </ul>
-      )}
+        </motion.p>
+        {!fixedSize && (
+          <>
+            <span aria-hidden className="h-4 w-px bg-border" />
+            <PageSizeMenu value={perPage} onChange={onPerPage} />
+          </>
+        )}
+      </div>
+      {last > 1 && <PageLinks current={current} last={last} go={go} />}
     </nav>
-  )
-}
-
-function Step(props: {
-  label: string
-  disabled: boolean
-  onClick: () => void
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <li className={props.className}>
-      <button
-        type="button"
-        aria-label={props.label}
-        disabled={props.disabled}
-        onClick={props.onClick}
-        className="grid size-8 place-items-center rounded-lg border bg-card text-foreground/80 transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4"
-      >
-        {props.children}
-      </button>
-    </li>
   )
 }

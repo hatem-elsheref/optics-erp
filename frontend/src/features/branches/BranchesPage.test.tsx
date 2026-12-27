@@ -515,7 +515,7 @@ describe('search, filters and sort', () => {
     reads()
     openWithPath()
 
-    expect(await screen.findByText('1–2 من 2')).toBeTruthy()
+    await waitFor(() => expect(document.querySelector('[data-slot="range"]')?.textContent).toBe('عرض 1–2 من 2'))
   })
 })
 

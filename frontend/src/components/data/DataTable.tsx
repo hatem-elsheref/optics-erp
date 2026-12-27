@@ -1,6 +1,6 @@
 import { FlexRender, type RowData } from '@tanstack/react-table'
 import { motion } from 'motion/react'
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { TableCell, TableHead } from '@/components/ui/table'
 import { rowEnter } from '@/lib/motion'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 import type { ColumnsState } from './columns'
 import { DataCards } from './DataCards'
+import { StaleBar, TableFooter } from './TableChrome'
 import { SortableHead } from './SortableHead'
 
 export type DataTableProps<Row extends RowData> = {
@@ -28,6 +29,8 @@ export type DataTableProps<Row extends RowData> = {
   activeId?: string
   /** On a phone (< 768px) each row becomes a card; without it the table keeps its columns and scrolls. */
   cards?: boolean
+  /** Drawn inside the card under a hairline: the list's pager (`<ListPager … />`). */
+  footer?: ReactNode
 }
 
 const hideClass = { sm: 'max-sm:hidden', md: 'max-md:hidden', lg: 'max-lg:hidden', xl: 'max-xl:hidden' } as const
@@ -38,7 +41,7 @@ const hideClass = { sm: 'max-sm:hidden', md: 'max-md:hidden', lg: 'max-lg:hidden
  * first load. Density comes from the appearance store through `--row-h` / `--head-h`.
  */
 export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
-  const { columns, label, sort = '', sortFallback = '', onSort, stale, onRowEnter, activeId, cards } = props
+  const { columns, label, sort = '', sortFallback = '', onSort, stale, onRowEnter, activeId, cards, footer } = props
   const phone = useMediaQuery('(max-width: 767px)')
   // The rows of the first load rise in; later pages and searches swap in place.
   const [entering] = useState(() => new Set(columns.table.getRowModel().rows.map((row) => row.id)))
@@ -55,13 +58,8 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
   }
 
   return (
-    <div
-      data-slot="table-box"
-      className={cn(
-        'relative w-full rounded-xl border bg-card transition-opacity [overflow-x:clip]',
-        stale && 'opacity-60',
-      )}
-    >
+    <div data-slot="table-box" className="relative w-full rounded-xl border bg-card [overflow-x:clip]">
+      {stale && <StaleBar />}
       <table aria-label={label} aria-busy={stale || undefined} className="w-full border-collapse text-sm">
         <thead className="sticky top-16 z-10 bg-muted [&_th:first-child]:rounded-ss-xl [&_th:last-child]:rounded-se-xl">
           {table.getHeaderGroups().map((group) => (
@@ -94,7 +92,7 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
             </tr>
           ))}
         </thead>
-        <tbody className="[&_tr:last-child]:border-0">
+        <tbody className={cn('transition-opacity duration-150 [&_tr:last-child]:border-0', stale && 'opacity-55')}>
           {rows.map((row, index) => (
             <motion.tr
               key={row.id}
@@ -120,6 +118,7 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
           ))}
         </tbody>
       </table>
+      {footer && <TableFooter>{footer}</TableFooter>}
     </div>
   )
 }

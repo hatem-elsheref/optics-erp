@@ -59,6 +59,7 @@ const shownPages = () =>
     .filter((item) => !item.classList.contains('sm:hidden'))
     .map((item) => item.textContent?.trim())
     .filter((text) => text && /^(\d+|…)$/.test(text))
+const range = () => pager().querySelector('[data-slot="range"]')?.textContent
 
 beforeEach(() => {
   signedIn(makeMe())
@@ -100,10 +101,43 @@ describe('pager', () => {
     open()
     await screen.findByRole('cell', { name: 'موظف 1' })
 
-    expect(within(pager()).getByText('1–15 من 240')).toBeTruthy()
+    expect(range()).toBe('عرض 1–15 من 240')
     expect(shownPages()).toEqual(['1', '2', '…', '16'])
     expect(pageButton(1).getAttribute('aria-current')).toBe('page')
+    expect(pageButton(2).getAttribute('aria-current')).toBeNull()
     expect(within(pager()).getByRole<HTMLButtonElement>('button', { name: ar.list.previousPage }).disabled).toBe(true)
+    // First and last are reached through the numbers: no separate buttons.
+    expect(within(pager()).queryByRole('button', { name: /الأولى|الأخيرة/ })).toBeNull()
+  })
+
+  it('shows only the words and the rows menu when everything fits on one page', async () => {
+    staff(3)
+    open()
+    await screen.findByRole('cell', { name: 'موظف 1' })
+
+    expect(range()).toBe('عرض 1–3 من 3')
+    expect(within(pager()).getByRole('button', { name: ar.list.perPage }).textContent).toContain('15')
+    expect(within(pager()).queryByRole('button', { name: ar.list.previousPage })).toBeNull()
+    expect(within(pager()).queryByRole('button', { name: ar.list.nextPage })).toBeNull()
+  })
+
+  it('jumps to a typed page from the "…" of a gap', async () => {
+    const seen = staff()
+    const { user } = open()
+    await screen.findByRole('cell', { name: 'موظف 1' })
+
+    await user.click(within(pager()).getByRole('button', { name: ar.list.goToPage }))
+    await user.type(await screen.findByRole('spinbutton', { name: ar.list.goToPage }), '9{Enter}')
+    await screen.findByRole('cell', { name: 'موظف 121' })
+    expect(searchOf(screen.getByTestId('path'))).toEqual({ page: '9' })
+    expect(seen.at(-1)).toEqual({ page: '9' })
+    expect(pageButton(9).getAttribute('aria-current')).toBe('page')
+
+    // A number past the end goes to the last page.
+    await user.click(within(pager()).getAllByRole('button', { name: ar.list.goToPage })[0]!)
+    await user.type(await screen.findByRole('spinbutton', { name: ar.list.goToPage }), '99{Enter}')
+    await screen.findByRole('cell', { name: 'موظف 226' })
+    expect(searchOf(screen.getByTestId('path'))).toEqual({ page: '16' })
   })
 
   it('turns pages from the numbers and the arrows, with the page in the URL', async () => {
@@ -117,9 +151,15 @@ describe('pager', () => {
     expect(searchOf(screen.getByTestId('path'))).toEqual({ page: '6' })
     expect(seen.at(-1)).toEqual({ page: '6' })
 
-    await user.click(within(pager()).getByRole('button', { name: ar.list.lastPage }))
+    await user.click(within(pager()).getByRole('button', { name: ar.list.nextPage }))
+    await screen.findByRole('cell', { name: 'موظف 91' })
+    expect(searchOf(screen.getByTestId('path'))).toEqual({ page: '7' })
+
+    await user.click(pageButton(16))
     await screen.findByRole('cell', { name: 'موظف 226' })
-    await user.click(within(pager()).getByRole('button', { name: ar.list.firstPage }))
+    await user.click(within(pager()).getByRole('button', { name: ar.list.previousPage }))
+    await screen.findByRole('cell', { name: 'موظف 211' })
+    await user.click(pageButton(1))
     await screen.findByRole('cell', { name: 'موظف 1' })
     expect(searchOf(screen.getByTestId('path'))).toEqual({})
   })
@@ -141,7 +181,8 @@ describe('pager', () => {
 
     await pick(user, ar.list.perPage, '50', pager())
     await waitFor(() => expect(seen.at(-1)).toEqual({ per_page: '50' }))
-    expect(within(pager()).getByText('1–50 من 240')).toBeTruthy()
+    await waitFor(() => expect(range()).toBe('عرض 1–50 من 240'))
+    expect(within(pager()).getByRole('button', { name: ar.list.perPage }).textContent).toContain('50')
     expect(localStorage.getItem('optics.pageSize')).toBe('50')
   })
 })

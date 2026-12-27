@@ -657,3 +657,28 @@ tr:focus-visible {
     text-decoration: none;
   }
 }
+
+/* The bar along a table card's top edge while the next page loads (components/data/TableChrome.tsx). */
+@keyframes table-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@keyframes table-progress-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*='table-progress'] {
+    width: 100%;
+    opacity: 0.5;
+    animation: none !important;
+  }
+}

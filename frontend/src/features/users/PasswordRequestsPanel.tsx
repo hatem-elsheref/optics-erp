@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useColumns } from '@/components/data/columns'
 import { DataTable } from '@/components/data/DataTable'
-import { ListStatus } from '@/components/ListStatus'
+import { ListPager, ListStatus } from '@/components/ListStatus'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useListParams } from '@/lib/useListParams'
 
@@ -38,12 +38,13 @@ export function PasswordRequestsPanel() {
           stale={list.isPlaceholderData}
           onRowEnter={(request, opener) => setTemporary(request.user, opener)}
           cards
+          footer={<ListPager list={list} paging={params} />}
         />
       )}
       {requests?.length === 0 && !list.isPlaceholderData && (
         <EmptyState icon={KeyRoundIcon} title={t('users.requestsEmpty')} description={t('users.requestsEmptyHint')} />
       )}
-      <ListStatus list={list} paging={params} columns={5} />
+      <ListStatus list={list} paging={params} columns={5} pager={false} />
       {dialogs}
     </div>
   )

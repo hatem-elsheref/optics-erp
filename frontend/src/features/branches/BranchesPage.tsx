@@ -8,7 +8,7 @@ import { DataTable } from '@/components/data/DataTable'
 import { DataToolbar } from '@/components/data/DataToolbar'
 import { ListEmpty } from '@/components/data/ListEmpty'
 import { SearchInput } from '@/components/data/SearchInput'
-import { ListStatus } from '@/components/ListStatus'
+import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Segmented } from '@/components/ui/segmented'
@@ -107,6 +107,7 @@ export function BranchesPage() {
           onSort={(sort) => params.update({ sort })}
           stale={list.isPlaceholderData}
           onRowEnter={canManage ? (branch, opener) => setOpen({ kind: 'edit', branch, opener }) : undefined}
+          footer={<ListPager list={list} paging={params} />}
         />
       )}
       {branches?.length === 0 && !list.isPlaceholderData && (
@@ -120,7 +121,7 @@ export function BranchesPage() {
         />
       )}
 
-      <ListStatus list={list} paging={params} columns={6} />
+      <ListStatus list={list} paging={params} columns={6} pager={false} />
 
       {open?.kind === 'edit' && (
         <BranchForm branch={open.branch} returnFocus={open.opener} onClose={() => setOpen(null)} />

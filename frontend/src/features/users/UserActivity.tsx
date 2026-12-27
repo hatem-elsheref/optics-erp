@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { EventTile } from '@/components/EventIcon'
-import { ListStatus } from '@/components/ListStatus'
+import { TableFooter } from '@/components/data/TableChrome'
+import { ListPager, ListStatus } from '@/components/ListStatus'
 import { RelativeTime } from '@/components/RelativeTime'
 import { EmptyState } from '@/components/ui/empty-state'
 import { eventName, type AuditEvent } from '@/lib/audit'
@@ -32,6 +33,7 @@ export function UserActivity({ userId }: { userId: string }) {
   const [page, setPage] = useState(1)
   const list = useUserActivity(userId, page, true)
   const events = list.data?.data
+  const paging = { perPage: 10, setPage, setPerPage: () => {} }
 
   return (
     <div className="flex flex-col gap-4">
@@ -43,10 +45,13 @@ export function UserActivity({ userId }: { userId: string }) {
               <Row key={event.id} event={event} />
             ))}
           </ul>
+          <TableFooter>
+            <ListPager list={list} paging={paging} fixedSize />
+          </TableFooter>
         </section>
       )}
       {events?.length === 0 && <EmptyState icon={HistoryIcon} title={t('users.activityEmpty')} />}
-      <ListStatus list={list} paging={{ perPage: 10, setPage, setPerPage: () => {} }} columns={3} fixedSize />
+      <ListStatus list={list} paging={paging} columns={3} fixedSize pager={false} />
     </div>
   )
 }

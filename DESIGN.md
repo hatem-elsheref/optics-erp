@@ -349,7 +349,7 @@ Teal hairline and 6 percent teal fill, a store icon on a teal tile, the branch n
 ## Lists, controls and motion (added 2026-12-28)
 
 - **List toolbars:** search, then filters, then **Clear filters** — always shown, always the last item of the filter group, disabled when no filter or search is active (sort is not a filter). Export, column visibility and the primary action sit apart at the far end. On phones the filters fold into a Filters sheet with the active count; Clear stays last inside it. (Owner rule.)
-- **Pagination:** lists page by number — range text ("1–15 من 240"), first/prev, page numbers with ellipsis, next/last, rows per page (10/15/25/50/100), page in the URL. No load-more.
+- **Pagination:** lists page by number. The pager is the table card's own footer (same surface, hairline top border), never a bar floating under it: on one side "عرض 1–15 من 240" (tabular, the total in bold) and a quiet "صفوف: 15 ▾" menu (10/15/25/50/100, current one checked); on the other one compact group — prev, numbers (1 and the last always; current page in accent-soft with accent text, not a solid block), next. A gap "…" opens a small "go to page" box. No first/last buttons. One page → only the words and the rows menu. Phone: prev, "3 / 16", next. While the next page loads the rows stay, dimmed, under a thin bar on the card's top edge. Page in the URL; no load-more.
 - **Phones:** staff and activity lists become cards; tables never scroll the page sideways.
 - **Motion:** `motion/react`, 150–250 ms ease-out, small distances, no springs; reduced motion respected.
 - **Selects:** Headless UI listbox/combobox with type-to-filter, groups, hint line and picture slot; multi-select shows chips.
