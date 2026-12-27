@@ -19,17 +19,45 @@ final class ListUsers
     /** @return CursorPaginator<int, User> */
     public function handle(User $viewer, ?string $search = null, int $perPage = 25): CursorPaginator
     {
-        $users = User::query()->with(['role', 'branches']);
-
-        if (! $viewer->seesAllBranches()) {
-            $this->within($users, $viewer->branches->modelKeys());
-        }
+        $users = $this->reachableBy($viewer)->with(['role', 'branches']);
 
         if ($search !== null) {
             $this->search($users, $search);
         }
 
         return CursorPage::of($users->orderBy('name')->orderBy('id'), $perPage);
+    }
+
+    /**
+     * The people the viewer reaches, for anything that lists or counts staff.
+     *
+     * @return Builder<User>
+     */
+    public function reachableBy(User $viewer): Builder
+    {
+        $users = User::query();
+
+        if (! $viewer->seesAllBranches()) {
+            $this->within($users, $viewer->branches->modelKeys());
+        }
+
+        return $users;
+    }
+
+    /**
+     * Those not holding `branches.all`: it is denied to them, or neither their grants nor their role give it.
+     *
+     * @param  Builder<User>  $users
+     */
+    public function withoutAllBranches(Builder $users): void
+    {
+        $users->where(fn (Builder $query) => $query
+            ->whereJsonContains('permissions_deny', 'branches.all')
+            ->orWhere(fn (Builder $query) => $query
+                ->whereJsonDoesntContain('permissions_grant', 'branches.all')
+                ->whereDoesntHave('role', fn (Builder $role) => $role
+                    ->whereJsonContains('permissions', Permissions::ALL)
+                    ->orWhereJsonContains('permissions', 'branches.all'))));
     }
 
     /**
@@ -40,14 +68,7 @@ final class ListUsers
     {
         $users->whereHas('branches')->whereDoesntHave('branches', fn (Builder $query) => $query->whereKeyNot($branchIds));
 
-        // And not holding `branches.all`: it is denied to them, or neither their grants nor their role give it.
-        $users->where(fn (Builder $query) => $query
-            ->whereJsonContains('permissions_deny', 'branches.all')
-            ->orWhere(fn (Builder $query) => $query
-                ->whereJsonDoesntContain('permissions_grant', 'branches.all')
-                ->whereDoesntHave('role', fn (Builder $role) => $role
-                    ->whereJsonContains('permissions', Permissions::ALL)
-                    ->orWhereJsonContains('permissions', 'branches.all'))));
+        $this->withoutAllBranches($users);
     }
 
     /** @param  Builder<User>  $users */

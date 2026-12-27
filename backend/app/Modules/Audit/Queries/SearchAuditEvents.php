@@ -23,15 +23,7 @@ final class SearchAuditEvents
     /** @return CursorPaginator<int, AuditEvent> */
     public function handle(User $viewer, AuditFilters $filters): CursorPaginator
     {
-        $events = AuditEvent::query();
-
-        if (! $viewer->seesAllBranches()) {
-            $this->ofBranches($events, $viewer->branches->modelKeys());
-        }
-
-        if ($filters->branchId !== null) {
-            $this->ofBranches($events, [$filters->branchId]);
-        }
+        $events = $this->visibleTo($viewer, $filters->branchId);
 
         $equals = [
             'actor_id' => $filters->actorId,
@@ -55,6 +47,26 @@ final class SearchAuditEvents
         }
 
         return CursorPage::of($events->orderByDesc('occurred_at')->orderByDesc('id'), self::PER_PAGE);
+    }
+
+    /**
+     * The events the viewer may see, narrowed to one branch if asked. For anything that lists or counts the trail.
+     *
+     * @return Builder<AuditEvent>
+     */
+    public function visibleTo(User $viewer, ?string $branchId = null): Builder
+    {
+        $events = AuditEvent::query();
+
+        if (! $viewer->seesAllBranches()) {
+            $this->ofBranches($events, $viewer->branches->modelKeys());
+        }
+
+        if ($branchId !== null) {
+            $this->ofBranches($events, [$branchId]);
+        }
+
+        return $events;
     }
 
     /**

@@ -33,6 +33,15 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
 - Phones stored as E.164 (`+20…`).
 
+## Dashboard
+- `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
+  and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),
+  `activity {today, failed_logins_24h, latest[6]}` (`audit.view`). Without `branches.all` counts cover the reader's reach.
+  `X-Branch-Id` narrows `activity` and `failed_logins` only; limits are the tenant's. `today` = Cairo day; 24h is rolling.
+- Attention codes: `trial_ending {days}` (running trial, ≤14 days), `failed_logins {count}` (≥3, `audit.view`),
+  `users_without_branch {count}` (`users.manage`+`branches.all`), `limit_users_near {active, max}` (`users.manage`,
+  tenant-wide active ≥ max-1), `limit_branches_reached {active, max}` (`branches.all`, active ≥ max).
+
 ## Prerequisites
 - PHP 8.3 (Herd), MySQL 8+ and Redis (`brew services start mysql redis`).
 - Databases `optics_central` and `optics_central_test`; the MySQL user needs `CREATE DATABASE` (one per tenant).

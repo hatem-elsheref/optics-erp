@@ -16,11 +16,12 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * For branch-scoped routes, after authentication: the branch named by X-Branch-Id becomes the current one.
  * bootstrap/app.php sorts it ahead of route-model binding, so bound branch-owned models are already filtered.
+ * `branch:optional` lets a request without the header through with no current branch; a header sent is checked the same.
  */
 final class ResolveBranch
 {
     /** @param  Closure(Request): Response  $next */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $mode = 'required'): Response
     {
         $user = $request->user();
 
@@ -29,6 +30,10 @@ final class ResolveBranch
         }
 
         $id = (string) $request->header('X-Branch-Id');
+
+        if ($id === '' && $mode === 'optional') {
+            return $next($request);
+        }
 
         if ($id === '') {
             ApiError::make('branch', 'branch_required');

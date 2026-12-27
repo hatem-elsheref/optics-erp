@@ -3,6 +3,7 @@
 use App\Modules\Audit\Provider as AuditProvider;
 use App\Modules\Auth\Provider as AuthProvider;
 use App\Modules\Branches\Provider as BranchesProvider;
+use App\Modules\Dashboard\Provider as DashboardProvider;
 use App\Modules\Platform\Provider as PlatformProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\TenancyServiceProvider;
@@ -14,4 +15,5 @@ return [
     BranchesProvider::class,
     AuthProvider::class,
     AuditProvider::class,
+    DashboardProvider::class,
 ];
