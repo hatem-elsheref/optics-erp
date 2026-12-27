@@ -93,6 +93,22 @@ it('refuses to create a row for another branch', function () {
         ->and(BranchOwnedThing::acrossBranches()->count())->toBe(2);
 });
 
+it('refuses to move a row to another branch', function () {
+    $this->current->set($this->maadi);
+    $own = BranchOwnedThing::sole();
+    $foreign = BranchOwnedThing::acrossBranches()->where('name', 'nasr thing')->sole();
+
+    expect(fn () => $own->update(['branch_id' => $this->nasr->id]))->toThrow(LogicException::class)
+        ->and(fn () => $foreign->update(['branch_id' => $this->maadi->id]))->toThrow(LogicException::class)
+        ->and(BranchOwnedThing::acrossBranches()->orderBy('name')->pluck('branch_id')->all())
+        ->toBe([$this->maadi->id, $this->nasr->id]);
+
+    // Other changes, and writing the same branch again, stay allowed.
+    $own->refresh()->update(['name' => 'renamed', 'branch_id' => $this->maadi->id]);
+
+    expect(BranchOwnedThing::sole()->name)->toBe('renamed');
+});
+
 it('throws MissingBranchContext when no branch is set', function () {
     expect(fn () => BranchOwnedThing::all())->toThrow(MissingBranchContext::class)
         ->and(fn () => BranchOwnedThing::count())->toThrow(MissingBranchContext::class)
