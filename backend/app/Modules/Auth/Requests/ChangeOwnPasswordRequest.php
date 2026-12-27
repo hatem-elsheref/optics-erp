@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Requests;
 
 use App\Modules\Auth\Data\NewPassword;
+use App\Modules\Auth\Support\PasswordRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,12 +16,12 @@ final class ChangeOwnPasswordRequest extends FormRequest
         return $this->user() !== null;
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         return [
             'current_password' => ['required', 'string', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+            'password' => [...PasswordRules::for($this->user(), ['confirmed']), PasswordRules::notCurrent($this->user())],
         ];
     }
 

@@ -29,6 +29,8 @@ final class MeResource extends JsonResource
             'phone' => $user->phone,
             'username' => $user->username,
             'locale' => $user->locale,
+            // While true, every other request is refused with password_change_required until PUT /api/auth/password.
+            'must_change_password' => $user->must_change_password,
             'role' => ['id' => $user->role->id, 'slug' => $user->role->slug, 'name' => $user->role->name],
             'permissions' => $user->permissions(),
             'branches' => Branch::query()

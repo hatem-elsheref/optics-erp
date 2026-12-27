@@ -31,6 +31,10 @@ final class UserResource extends JsonResource
             'permissions_grant' => $user->permissions_grant,
             'permissions_deny' => $user->permissions_deny,
             'is_active' => $user->is_active,
+            'must_change_password' => $user->must_change_password,
+            'pending_password_request' => $user->pendingPasswordRequest === null
+                ? null
+                : ['created_at' => $user->pendingPasswordRequest->created_at?->toIso8601String()],
             'last_login_at' => $user->last_login_at?->toIso8601String(),
             'created_at' => $user->created_at?->toIso8601String(),
         ];

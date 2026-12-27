@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Auth\Controllers\ExportUsersController;
+use App\Modules\Auth\Controllers\PasswordRequestController;
 use App\Modules\Auth\Controllers\PermissionCatalogueController;
 use App\Modules\Auth\Controllers\RoleController;
 use App\Modules\Auth\Controllers\UserActivationController;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 | Base URL:    /api
 | Middleware:  api, tenant (see Auth\Provider), staff
 | Branch:      tenant-wide: no `branch` middleware
-| Path IDs:    ULID ({role}, {user})
+| Path IDs:    ULID ({role}, {user}, {passwordRequest})
 |
 | Spec:        docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md §7.3, §7.4, §8, §9, §10
 |
@@ -51,6 +52,23 @@ Route::middleware('staff')->group(function (): void {
     Route::put('users/{user}/password', UserPasswordController::class)->name('users.password');
     /*
     |----- Staff — END ------------------------------------------------------
+    */
+
+    /*
+    |----- Forgot-password requests — START ---------------------------------
+    |
+    | users.manage, over the same people as the staff list; an owner's only for an owner. Answered by
+    | PUT /users/{user}/password (marks it resolved) or dismissed here.
+    |
+    | GET    /password-requests                          Pending, newest first (page, per_page)
+    | POST   /password-requests/{passwordRequest}/dismiss Close without a new password
+    |
+    */
+    Route::get('password-requests', [PasswordRequestController::class, 'index'])->name('password-requests.index');
+    Route::post('password-requests/{passwordRequest}/dismiss', [PasswordRequestController::class, 'dismiss'])
+        ->name('password-requests.dismiss');
+    /*
+    |----- Forgot-password requests — END -----------------------------------
     */
 
     /*

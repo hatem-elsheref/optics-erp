@@ -32,7 +32,7 @@ final class ListUsers
      */
     public function matching(User $viewer, UserFilters $filters): Builder
     {
-        $users = $this->reachableBy($viewer)->with(['role', 'branches']);
+        $users = $this->reachableBy($viewer)->with(['role', 'branches', 'pendingPasswordRequest']);
 
         if ($filters->search !== null) {
             $this->search($users, $filters->search);

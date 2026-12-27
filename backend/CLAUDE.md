@@ -24,7 +24,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
   `role_system`, `role_in_use`, `beyond_own`, `branches_required`, `last_owner`, `self_deactivate`, `self_password`,
-  `phone_invalid`,
+  `phone_invalid`, `password_like_login`, `different`, `password_change_required` (403), `not_pending`,
   `login_required`, `username_phone_like`, `invalid_credentials`, `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
   `invalid` (no rule name to give).
@@ -35,6 +35,22 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   signing out, and anything that calls `RevokeUserSessions` (password change or reset, deactivation), ends it on every
   device; after an own password change the device that made it gets a new cookie. A new way of ending sessions goes
   through that Action.
+- Passwords: one policy for every password chosen for a person (`PasswordRules`): at least 8 (`min`), never their
+  phone in any form or their username, case ignored (`password_like_login`). An own change also refuses the current one
+  (`different`). Used by `PUT /api/auth/password` and `PUT /api/users/{user}/password`.
+- Forgot password (no email or SMS yet): `POST /api/auth/password-requests {login}` (guest, SPA session + CSRF like
+  login; `throttle:password-requests` = 5 per login and 20 per address per 15 min, per shop, 429 `too_many_requests`).
+  Always 202 `{data: null}`, in at least 300 ms (`Timebox`), whether the login is unknown, switched off or active. For an
+  active person it adds or refreshes their one pending `password_reset_requests` row (unique generated
+  `pending_user_id`) and audits `auth.password_reset_requested` (no actor). Managers see them at
+  `GET /api/password-requests` (`users.manage`; the staff list's reach, an owner's only for an owner, never one's own,
+  active people only; paged, newest first) and as attention `password_reset_requests {count}`; `UserResource` carries
+  `pending_password_request {created_at}|null`. A manager's reset (and `platform:reset-password`) marks it `resolved`
+  in its transaction; `POST /api/password-requests/{id}/dismiss` marks it `cancelled` (same permission, 404 out of
+  sight, `beyond_own` past GuardDelegation, `not_pending` if closed), audited `user.password_request_dismissed`.
+- Forced change: `users.must_change_password`, set by a manager's reset and `platform:reset-password`, cleared by an own
+  change; in `MeResource` and `UserResource`. While set, `EnsurePasswordIsChosen` (in `staff`) answers every route but
+  `auth.me`, `auth.logout`, `auth.password` with 403 `errors.auth[0].code = password_change_required`.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
   `reports.all_branches`; `*` = all.
@@ -58,7 +74,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `X-Branch-Id` narrows `activity` and `failed_logins` only; limits are the tenant's. `today` = Cairo day; 24h is rolling.
 - Attention codes: `trial_ending {days}` (running trial, ≤14 days), `failed_logins {count}` (≥3, `audit.view`),
   `users_without_branch {count}` (`users.manage`+`branches.all`), `limit_users_near {active, max}` (`users.manage`,
-  tenant-wide active ≥ max-1), `limit_branches_reached {active, max}` (`branches.all`, active ≥ max).
+  tenant-wide active ≥ max-1), `limit_branches_reached {active, max}` (`branches.all`, active ≥ max),
+  `password_reset_requests {count}` (`users.manage`, pending requests the reader would see in the list, > 0).
 
 ## Prerequisites
 - PHP 8.3 (Herd), MySQL 8+ and Redis (`brew services start mysql redis`).

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Models;
 
 use App\Modules\Auth\Data\Permissions;
+use App\Modules\Auth\Enums\PasswordRequestStatus;
 use App\Modules\Branches\Models\Branch;
 use Carbon\CarbonImmutable;
 use Database\Factories\Auth\UserFactory;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
@@ -26,11 +28,13 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property list<string> $permissions_grant
  * @property list<string> $permissions_deny
  * @property bool $is_active
+ * @property bool $must_change_password
  * @property string $locale
  * @property CarbonImmutable|null $last_login_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Role $role
+ * @property-read PasswordResetRequest|null $pendingPasswordRequest
  */
 final class User extends Authenticatable
 {
@@ -48,6 +52,7 @@ final class User extends Authenticatable
         'permissions_grant',
         'permissions_deny',
         'is_active',
+        'must_change_password',
         'locale',
         'last_login_at',
     ];
@@ -59,6 +64,7 @@ final class User extends Authenticatable
         'permissions_grant' => '[]',
         'permissions_deny' => '[]',
         'is_active' => true,
+        'must_change_password' => false,
         'locale' => 'ar',
     ];
 
@@ -78,6 +84,12 @@ final class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    /** @return HasOne<PasswordResetRequest, $this> */
+    public function pendingPasswordRequest(): HasOne
+    {
+        return $this->hasOne(PasswordResetRequest::class)->where('status', PasswordRequestStatus::Pending);
     }
 
     /** @return BelongsToMany<Branch, $this> */
@@ -173,6 +185,7 @@ final class User extends Authenticatable
             'permissions_grant' => 'array',
             'permissions_deny' => 'array',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'last_login_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

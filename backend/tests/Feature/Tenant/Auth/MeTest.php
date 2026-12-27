@@ -29,6 +29,7 @@ it('returns permissions, allowed branches and tenant status', function () {
         'phone' => $this->user->phone,
         'username' => 'sara',
         'locale' => 'ar',
+        'must_change_password' => false,
         'role' => ['id' => $this->user->role_id, 'slug' => 'seller', 'name' => 'Seller'],
         'permissions' => ['users.manage'],
         'branches' => [['id' => $this->mine->id, 'code' => 'MINE', 'name' => $this->mine->name]],

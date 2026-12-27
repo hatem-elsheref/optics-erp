@@ -7,6 +7,7 @@ namespace App\Modules\Dashboard\Queries;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Audit\Queries\SearchAuditEvents;
 use App\Modules\Auth\Models\User;
+use App\Modules\Auth\Queries\ListPasswordRequests;
 use App\Modules\Auth\Queries\ListUsers;
 use App\Modules\Branches\Models\Branch;
 use App\Shared\Branching\CurrentBranch;
@@ -32,6 +33,7 @@ final class GetDashboard
 
     public function __construct(
         private readonly ListUsers $users,
+        private readonly ListPasswordRequests $passwordRequests,
         private readonly SearchAuditEvents $auditEvents,
         private readonly CurrentBranch $currentBranch,
     ) {}
@@ -126,6 +128,12 @@ final class GetDashboard
                 if ($count > 0) {
                     $items[] = ['code' => 'users_without_branch', 'params' => ['count' => $count]];
                 }
+            }
+
+            $waiting = $this->passwordRequests->visibleTo($viewer)->count();
+
+            if ($waiting > 0) {
+                $items[] = ['code' => 'password_reset_requests', 'params' => ['count' => $waiting]];
             }
 
             // Everyone counts against the limit, within the viewer's reach or not.

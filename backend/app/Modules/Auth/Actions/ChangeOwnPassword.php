@@ -11,7 +11,7 @@ use App\Modules\Auth\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
-/** Sets the signed-in person's password and signs out their other devices. */
+/** Sets the signed-in person's password, signs out their other devices, and lifts a required change. */
 final class ChangeOwnPassword
 {
     public function __construct(
@@ -22,7 +22,7 @@ final class ChangeOwnPassword
     public function handle(User $user, NewPassword $data): void
     {
         DB::transaction(function () use ($user, $data): void {
-            $user->update(['password' => $data->password]);
+            $user->update(['password' => $data->password, 'must_change_password' => false]);
             $this->revokeSessions->handle($user, $data->keepSessionId);
             $this->audit->handle(new AuditEntry(
                 'auth.password_changed',

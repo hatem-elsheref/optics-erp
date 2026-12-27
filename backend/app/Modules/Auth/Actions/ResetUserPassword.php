@@ -13,8 +13,8 @@ use App\Shared\Http\ApiError;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sets another staff member's password and signs them out everywhere. One's own takes the current password
- * (ChangeOwnPassword).
+ * Sets another staff member's password, signs them out everywhere, answers their pending "forgot password" request,
+ * and has them choose their own at next sign-in. One's own takes the current password (ChangeOwnPassword).
  */
 final class ResetUserPassword
 {
@@ -22,6 +22,7 @@ final class ResetUserPassword
         private readonly LockUser $lock,
         private readonly GuardDelegation $delegation,
         private readonly RevokeUserSessions $revokeSessions,
+        private readonly ResolvePasswordRequests $resolveRequests,
         private readonly RecordAudit $audit,
     ) {}
 
@@ -35,8 +36,10 @@ final class ResetUserPassword
             $user = $this->lock->handle($user);
             $this->delegation->reach($actor, $user, 'user');
 
-            $user->update(['password' => $data->password]);
+            // Someone else knows it now, so the person picks their own on the way in.
+            $user->update(['password' => $data->password, 'must_change_password' => true]);
             $this->revokeSessions->handle($user);
+            $this->resolveRequests->handle($user, $actor);
 
             $this->audit->handle(new AuditEntry(
                 event: 'user.password_reset',

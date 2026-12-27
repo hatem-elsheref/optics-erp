@@ -145,6 +145,8 @@ it('answers with the user\'s role, branches and overrides', function () {
             'permissions_grant' => [],
             'permissions_deny' => ['audit.view'],
             'is_active' => true,
+            'must_change_password' => false,
+            'pending_password_request' => null,
             'last_login_at' => null,
             'created_at' => $user->created_at->toIso8601String(),
         ]]);

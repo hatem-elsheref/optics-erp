@@ -20,6 +20,7 @@ final class ResetPasswordByLogin
 {
     public function __construct(
         private readonly RevokeUserSessions $revokeSessions,
+        private readonly ResolvePasswordRequests $resolveRequests,
         private readonly RecordAudit $audit,
     ) {}
 
@@ -38,8 +39,9 @@ final class ResetPasswordByLogin
                 return null;
             }
 
-            $user->update(['password' => $data->password]);
+            $user->update(['password' => $data->password, 'must_change_password' => true]);
             $this->revokeSessions->handle($user);
+            $this->resolveRequests->handle($user, null);
 
             $this->audit->handle(new AuditEntry(
                 event: 'user.password_reset',
