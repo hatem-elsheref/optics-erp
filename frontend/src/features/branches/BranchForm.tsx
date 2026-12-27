@@ -1,3 +1,4 @@
+import { MapPinIcon, PhoneIcon } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -82,18 +83,42 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
           hint={errors.code ? undefined : codeLocked ? t('errors.code_locked') : t('branches.codeHint')}
           error={errors.code?.message}
         >
-          {(control) => <Input {...control} {...form.register('code')} dir="ltr" disabled={codeLocked} />}
+          {(control) => (
+            <Input
+              {...control}
+              {...form.register('code')}
+              placeholder={t('placeholders.branchCode')}
+              dir="ltr"
+              disabled={codeLocked}
+            />
+          )}
         </Field>
         <Field label={t('branches.name')} required error={errors.name?.message}>
-          {(control) => <Input {...control} {...form.register('name')} />}
+          {(control) => <Input {...control} {...form.register('name')} placeholder={t('placeholders.branchName')} />}
         </Field>
       </FormSection>
       <FormSection title={t('branches.contact')}>
         <Field label={t('branches.phone')} error={errors.phone?.message}>
-          {(control) => <Input {...control} {...form.register('phone')} type="tel" dir="ltr" />}
+          {(control) => (
+            <Input
+              {...control}
+              {...form.register('phone')}
+              icon={PhoneIcon}
+              placeholder={t('placeholders.branchPhone')}
+              type="tel"
+              dir="ltr"
+            />
+          )}
         </Field>
         <Field label={t('branches.address')} error={errors.address?.message}>
-          {(control) => <Input {...control} {...form.register('address')} />}
+          {(control) => (
+            <Input
+              {...control}
+              {...form.register('address')}
+              icon={MapPinIcon}
+              placeholder={t('placeholders.address')}
+            />
+          )}
         </Field>
       </FormSection>
     </FormSheet>

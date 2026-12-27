@@ -11,7 +11,7 @@ export function BottomNav({ onMore }: { onMore: () => void }) {
   const { t } = useTranslation()
   const { primary } = usePrimaryScreens()
   const item =
-    'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold transition-colors active:scale-95'
+    'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-medium transition-colors active:scale-95'
 
   return (
     <nav

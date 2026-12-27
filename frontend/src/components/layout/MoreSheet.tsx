@@ -41,7 +41,7 @@ export function MoreSheet({ open, onOpenChange }: Props) {
                   onClick={close}
                   className={({ isActive }) =>
                     cn(
-                      'flex aspect-[1.1] flex-col items-center justify-center gap-2 rounded-2xl border px-1.5 text-center text-sm leading-tight font-semibold transition active:scale-95',
+                      'flex aspect-[1.1] flex-col items-center justify-center gap-2 rounded-2xl border px-1.5 text-center text-sm leading-tight font-medium transition active:scale-95',
                       isActive ? 'border-primary/40 bg-primary/10 text-primary' : 'bg-background/50',
                     )
                   }

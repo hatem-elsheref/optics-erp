@@ -60,14 +60,14 @@ function Item({ item }: { item: Attention & { code: AttentionCode } }) {
         <Icon aria-hidden className="size-4" strokeWidth={1.9} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold tabular-nums">
+        <p className="text-sm font-medium tabular-nums">
           {t(`home.attention.${item.code}`, { days, n: count, active, max })}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">{t(`home.attention.${item.code}Hint`)}</p>
         {kind.fix && can(kind.fix.permission) && (
           <Link
             to={kind.fix.to}
-            className="mt-2 inline-flex items-center gap-1 rounded text-xs font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="mt-2 inline-flex items-center gap-1 rounded text-xs font-medium text-primary underline-offset-4 outline-none hover:underline"
           >
             {t(`home.attention.${item.code as Exclude<AttentionCode, 'trial_ending'>}Action`)}
             <ArrowLeftIcon aria-hidden className="size-3.5 ltr:rotate-180" />

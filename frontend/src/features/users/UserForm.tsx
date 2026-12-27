@@ -88,7 +88,7 @@ export function UserForm({ user, onClose, returnFocus }: Props) {
         {options.loading && <RowsSkeleton rows={2} rowClass="h-10" />}
         {options.error && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/8 p-3">
-            <p role="alert" className="flex-1 text-sm font-semibold text-destructive">
+            <p role="alert" className="flex-1 text-sm font-medium text-destructive">
               {errorMessage(options.error)}
             </p>
             <Button variant="outline" size="sm" onClick={options.retry}>

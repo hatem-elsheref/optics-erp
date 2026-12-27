@@ -32,7 +32,7 @@ function Row({ run, branches }: { run: Run; branches: Map<string, string> }) {
     <li className="flex items-center gap-3 px-5 py-3">
       <EventTile event={event.event} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">
+        <p className="truncate text-sm font-medium">
           {title(run)}
           {event.subject_label && (
             <span className="font-normal text-muted-foreground">

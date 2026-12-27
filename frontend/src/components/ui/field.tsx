@@ -36,7 +36,7 @@ export function Field({ label, hint, error, required, className, children }: Fie
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="flex items-start gap-1.5 text-xs font-semibold text-destructive">
+        <p id={`${id}-error`} className="flex items-start gap-1.5 text-xs font-medium text-destructive">
           <CircleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           {error}
         </p>

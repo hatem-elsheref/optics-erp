@@ -81,7 +81,7 @@ export function SettingsPage() {
         ) : (
           <Link
             to="/settings"
-            className="inline-flex items-center gap-1.5 justify-self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1.5 justify-self-start text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <Back aria-hidden className="size-4" />
             {t('settings.back')}

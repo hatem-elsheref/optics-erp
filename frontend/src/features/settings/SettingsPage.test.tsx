@@ -57,6 +57,17 @@ describe('settings', () => {
     expect(document.getElementById('accent-css')?.textContent).toContain('#6d28d9')
   })
 
+  it('switches the font, Tajawal by default', async () => {
+    const { user } = open()
+
+    const fonts = within(await group(ar.settings.font.title))
+    expect(fonts.getByRole('radio', { name: ar.settings.font.tajawal }).getAttribute('aria-checked')).toBe('true')
+    await user.click(fonts.getByRole('radio', { name: ar.settings.font.cairo }))
+
+    expect(root.dataset.font).toBe('cairo')
+    expect(getAppearance().font).toBe('cairo')
+  })
+
   it('takes a colour of your own and keeps it readable', async () => {
     const { user } = open()
 

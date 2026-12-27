@@ -18,7 +18,7 @@ export function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          'z-50 rounded-md border bg-popover px-2.5 py-1 text-xs font-semibold text-popover-foreground shadow-[var(--shadow-pop)]',
+          'z-50 rounded-md border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground shadow-[var(--shadow-pop)]',
           'data-[state=delayed-open]:animate-[pop-in_120ms_ease-out] data-[state=instant-open]:animate-[pop-in_80ms_ease-out]',
           className,
         )}

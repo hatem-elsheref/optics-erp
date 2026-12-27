@@ -23,7 +23,7 @@ function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
       <dt className="text-sm text-muted-foreground">{term}</dt>
-      <dd className="text-sm font-semibold">{children}</dd>
+      <dd className="text-sm font-medium">{children}</dd>
     </div>
   )
 }
@@ -85,7 +85,7 @@ export function UserOverview({ user }: { user: User }) {
                 (list) =>
                   user[list].length > 0 && (
                     <div key={list} className="flex flex-col gap-2">
-                      <dt className="text-xs font-semibold text-muted-foreground">
+                      <dt className="text-xs font-medium text-muted-foreground">
                         {t(list === 'permissions_grant' ? 'users.grant' : 'users.deny')}
                       </dt>
                       <dd className="flex flex-wrap gap-1.5">

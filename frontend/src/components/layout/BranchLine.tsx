@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 import { BranchOptions } from './BranchSwitcher'
 
-const line = 'flex max-w-full min-w-0 items-center gap-1 text-xs font-semibold text-primary'
+const line = 'flex max-w-full min-w-0 items-center gap-1 text-xs font-medium text-primary'
 
 /**
  * Below the page title when there is no sidebar: the active branch stays in sight, and with two or more branches the
@@ -41,7 +41,6 @@ export function BranchLine() {
         className={cn(
           line,
           '-mx-1 -my-0.5 rounded-md px-1 py-0.5 outline-none hover:bg-primary/10 data-[state=open]:bg-primary/12',
-          'focus-visible:outline-2 focus-visible:outline-ring',
         )}
       >
         {label}

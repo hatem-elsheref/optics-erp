@@ -31,7 +31,7 @@ export function SortableHead({ field, sort, fallback, onSort, numeric, className
         type="button"
         onClick={() => onSort(field)}
         className={cn(
-          'inline-flex h-8 items-center gap-1.5 rounded-md px-2 font-semibold transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+          'inline-flex h-8 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-accent/60 hover:text-foreground',
           direction !== 'none' && 'text-foreground',
           numeric && 'flex-row-reverse',
         )}

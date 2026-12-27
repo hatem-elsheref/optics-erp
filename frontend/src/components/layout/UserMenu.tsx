@@ -26,11 +26,11 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`${me.name} · ${t('shell.account')}`}
-        className="flex h-10 items-center gap-2.5 rounded-xl p-1 pe-2 transition-colors outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-muted"
+        className="flex h-10 items-center gap-2.5 rounded-xl p-1 pe-2 transition-colors outline-none hover:bg-muted data-[state=open]:bg-muted"
       >
         <Avatar name={me.name} />
         <span className="hidden min-w-0 text-start leading-tight md:block">
-          <span className="block max-w-36 truncate text-sm font-semibold">{me.name}</span>
+          <span className="block max-w-36 truncate text-sm font-medium">{me.name}</span>
           <span className="block max-w-36 truncate text-xs text-muted-foreground">{me.role.name}</span>
         </span>
         <ChevronDownIcon aria-hidden className="hidden size-4 text-muted-foreground md:block" />

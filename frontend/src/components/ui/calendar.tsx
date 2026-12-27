@@ -33,12 +33,12 @@ export function Calendar({ className, classNames, ...props }: ComponentProps<typ
         caption_label: 'text-sm font-bold',
         month_grid: 'border-collapse',
         weekdays: 'flex',
-        weekday: 'w-9 pb-1 text-[0.6875rem] font-semibold text-muted-foreground',
+        weekday: 'w-9 pb-1 text-[0.6875rem] font-medium text-muted-foreground',
         week: 'mt-1 flex',
         day: 'relative size-9 p-0 text-center text-sm',
         day_button: cn(
           'grid size-9 place-items-center rounded-lg font-medium outline-none transition-colors',
-          'hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring',
+          'hover:bg-muted',
         ),
         // The band of a range: filled between the ends, the ends solid teal and rounded on their own side.
         range_middle: 'bg-primary/12 [&>button]:rounded-none [&>button]:hover:bg-primary/15',
@@ -64,6 +64,6 @@ export function Calendar({ className, classNames, ...props }: ComponentProps<typ
 
 const navButton = cn(
   'z-10 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors outline-none',
-  'hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+  'hover:bg-muted hover:text-foreground',
   'aria-disabled:pointer-events-none aria-disabled:opacity-40',
 )

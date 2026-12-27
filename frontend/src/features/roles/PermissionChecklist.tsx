@@ -51,7 +51,7 @@ export function PermissionChecklist({ value, onChange, lock, error, ref }: Props
         <fieldset key={group} className="rounded-xl border bg-card/50">
           <legend className="sr-only">{t(`permissionGroups.${group}` as never, { defaultValue: group })}</legend>
           <div aria-hidden className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
-            <span className="text-sm font-semibold">
+            <span className="text-sm font-medium">
               {t(`permissionGroups.${group}` as never, { defaultValue: group })}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
@@ -91,7 +91,7 @@ export function PermissionChecklist({ value, onChange, lock, error, ref }: Props
         </fieldset>
       ))}
       {error && (
-        <p id={`${id}-error`} className="text-xs font-semibold text-destructive">
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
           {error}
         </p>
       )}

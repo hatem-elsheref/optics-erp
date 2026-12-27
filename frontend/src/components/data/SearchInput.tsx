@@ -72,7 +72,7 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
         <button
           type="button"
           onClick={clear}
-          className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <XIcon aria-hidden className="size-3.5" />
           <span className="sr-only">{t('list.clearSearch')}</span>

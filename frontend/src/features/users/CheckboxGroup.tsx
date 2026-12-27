@@ -27,7 +27,7 @@ export function CheckboxGroup({ legend, options, value, onChange, hint, error, r
       aria-describedby={describedBy || undefined}
       className="flex flex-col gap-2 outline-none"
     >
-      <legend className="mb-2 text-sm font-semibold">{legend}</legend>
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
       <div className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card/50">
         {options.map((option) => (
           <div key={option.value} className="flex min-h-10 items-center gap-2.5 px-3 py-2">
@@ -50,7 +50,7 @@ export function CheckboxGroup({ legend, options, value, onChange, hint, error, r
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-xs font-semibold text-destructive">
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
           {error}
         </p>
       )}

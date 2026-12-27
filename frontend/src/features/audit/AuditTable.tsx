@@ -53,7 +53,7 @@ export function AuditTable({ events, branches, stale, openId, onOpen }: Props) {
                 {event.actor_name ? (
                   <span className="flex items-center gap-2.5">
                     <Avatar name={event.actor_name} tone="neutral" className="size-7 text-xs" />
-                    <bdi className="truncate font-semibold">{event.actor_name}</bdi>
+                    <bdi className="truncate font-medium">{event.actor_name}</bdi>
                   </span>
                 ) : (
                   <span className="text-muted-foreground">—</span>

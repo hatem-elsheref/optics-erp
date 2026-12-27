@@ -78,7 +78,7 @@ export function UserTable({ users, sort, onSort, stale, act, busy }: Props) {
                   <div className="min-w-0 leading-tight">
                     <Link
                       to={`/users/${user.id}`}
-                      className="block truncate font-semibold underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
                     >
                       {user.name}
                     </Link>

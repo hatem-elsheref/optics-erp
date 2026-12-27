@@ -44,7 +44,7 @@ export function AuditDetails({ event, branches }: Props) {
     <div className="flex flex-col gap-3">
       {event.reason && (
         <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
-          <span className="font-semibold">{t('audit.reason')}:</span> {event.reason}
+          <span className="font-medium">{t('audit.reason')}:</span> {event.reason}
         </p>
       )}
       {ordered.length > 0 && (
@@ -55,9 +55,9 @@ export function AuditDetails({ event, branches }: Props) {
               {diff && (
                 <thead className="bg-muted text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 text-start font-semibold">{t('audit.field')}</th>
-                    <th className="px-3 py-2 text-start font-semibold">{t('audit.before')}</th>
-                    <th className="px-3 py-2 text-start font-semibold">{t('audit.after')}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t('audit.field')}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t('audit.before')}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t('audit.after')}</th>
                   </tr>
                 </thead>
               )}
@@ -77,7 +77,7 @@ export function AuditDetails({ event, branches }: Props) {
                             lit &&
                               index === 0 &&
                               'bg-destructive/8 text-destructive line-through decoration-destructive/40',
-                            lit && index === 1 && 'bg-success/10 font-semibold text-success',
+                            lit && index === 1 && 'bg-success/10 font-medium text-success',
                           )}
                         >
                           <bdi dir={LATIN.has(field) ? 'ltr' : undefined}>{valueText(field, column[field], names)}</bdi>

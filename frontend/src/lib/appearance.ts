@@ -1,7 +1,7 @@
 /**
- * How this browser looks (Settings): mode, theme colour, sidebar style and width, density and text size. Kept in
+ * How this browser looks (Settings): mode, theme colour, font, sidebar style and width, density and text size. Kept in
  * localStorage, not on the account, because the counter screen and the owner's phone need not match. Applied to
- * <html> (class `light`, `data-density`, `--text-scale`, an accent <style>), and before the first paint by the inline
+ * <html> (class `light`, `data-density`, `data-font`, `--text-scale`, an accent <style>), and before the first paint by the inline
  * script in index.html, which reads the same keys: keep the two in step.
  */
 import { useSyncExternalStore } from 'react'
@@ -15,6 +15,8 @@ export type SideLook = 'default' | 'tint' | 'brand' | 'dark'
 export type SideMode = 'normal' | 'rail' | 'hover'
 export type Density = 'comfortable' | 'compact'
 export type TextScale = 90 | 100 | 110 | 125
+/** Tajawal is the house font (owner, 2026-12-28); Cairo the alternative. Both self-hosted, Arabic and Latin. */
+export type Font = 'tajawal' | 'cairo'
 
 /** `theme` is a preset id (accent.ts) or a "#rrggbb" colour. */
 export type Appearance = {
@@ -24,6 +26,7 @@ export type Appearance = {
   sideMode: SideMode
   density: Density
   textScale: TextScale
+  font: Font
 }
 
 export const MODES: readonly Mode[] = ['dark', 'light', 'system']
@@ -31,6 +34,7 @@ export const SIDE_LOOKS: readonly SideLook[] = ['default', 'tint', 'brand', 'dar
 export const SIDE_MODES: readonly SideMode[] = ['normal', 'rail', 'hover']
 export const DENSITIES: readonly Density[] = ['comfortable', 'compact']
 export const TEXT_SCALES: readonly TextScale[] = [90, 100, 110, 125]
+export const FONTS: readonly Font[] = ['tajawal', 'cairo']
 
 export const DEFAULT_APPEARANCE: Appearance = {
   mode: 'dark',
@@ -39,6 +43,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   sideMode: 'normal',
   density: 'comfortable',
   textScale: 100,
+  font: 'tajawal',
 }
 
 export const APPEARANCE_KEY = 'optics.appearance'
@@ -67,6 +72,7 @@ export function parseAppearance(raw: string | null, legacy: { theme?: string | n
     sideMode: pick(SIDE_MODES, value.sideMode, d.sideMode),
     density: pick(DENSITIES, value.density, d.density),
     textScale: pick(TEXT_SCALES, value.textScale, d.textScale),
+    font: pick(FONTS, value.font, d.font),
   } satisfies Appearance
 }
 
@@ -124,6 +130,7 @@ function apply(look: Appearance) {
   const mode = resolveMode(look.mode)
   root.classList.toggle('light', mode === 'light')
   root.dataset.density = look.density
+  root.dataset.font = look.font
   root.style.setProperty('--text-scale', String(look.textScale / 100))
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', mode)
   applyAccent(look.theme)

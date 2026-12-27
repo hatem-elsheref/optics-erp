@@ -15,7 +15,7 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
       data-slot="select-trigger"
       className={cn(
         controlClass,
-        'flex items-center justify-between gap-2 text-start data-[placeholder]:text-muted-foreground/70 data-[state=open]:border-ring data-[state=open]:ring-3 data-[state=open]:ring-ring/20 [&>span]:truncate',
+        'flex items-center justify-between gap-2 text-start data-[placeholder]:text-muted-foreground/70 data-[state=open]:border-ring data-[state=open]:ring-2 data-[state=open]:ring-ring/15 [&>span]:truncate',
         className,
       )}
       {...props}
@@ -57,7 +57,7 @@ export function SelectContent({
 export function SelectLabel({ className, ...props }: ComponentProps<typeof SelectPrimitive.Label>) {
   return (
     <SelectPrimitive.Label
-      className={cn('px-2.5 py-1.5 text-xs font-semibold text-muted-foreground', className)}
+      className={cn('px-2.5 py-1.5 text-xs font-medium text-muted-foreground', className)}
       {...props}
     />
   )
@@ -69,7 +69,7 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
       data-slot="select-item"
       className={cn(
         'relative flex min-h-9 w-full cursor-default items-center rounded-lg py-1.5 ps-2.5 pe-8 text-sm outline-none select-none',
-        'focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[state=checked]:font-semibold',
+        'focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[state=checked]:font-medium',
         className,
       )}
       {...props}

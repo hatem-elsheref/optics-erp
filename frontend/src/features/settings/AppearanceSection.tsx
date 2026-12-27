@@ -4,11 +4,12 @@ import { resolveAccent } from '@/lib/accent'
 import { MODES, setAppearance, useAppearance, type Mode } from '@/lib/appearance'
 
 import { ChoiceCards } from './ChoiceCards'
+import { FontPicker } from './FontPicker'
 import { Group } from './Group'
 import { MiniApp } from './MiniApp'
 import { ThemePicker } from './ThemePicker'
 
-/** Mode (dark, light, system) and the theme colour. */
+/** Mode (dark, light, system), the theme colour and the font. */
 export function AppearanceSection() {
   const { t } = useTranslation()
   const { mode, theme, sideLook } = useAppearance()
@@ -40,6 +41,9 @@ export function AppearanceSection() {
       </Group>
       <Group title={t('settings.theme.title')} hint={t('settings.theme.hint')}>
         <ThemePicker />
+      </Group>
+      <Group title={t('settings.font.title')} hint={t('settings.font.hint')}>
+        <FontPicker />
       </Group>
     </>
   )

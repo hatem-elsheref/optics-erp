@@ -50,7 +50,7 @@ function Fact({ term, value }: { term: string; value: string }) {
   return (
     <div className="rounded-xl border bg-muted/40 px-4 py-3">
       <dt className="text-xs text-muted-foreground">{term}</dt>
-      <dd className="mt-0.5 text-sm font-semibold">{value}</dd>
+      <dd className="mt-0.5 text-sm font-medium">{value}</dd>
     </div>
   )
 }

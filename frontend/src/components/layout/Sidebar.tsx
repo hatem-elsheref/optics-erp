@@ -58,7 +58,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collap
                   to={path}
                   end={path === '/'}
                   className={cn(
-                    'group relative flex h-(--nav-h) items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150',
+                    'group relative flex h-(--nav-h) items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150',
                     'text-(--side-muted) hover:bg-(--side-hover) hover:text-(--side-ink)',
                     'aria-[current=page]:bg-(--side-active) aria-[current=page]:text-(--side-active-ink)',
                     collapsed && 'justify-center px-0',
@@ -83,7 +83,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collap
               aria-expanded={pinned}
               aria-label={foldLabel}
               className={cn(
-                'flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-(--side-muted) transition-colors hover:bg-(--side-hover) hover:text-(--side-ink)',
+                'flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-(--side-muted) transition-colors hover:bg-(--side-hover) hover:text-(--side-ink)',
                 collapsed && 'justify-center px-0',
               )}
             >

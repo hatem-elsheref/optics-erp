@@ -47,7 +47,7 @@ export function DialogContent({ className, children, hideClose, ...props }: Cont
       >
         {children}
         {!hideClose && (
-          <DialogPrimitive.Close className="absolute end-4 top-4 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <DialogPrimitive.Close className="absolute end-4 top-4 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground">
             <XIcon className="size-4" />
             <span className="sr-only">{t('common.close')}</span>
           </DialogPrimitive.Close>

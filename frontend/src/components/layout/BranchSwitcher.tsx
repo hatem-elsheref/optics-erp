@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 // Lit in teal: the active branch is the one live thing at the foot of the sidebar (the signature card).
 const card = cn(
   'flex w-full items-center gap-3 rounded-xl border border-(--side-card-edge) bg-(--side-card) p-2.5 text-start transition-colors',
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+  'outline-none',
 )
 
 function Tile() {

@@ -81,7 +81,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                         <StoreIcon aria-hidden />
                         <span className="flex-1">{branch.name}</span>
                         {current && (
-                          <span className="flex items-center gap-1 text-xs font-semibold text-primary">
+                          <span className="flex items-center gap-1 text-xs font-medium text-primary">
                             <CheckIcon aria-hidden className="!text-primary" />
                             {t('command.current')}
                           </span>

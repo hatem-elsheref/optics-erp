@@ -37,7 +37,7 @@ export function DesktopSidebar() {
     <aside
       data-side-mode={sideMode}
       className={cn(
-        'sticky top-0 z-30 h-dvh shrink-0 transition-[width] duration-200 ease-out print:hidden',
+        'sticky top-0 z-40 h-dvh shrink-0 transition-[width] duration-200 ease-out print:hidden',
         sideMode === 'normal' ? 'w-64' : 'w-[72px]',
       )}
     >

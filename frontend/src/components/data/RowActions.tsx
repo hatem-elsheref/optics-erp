@@ -50,7 +50,7 @@ export function RowActions({ label, actions, className }: Props) {
         // Enter on the button is the button's, not the row's.
         onKeyDown={(event) => event.stopPropagation()}
         className={cn(
-          'grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-muted data-[state=open]:text-foreground',
+          'grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground',
           className,
         )}
       >

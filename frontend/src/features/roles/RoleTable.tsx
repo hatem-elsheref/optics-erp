@@ -76,7 +76,7 @@ export function RoleTable({ roles, stale, onOpen, onDelete }: Props) {
                 >
                   {role.is_system ? <LockIcon className="size-4" /> : <ShieldIcon className="size-4" />}
                 </span>
-                <span className="font-semibold">{role.name}</span>
+                <span className="font-medium">{role.name}</span>
                 {role.is_system && <Badge tone="outline">{t('roles.system')}</Badge>}
               </div>
             </TableCell>
@@ -85,7 +85,7 @@ export function RoleTable({ roles, stale, onOpen, onDelete }: Props) {
                 ? t('roles.allPermissions')
                 : t('roles.permissionCount', { count: role.permissions.length })}
             </TableCell>
-            <TableCell numeric className="font-semibold">
+            <TableCell numeric className="font-medium">
               {role.users_count}
             </TableCell>
             <TableCell className="px-2 text-end">

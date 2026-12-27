@@ -12,7 +12,7 @@ export function PasswordInput({
   onKeyUp,
   onBlur,
   ...props
-}: Omit<ComponentProps<'input'>, 'type'>) {
+}: Omit<ComponentProps<typeof Input>, 'type'>) {
   const { t } = useTranslation()
   const [shown, setShown] = useState(false)
   const [caps, setCaps] = useState(false)
@@ -39,7 +39,7 @@ export function PasswordInput({
           {shown ? <EyeOffIcon aria-hidden className="size-4" /> : <EyeIcon aria-hidden className="size-4" />}
         </button>
       </div>
-      {caps && <p className="text-xs font-semibold text-warning">{t('auth.capsLock')}</p>}
+      {caps && <p className="text-xs font-medium text-warning">{t('auth.capsLock')}</p>}
     </div>
   )
 }

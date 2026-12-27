@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { KeyRoundIcon } from 'lucide-react'
+import { KeyRoundIcon, LockIcon } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -14,9 +14,19 @@ import { SettingsCard } from './SettingsCard'
 import { ownPasswordSchema } from './schema'
 
 const FIELDS = [
-  { name: 'current_password', label: 'profile.currentPassword', autoComplete: 'current-password' },
-  { name: 'password', label: 'profile.newPassword', autoComplete: 'new-password' },
-  { name: 'password_confirmation', label: 'profile.confirmPassword', autoComplete: 'new-password' },
+  {
+    name: 'current_password',
+    label: 'profile.currentPassword',
+    hint: 'placeholders.currentPassword',
+    autoComplete: 'current-password',
+  },
+  { name: 'password', label: 'profile.newPassword', hint: 'placeholders.newPassword', autoComplete: 'new-password' },
+  {
+    name: 'password_confirmation',
+    label: 'profile.confirmPassword',
+    hint: 'placeholders.confirmPassword',
+    autoComplete: 'new-password',
+  },
 ] as const
 
 export function PasswordForm() {
@@ -38,9 +48,17 @@ export function PasswordForm() {
   return (
     <SettingsCard icon={KeyRoundIcon} title={t('profile.password')} description={t('profile.passwordHint')}>
       <form noValidate onSubmit={submit} className="flex max-w-md flex-col gap-4">
-        {FIELDS.map(({ name, label, autoComplete }) => (
+        {FIELDS.map(({ name, label, hint, autoComplete }) => (
           <Field key={name} label={t(label)} error={errors[name]?.message}>
-            {(control) => <PasswordInput {...control} {...form.register(name)} autoComplete={autoComplete} />}
+            {(control) => (
+              <PasswordInput
+                {...control}
+                {...form.register(name)}
+                icon={LockIcon}
+                placeholder={t(hint)}
+                autoComplete={autoComplete}
+              />
+            )}
           </Field>
         ))}
         <Button

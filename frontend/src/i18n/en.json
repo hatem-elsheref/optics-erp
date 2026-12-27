@@ -94,15 +94,14 @@
     "hidePassword": "Hide password",
     "capsLock": "Caps Lock is on",
     "welcome": "Welcome back",
-    "shopAt": "{{shop}} shop",
+    "shopAt": "Shop address",
     "brandKicker": "For optical shops in Egypt",
     "brandTitle": "Your shop and its branches, clear at a glance.",
     "brandLead": "One system for the day at the counter and for watching every branch from your phone.",
-    "capabilities": "What it does today",
     "capBranches": "Every branch with its own staff, and you always know which one you act in.",
     "capRoles": "A role for every staff member with exact permissions: each sees only their part.",
     "capAudit": "An activity log nobody can edit: every change with who made it and when.",
-    "preferences": "Language and appearance"
+    "remember": "Remember me"
   },
   "nav": {
     "label": "Main menu",
@@ -548,6 +547,30 @@
       "title": "Your account",
       "hint": "Your name, mobile number and password are on your profile page.",
       "open": "Open your profile"
+    },
+    "font": {
+      "title": "Font",
+      "hint": "The typeface of the whole interface, in Arabic and English.",
+      "tajawal": "Tajawal",
+      "tajawalHint": "Default",
+      "cairo": "Cairo",
+      "cairoHint": "A little wider"
     }
+  },
+  "placeholders": {
+    "login": "01012345678 · ahmed",
+    "password": "Enter your password",
+    "currentPassword": "The password you sign in with now",
+    "newPassword": "At least 8 characters",
+    "confirmPassword": "Type it again",
+    "personName": "e.g. Ahmed Mahmoud",
+    "phone": "01012345678",
+    "username": "ahmed.m",
+    "roleName": "e.g. Cashier",
+    "branchCode": "MAA",
+    "branchName": "e.g. Maadi branch",
+    "branchPhone": "0225250000",
+    "address": "e.g. 12 Street 9, Maadi",
+    "hex": "#2563EB"
   }
 }

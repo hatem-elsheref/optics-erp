@@ -86,7 +86,14 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
     >
       <FormSection title={t('roles.identity')}>
         <Field label={t('roles.name')} required={!lock} error={errors.name?.message}>
-          {(control) => <Input {...control} {...form.register('name')} readOnly={lock !== null} />}
+          {(control) => (
+            <Input
+              {...control}
+              {...form.register('name')}
+              placeholder={t('placeholders.roleName')}
+              readOnly={lock !== null}
+            />
+          )}
         </Field>
       </FormSection>
       <Controller

@@ -9,7 +9,7 @@ function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2.5">
       <dt className="text-sm text-muted-foreground">{term}</dt>
-      <dd className="text-end text-sm font-semibold">{children}</dd>
+      <dd className="text-end text-sm font-medium">{children}</dd>
     </div>
   )
 }

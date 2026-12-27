@@ -62,7 +62,7 @@ export function ThemePicker() {
       />
       {custom && (
         <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-dashed p-4">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('settings.theme.pick')}
             <input
               type="color"
@@ -71,11 +71,12 @@ export function ThemePicker() {
               className="h-(--control-h) w-20 cursor-pointer rounded-lg border border-input bg-card p-1"
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t('settings.theme.hex')}
             <Input
               dir="ltr"
               value={draft}
+              placeholder={t('placeholders.hex')}
               maxLength={7}
               spellCheck={false}
               aria-invalid={!valid}

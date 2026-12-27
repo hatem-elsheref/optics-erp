@@ -23,7 +23,7 @@ export function SettingsNav({ current, stacked = false }: { current?: SectionId;
               to={`/settings/${id}`}
               aria-current={current === id ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-3 text-sm font-semibold transition-colors duration-150',
+                'flex items-center gap-3 text-sm font-medium transition-colors duration-150',
                 stacked
                   ? 'min-h-16 px-4 py-3 hover:bg-muted/50'
                   : 'h-(--nav-h) rounded-lg px-3 text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/12 aria-[current=page]:text-primary',

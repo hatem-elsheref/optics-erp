@@ -38,7 +38,7 @@ function EventRow({ event }: { event: AuditEvent }) {
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{eventName(t, event.event)}</p>
+        <p className="truncate text-sm font-medium">{eventName(t, event.event)}</p>
         <p className="truncate text-xs text-muted-foreground">
           {[event.actor_name, event.subject_label].filter(Boolean).join(' · ') || '—'}
         </p>

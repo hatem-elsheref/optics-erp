@@ -40,7 +40,7 @@ export function DeleteRoleDialog({ role, onClose, returnFocus }: Props) {
           <DialogDescription>{t('roles.deleteBody')}</DialogDescription>
         </DialogHeader>
         {remove.isError && (
-          <p role="alert" className="text-sm font-semibold text-destructive">
+          <p role="alert" className="text-sm font-medium text-destructive">
             {errorMessage(remove.error)}
           </p>
         )}

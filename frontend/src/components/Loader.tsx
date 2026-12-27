@@ -36,7 +36,7 @@ export function Loader({
         <path d={LENS} pathLength={200} className="lens-line" />
         <circle cx="32" cy="24" r="6" className="lens-pupil" />
       </svg>
-      <p className="text-sm font-semibold">{label ?? t('common.loading')}</p>
+      <p className="text-sm font-medium">{label ?? t('common.loading')}</p>
     </output>
   )
 }

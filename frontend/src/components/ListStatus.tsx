@@ -53,7 +53,7 @@ export function ListStatus({ list, shown, columns }: Props) {
       )}
       {list.isError && !list.isFetching && list.isFetchNextPageError && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-          <p role="alert" className="font-semibold text-destructive">
+          <p role="alert" className="font-medium text-destructive">
             {errorMessage(list.error)}
           </p>
           <Button variant="outline" size="sm" onClick={() => void list.fetchNextPage()}>

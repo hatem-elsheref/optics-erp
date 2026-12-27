@@ -15,7 +15,7 @@ function Row({ event }: { event: AuditEvent }) {
     <li className="flex items-center gap-3 px-5 py-3">
       <EventTile event={event.event} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{eventName(t, event.event)}</p>
+        <p className="truncate text-sm font-medium">{eventName(t, event.event)}</p>
         {event.actor_name && (
           <p className="truncate text-xs text-muted-foreground">{t('users.by', { name: event.actor_name })}</p>
         )}

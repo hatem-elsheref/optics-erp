@@ -1,3 +1,4 @@
+import { AtSignIcon, LockIcon, PhoneIcon, UserIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
@@ -17,17 +18,52 @@ export function UserIdentityFields({ form, creating }: Props) {
   return (
     <>
       <Field label={t('users.name')} error={errors.name?.message}>
-        {(control) => <Input {...control} {...form.register('name')} autoComplete="off" />}
+        {(control) => (
+          <Input
+            {...control}
+            {...form.register('name')}
+            icon={UserIcon}
+            placeholder={t('placeholders.personName')}
+            autoComplete="off"
+          />
+        )}
       </Field>
       <Field label={t('users.phone')} hint={t('users.loginHint')} error={errors.phone?.message}>
-        {(control) => <Input {...control} {...form.register('phone')} type="tel" dir="ltr" autoComplete="off" />}
+        {(control) => (
+          <Input
+            {...control}
+            {...form.register('phone')}
+            icon={PhoneIcon}
+            placeholder={t('placeholders.phone')}
+            type="tel"
+            dir="ltr"
+            autoComplete="off"
+          />
+        )}
       </Field>
       <Field label={t('users.username')} error={errors.username?.message}>
-        {(control) => <Input {...control} {...form.register('username')} dir="ltr" autoComplete="off" />}
+        {(control) => (
+          <Input
+            {...control}
+            {...form.register('username')}
+            icon={AtSignIcon}
+            placeholder={t('placeholders.username')}
+            dir="ltr"
+            autoComplete="off"
+          />
+        )}
       </Field>
       {creating && (
         <Field label={t('users.password')} error={errors.password?.message}>
-          {(control) => <PasswordInput {...control} {...form.register('password')} autoComplete="new-password" />}
+          {(control) => (
+            <PasswordInput
+              {...control}
+              {...form.register('password')}
+              icon={LockIcon}
+              placeholder={t('placeholders.newPassword')}
+              autoComplete="new-password"
+            />
+          )}
         </Field>
       )}
     </>

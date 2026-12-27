@@ -38,7 +38,7 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
   const body = (
     <>
       <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 text-sm font-semibold text-muted-foreground">{label}</span>
+        <span className="min-w-0 text-sm font-medium text-muted-foreground">{label}</span>
         <span
           className={cn(
             'hidden size-9 shrink-0 place-items-center rounded-xl transition-colors sm:grid',
@@ -55,7 +55,7 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
           >
             {value}
           </span>
-          {max !== undefined && <span className="text-base font-semibold text-muted-foreground">/ {max}</span>}
+          {max !== undefined && <span className="text-base font-medium text-muted-foreground">/ {max}</span>}
         </p>
         <div className="flex min-h-6 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
           <span className="line-clamp-2 text-xs text-muted-foreground">{hint}</span>
@@ -77,7 +77,6 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
       className={cn(
         frame,
         'outline-none transition-colors duration-150 hover:border-muted-foreground/35 hover:bg-muted/25',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
       )}
     >
       {body}

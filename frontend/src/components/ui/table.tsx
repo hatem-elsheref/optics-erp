@@ -30,14 +30,14 @@ export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
 }
 
 export function TableFooter({ className, ...props }: ComponentProps<'tfoot'>) {
-  return <tfoot className={cn('border-t bg-muted/40 font-semibold', className)} {...props} />
+  return <tfoot className={cn('border-t bg-muted/40 font-medium', className)} {...props} />
 }
 
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return (
     <tr
       className={cn(
-        'border-b transition-colors duration-100 hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 data-[state=selected]:bg-primary/8',
+        'border-b transition-colors duration-100 hover:bg-muted/50 focus-visible:bg-muted/60 data-[state=selected]:bg-primary/8',
         className,
       )}
       {...props}
@@ -52,7 +52,7 @@ export function TableHead({ className, numeric, ...props }: ComponentProps<'th'>
     <th
       scope="col"
       className={cn(
-        'h-(--head-h) px-4 text-start align-middle text-xs font-semibold whitespace-nowrap text-muted-foreground',
+        'h-(--head-h) px-4 text-start align-middle text-xs font-medium whitespace-nowrap text-muted-foreground',
         numeric && 'text-end',
         className,
       )}

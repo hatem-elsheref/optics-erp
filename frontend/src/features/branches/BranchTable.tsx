@@ -94,12 +94,12 @@ export function BranchTable({ branches, sort, onSort, stale, onEdit }: Props) {
               <TableCell>
                 <span
                   dir="ltr"
-                  className="inline-flex h-6 items-center rounded-md border bg-muted/60 px-2 font-mono text-xs font-semibold tracking-wide"
+                  className="inline-flex h-6 items-center rounded-md border bg-muted/60 px-2 font-mono text-xs font-medium tracking-wide"
                 >
                   {branch.code}
                 </span>
               </TableCell>
-              <TableCell className="font-semibold">{branch.name}</TableCell>
+              <TableCell className="font-medium">{branch.name}</TableCell>
               <TableCell className="text-muted-foreground tabular-nums max-sm:hidden">
                 <span dir="ltr">{branch.phone}</span>
               </TableCell>

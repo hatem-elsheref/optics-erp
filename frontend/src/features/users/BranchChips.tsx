@@ -17,7 +17,7 @@ export function BranchChips({ branches }: { branches: User['branches'] }) {
       {rest.length > 0 && (
         <li
           title={rest.map((branch) => branch.name).join('، ')}
-          className="rounded-md px-1.5 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums"
+          className="rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums"
         >
           <span dir="ltr">+{rest.length}</span>
         </li>

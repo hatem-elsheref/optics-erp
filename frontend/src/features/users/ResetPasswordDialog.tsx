@@ -1,3 +1,4 @@
+import { LockIcon } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +64,15 @@ export function ResetPasswordDialog({ user, onClose, returnFocus }: Props) {
               label={t(name === 'password' ? 'users.newPassword' : 'users.confirmPassword')}
               error={errors[name]?.message}
             >
-              {(control) => <PasswordInput {...control} {...form.register(name)} autoComplete="new-password" />}
+              {(control) => (
+                <PasswordInput
+                  {...control}
+                  {...form.register(name)}
+                  icon={LockIcon}
+                  placeholder={t(name === 'password' ? 'placeholders.newPassword' : 'placeholders.confirmPassword')}
+                  autoComplete="new-password"
+                />
+              )}
             </Field>
           ))}
           <DialogFooter>

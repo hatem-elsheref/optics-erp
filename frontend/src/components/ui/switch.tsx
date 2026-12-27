@@ -13,7 +13,6 @@ export function Switch({ className, ...props }: ComponentProps<typeof SwitchPrim
         'group peer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ease-out',
         'border-muted-foreground/35 bg-muted shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] hover:border-muted-foreground/60',
         'data-[state=checked]:border-transparent data-[state=checked]:bg-primary',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         'disabled:cursor-not-allowed disabled:opacity-45',
         className,
       )}

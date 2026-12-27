@@ -20,7 +20,7 @@ function Meta({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-muted-foreground">{term}</dt>
-      <dd className="truncate text-sm font-semibold">{children}</dd>
+      <dd className="truncate text-sm font-medium">{children}</dd>
     </div>
   )
 }

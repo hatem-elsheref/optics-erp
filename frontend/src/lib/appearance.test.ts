@@ -42,17 +42,19 @@ describe('appearance', () => {
     expect(getAppearance()).toEqual(DEFAULT_APPEARANCE)
     expect(root.classList.contains('light')).toBe(false)
     expect(root.dataset.density).toBe('comfortable')
+    expect(root.dataset.font).toBe('tajawal')
     expect(document.getElementById('accent-css')).toBeNull()
   })
 
   it('applies a change to <html> at once and keeps it', () => {
     const { result } = renderHook(() => useAppearance())
 
-    act(() => setAppearance({ mode: 'light', theme: 'violet', density: 'compact', textScale: 125 }))
+    act(() => setAppearance({ mode: 'light', theme: 'violet', density: 'compact', textScale: 125, font: 'cairo' }))
 
     expect(result.current).toMatchObject({ mode: 'light', theme: 'violet', density: 'compact', textScale: 125 })
     expect(root.classList.contains('light')).toBe(true)
     expect(root.dataset.density).toBe('compact')
+    expect(root.dataset.font).toBe('cairo')
     expect(root.style.getPropertyValue('--text-scale')).toBe('1.25')
     expect(document.getElementById('accent-css')?.textContent).toContain('#6d28d9')
     expect(localStorage.getItem('optics.accent-css')).toContain('#6d28d9')

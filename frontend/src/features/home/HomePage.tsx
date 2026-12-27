@@ -31,7 +31,7 @@ function ShopLine({ tenant }: { tenant: Dashboard['tenant'] }) {
   const trialSoon = ends !== null && msUntil(ends) <= TRIAL_BADGE_DAYS * DAY
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <bdi className="font-semibold text-foreground">{tenant.name}</bdi>
+      <bdi className="font-medium text-foreground">{tenant.name}</bdi>
       <span aria-hidden>·</span>
       <span>{cairoDay(i18n.language)}</span>
       {ends !== null && trialSoon && (
