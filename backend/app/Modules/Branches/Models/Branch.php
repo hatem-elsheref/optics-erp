@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Branches\Models;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+/**
+ * A branch of the shop. Deactivated, never deleted.
+ *
+ * @property string $id
+ * @property string $code uppercase, used in document numbers
+ * @property string $name
+ * @property string|null $phone
+ * @property string|null $address
+ * @property bool $is_active
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+final class Branch extends Model
+{
+    use HasUlids;
+
+    protected $fillable = ['code', 'name', 'phone', 'address', 'is_active'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['is_active' => true];
+
+    /** @return Attribute<string, string> */
+    protected function code(): Attribute
+    {
+        return Attribute::make(set: fn (string $value): string => Str::upper($value));
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

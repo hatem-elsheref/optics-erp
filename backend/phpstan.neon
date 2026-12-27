@@ -5,4 +5,6 @@ parameters:
     level: 6
     paths:
         - app
+        # The only branch-owned model so far; without it BelongsToBranch is not analysed.
+        - tests/Support/Fixtures
     parseModelCastsMethod: true
