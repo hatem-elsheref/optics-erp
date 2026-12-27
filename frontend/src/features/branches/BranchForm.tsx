@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { FormSheet, FormSection } from '@/components/FormSheet'
+import { FormSection, FormSheet, FormSheetCancel } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -62,14 +62,13 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
       title={t(branch ? 'branches.edit' : 'branches.add')}
       description={branch ? branch.name : t('branches.addHint')}
       busy={busy}
+      dirty={form.formState.isDirty && !busy}
       returnFocus={returnFocus}
       onClose={onClose}
       onSubmit={submit}
       footer={
         <>
-          <Button variant="outline" disabled={busy} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
+          <FormSheetCancel>{t('common.cancel')}</FormSheetCancel>
           <Button type="submit" disabled={save.isPending}>
             {t('common.save')}
           </Button>

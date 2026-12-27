@@ -636,5 +636,11 @@
     "search": "Search the list",
     "newItem": "Add a new item",
     "close": "Close the window"
+  },
+  "unsaved": {
+    "title": "Discard your changes?",
+    "description": "What you typed has not been saved and will be lost if you close the form.",
+    "keep": "Keep editing",
+    "discard": "Discard changes"
   }
 }

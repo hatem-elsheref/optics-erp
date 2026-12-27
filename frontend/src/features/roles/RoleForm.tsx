@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { FormSection, FormSheet } from '@/components/FormSheet'
+import { FormSection, FormSheet, FormSheetCancel } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -68,15 +68,14 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
       title={t(lock ? 'roles.details' : role ? 'roles.edit' : 'roles.add')}
       description={note ?? (lock ? undefined : t('roles.formHint'))}
       busy={busy}
+      dirty={form.formState.isDirty && !busy}
       returnFocus={returnFocus}
       onClose={onClose}
       onSubmit={submit}
       footer={
         !lock && (
           <>
-            <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
-              {t('common.cancel')}
-            </Button>
+            <FormSheetCancel>{t('common.cancel')}</FormSheetCancel>
             <Button type="submit" aria-disabled={blocked || undefined}>
               {t('common.save')}
             </Button>

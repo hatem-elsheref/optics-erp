@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { applyServerErrors, errorMessage } from '@/api/errors'
-import { FormSection, FormSheet } from '@/components/FormSheet'
+import { FormSection, FormSheet, FormSheetCancel } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
 import { RowsSkeleton } from '@/components/ui/skeleton'
 
@@ -67,14 +67,13 @@ export function UserForm({ user, onClose, returnFocus }: Props) {
       title={t(user ? 'users.edit' : 'users.add')}
       description={user ? user.name : t('users.addHint')}
       busy={busy}
+      dirty={form.formState.isDirty && !busy}
       returnFocus={returnFocus}
       onClose={onClose}
       onSubmit={submit}
       footer={
         <>
-          <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
-            {t('common.cancel')}
-          </Button>
+          <FormSheetCancel>{t('common.cancel')}</FormSheetCancel>
           <Button type="submit" aria-disabled={blocked || undefined}>
             {t('common.save')}
           </Button>

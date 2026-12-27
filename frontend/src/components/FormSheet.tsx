@@ -1,6 +1,9 @@
-import type { FormEventHandler, ReactNode } from 'react'
+import { useEffect, useState, type FormEventHandler, type ReactNode } from 'react'
 
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { DiscardDialog } from '@/components/DiscardDialog'
+
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -18,6 +21,8 @@ type Props = {
   footer?: ReactNode
   /** Wider for forms with checklists. */
   wide?: boolean
+  /** Something was changed and not saved: closing asks first, and leaving the page warns. */
+  dirty?: boolean
   children: ReactNode
 }
 
@@ -35,10 +40,19 @@ export function FormSheet({
   onSubmit,
   footer,
   wide,
+  dirty,
   children,
 }: Props) {
+  const [asking, setAsking] = useState(false)
+  useLeaveWarning(Boolean(dirty))
+  const requestClose = () => {
+    if (busy) return
+    if (dirty) setAsking(true)
+    else onClose()
+  }
+
   return (
-    <Sheet open onOpenChange={(open) => !open && !busy && onClose()}>
+    <Sheet open onOpenChange={(open) => !open && requestClose()}>
       <SheetContent
         side="end"
         showClose
@@ -65,9 +79,29 @@ export function FormSheet({
             </footer>
           )}
         </form>
+        {asking && <DiscardDialog onKeep={() => setAsking(false)} onDiscard={onClose} />}
       </SheetContent>
     </Sheet>
   )
+}
+
+/** The form's cancel button: closes through the same guard as Escape and the ×. */
+export function FormSheetCancel({ children }: { children: ReactNode }) {
+  return (
+    <SheetClose asChild>
+      <Button variant="outline">{children}</Button>
+    </SheetClose>
+  )
+}
+
+/** The browser's own "leave site?" while there is unsaved work. */
+function useLeaveWarning(active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [active])
 }
 
 /** A titled group inside a long form (identity, access, permissions). */

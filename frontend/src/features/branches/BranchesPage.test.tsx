@@ -518,3 +518,36 @@ describe('search, filters and sort', () => {
     expect(await screen.findByText('1–2 من 2')).toBeTruthy()
   })
 })
+
+describe('unsaved changes', () => {
+  beforeEach(() => void signedIn())
+
+  it('asks before throwing away what was typed, and keeps it on "keep editing"', async () => {
+    list(maadi)
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: ar.branches.add }))
+    const form = await screen.findByRole('dialog', { name: ar.branches.add })
+    await user.type(within(form).getByLabelText(ar.branches.name), 'الدقي')
+
+    await user.keyboard('{Escape}')
+    const ask = await screen.findByRole('alertdialog', { name: ar.unsaved.title })
+    await user.click(within(ask).getByRole('button', { name: ar.unsaved.keep }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(within(form).getByLabelText<HTMLInputElement>(ar.branches.name).value).toBe('الدقي')
+
+    await user.click(within(form).getByRole('button', { name: ar.common.cancel }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: ar.unsaved.discard }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('closes an untouched form at once', async () => {
+    list(maadi)
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: ar.branches.add }))
+    await screen.findByRole('dialog', { name: ar.branches.add })
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})
