@@ -1,4 +1,5 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { MotionConfig } from 'motion/react'
 import { Direction } from 'radix-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,10 +13,13 @@ export function Providers({ client, children }: { client: QueryClient; children:
   return (
     <QueryClientProvider client={client}>
       <Direction.Provider dir={i18n.dir()}>
-        <TooltipProvider delayDuration={300} skipDelayDuration={150}>
-          {children}
-          <Toaster />
-        </TooltipProvider>
+        {/* Motion follows the system's "reduce motion": movement is dropped, fades stay short. */}
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider delayDuration={300} skipDelayDuration={150}>
+            {children}
+            <Toaster />
+          </TooltipProvider>
+        </MotionConfig>
       </Direction.Provider>
     </QueryClientProvider>
   )

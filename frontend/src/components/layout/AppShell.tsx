@@ -1,8 +1,10 @@
+import { motion } from 'motion/react'
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 
 import { Loader } from '@/components/Loader'
+import { pageEnter } from '@/lib/motion'
 import { useDesktop } from '@/lib/useMediaQuery'
 
 import { BottomNav } from './BottomNav'
@@ -19,7 +21,7 @@ import { SuspendedBanner } from './SuspendedBanner'
  * `<main>`.
  */
 export function AppShell() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { pathname } = useLocation()
   const desktop = useDesktop()
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -59,9 +61,12 @@ export function AppShell() {
         >
           <div className="mx-auto w-full max-w-[1440px]">
             <ScreenBoundary key={pathname}>
-              <Suspense fallback={<Loader size="sm" />}>
-                <Outlet />
-              </Suspense>
+              {/* Each screen comes in softly from the reading side; nothing waits for the old one to leave. */}
+              <motion.div {...pageEnter(i18n.dir() === 'rtl')}>
+                <Suspense fallback={<Loader size="sm" />}>
+                  <Outlet />
+                </Suspense>
+              </motion.div>
             </ScreenBoundary>
           </div>
         </main>

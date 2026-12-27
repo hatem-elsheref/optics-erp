@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
+import { appear } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 type KpiTileProps = {
@@ -50,11 +52,13 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
       </div>
       <div className="flex flex-col gap-1">
         <p className="flex items-baseline gap-1.5 tabular-nums">
-          <span
+          <motion.span
+            key={value}
+            {...appear}
             className={cn('text-2xl leading-none font-extrabold tracking-tight sm:text-3xl', warning && 'text-warning')}
           >
             {value}
-          </span>
+          </motion.span>
           {max !== undefined && <span className="text-base font-medium text-muted-foreground">/ {max}</span>}
         </p>
         <div className="flex min-h-6 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">

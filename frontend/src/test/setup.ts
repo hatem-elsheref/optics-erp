@@ -1,4 +1,4 @@
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
 import { toast } from 'sonner'
 import { afterAll, afterEach, beforeAll } from 'vitest'
@@ -12,6 +12,9 @@ import { server } from './server'
 
 // Motion is checked by its own test (reduced motion); elsewhere it would only make the tests wait.
 MotionGlobalConfig.skipAnimations = true
+
+// A screen's first render loads its lazy chunk; under a full parallel run that can pass the default 1 s.
+configure({ asyncUtilTimeout: 3000 })
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 
