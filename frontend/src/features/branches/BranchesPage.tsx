@@ -50,7 +50,7 @@ export function BranchesPage() {
       onToggle: (branch, opener) => {
         if (toggle.isPending) return
         if (branch.is_active) setOpen({ kind: 'close', branch, opener })
-        else toggle.mutate({ id: branch.id, active: true })
+        else toggle.mutate({ id: branch.id, active: true, name: branch.name })
       },
       busy: toggle.isPending,
     }),
@@ -130,7 +130,7 @@ export function BranchesPage() {
           branch={open.branch}
           returnFocus={open.opener}
           onClose={() => setOpen(null)}
-          onConfirm={() => toggle.mutate({ id: open.branch!.id, active: false })}
+          onConfirm={() => toggle.mutate({ id: open.branch!.id, active: false, name: open.branch!.name })}
         />
       )}
     </div>

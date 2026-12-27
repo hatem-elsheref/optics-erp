@@ -366,12 +366,14 @@ describe('closing and reopening', () => {
     const trigger = await rowAction(user, await row(closed.name), ar.branches.activate)
     await waitFor(() => expect(document.activeElement).toBe(trigger))
 
+    // It shows as open at once; the switch back waits for the first to finish.
+    expect(within(await row(closed.name)).getByText(ar.branches.active)).toBeTruthy()
     await user.click(trigger)
-    const activate = await screen.findByRole('menuitem', { name: ar.branches.activate })
-    expect(activate.getAttribute('aria-disabled')).toBe('true')
-    await user.click(activate)
+    const deactivate = await screen.findByRole('menuitem', { name: ar.branches.deactivate })
+    expect(deactivate.getAttribute('aria-disabled')).toBe('true')
+    await user.click(deactivate)
 
-    expect(activate.hasAttribute('disabled')).toBe(false)
+    expect(deactivate.hasAttribute('disabled')).toBe(false)
     expect(sent).toBe(1)
   })
 
@@ -383,6 +385,31 @@ describe('closing and reopening', () => {
     await rowAction(user, await row(closed.name), ar.branches.activate)
 
     expect(await screen.findByText(ar.errors.limit_branches.replace('{{max}}', '2'))).toBeTruthy()
+    // It showed as open at once; refused, it is closed again.
+    expect(within(await row(closed.name)).getByText(ar.branches.inactive)).toBeTruthy()
+  })
+
+  it('offers to undo a closing, and undoing reopens it', async () => {
+    let branch = maadi
+    const sent: string[] = []
+    server.use(
+      http.get(url('/api/branches'), () => page([branch])),
+      http.post(url('/api/branches/b1/:action'), ({ params }) => {
+        sent.push(String(params.action))
+        branch = { ...maadi, is_active: params.action === 'activate' }
+        return HttpResponse.json({ data: branch })
+      }),
+    )
+    const { user } = open()
+    await rowAction(user, await row(maadi.name), ar.branches.deactivate)
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: ar.branches.deactivate }))
+
+    expect(await screen.findByText(ar.branches.deactivated.replace('{{name}}', maadi.name))).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: ar.common.undo }))
+
+    await waitFor(() => expect(sent).toEqual(['deactivate', 'activate']))
+    expect(await screen.findByText(ar.common.undone)).toBeTruthy()
+    expect(await within(await row(maadi.name)).findByText(ar.branches.active)).toBeTruthy()
   })
 })
 

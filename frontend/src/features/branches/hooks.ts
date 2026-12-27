@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
+import i18n from '@/i18n'
+import { switchActiveAhead, toastSwitch, type ActiveSwitch } from '@/lib/optimistic'
 
 import { listBranchPage, saveBranch, setBranchActive, type BranchQuery, type BranchInput } from './api'
 
@@ -38,11 +40,18 @@ export function useSaveBranch(id: string | undefined, onError: (error: Error) =>
   })
 }
 
+/** On and off show at once (rolled back if refused); closing a branch offers Undo in its toast. */
 export function useSetBranchActive() {
   const refresh = useRefresh()
-  return useMutation({
-    mutationFn: ({ id, active }: { id: string; active: boolean }) => setBranchActive(id, active),
-    meta: { done: 'common.saved' },
-    onSuccess: refresh,
+  const client = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({ id, active }: ActiveSwitch) => setBranchActive(id, active),
+    onMutate: (change) => switchActiveAhead(client, queryKeys.branches.all(), change),
+    onError: (_error, _change, restore) => restore?.(),
+    onSuccess: (_data, change) => {
+      refresh()
+      toastSwitch(change, mutation.mutate, i18n.t('branches.deactivated', { name: change.name }))
+    },
   })
+  return mutation
 }

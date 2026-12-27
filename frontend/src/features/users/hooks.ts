@@ -1,10 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
+import i18n from '@/i18n'
 import { useAllBranches } from '@/lib/branches'
 import { useAllRoles } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
 import { listAuditEvents } from '@/lib/audit'
+import { switchActiveAhead, toastSwitch, type ActiveSwitch } from '@/lib/optimistic'
 import { findInPages, patchPages } from '@/lib/patchPages'
 
 import {
@@ -106,13 +108,20 @@ export function useSaveUser(id: string | undefined, onError: (error: Error) => v
   })
 }
 
+/** On and off show at once (rolled back if refused); switching off offers Undo in its toast. */
 export function useSetUserActive() {
   const refresh = useRefresh()
-  return useMutation({
-    mutationFn: ({ id, active }: { id: string; active: boolean }) => setUserActive(id, active),
-    meta: { done: 'common.saved' },
-    onSuccess: ({ data }) => refresh(data),
+  const client = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({ id, active }: ActiveSwitch) => setUserActive(id, active),
+    onMutate: (change) => switchActiveAhead(client, queryKeys.users.all(), change),
+    onError: (_error, _change, restore) => restore?.(),
+    onSuccess: ({ data }, change) => {
+      refresh(data)
+      toastSwitch(change, mutation.mutate, i18n.t('users.deactivated', { name: change.name }))
+    },
   })
+  return mutation
 }
 
 /** The dialog shows the failure itself. */

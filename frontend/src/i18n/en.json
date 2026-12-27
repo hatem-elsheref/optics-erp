@@ -17,7 +17,9 @@
     "screenFailed": "This page could not be shown. Reload it.",
     "reload": "Reload",
     "deleted": "Deleted.",
-    "shown": "Showing {{count}}"
+    "shown": "Showing {{count}}",
+    "undo": "Undo",
+    "undone": "Undone"
   },
   "home": {
     "greeting": {
@@ -151,7 +153,8 @@
     "addHint": "A new place your staff can work in.",
     "identity": "Branch details",
     "contact": "Contact",
-    "codeHint": "Latin letters, digits, - and _. Printed on documents."
+    "codeHint": "Latin letters, digits, - and _. Printed on documents.",
+    "deactivated": "{{name}} was closed"
   },
   "roles": {
     "add": "Add role",
@@ -240,7 +243,8 @@
     "account": "Account",
     "memberSince": "Added on",
     "noBranches": "No branch yet.",
-    "by": "by {{name}}"
+    "by": "by {{name}}",
+    "deactivated": "{{name}} was deactivated"
   },
   "permissionGroups": {
     "branches": "Branches",

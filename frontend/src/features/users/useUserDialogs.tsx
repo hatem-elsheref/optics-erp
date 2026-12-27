@@ -30,7 +30,7 @@ export function useUserDialogs() {
     if (!user || toggle.isPending) return
     // Switching off is confirmed first.
     if (user.is_active) setOpen({ kind: 'deactivate', user, opener })
-    else toggle.mutate({ id: user.id, active: true })
+    else toggle.mutate({ id: user.id, active: true, name: user.name })
   }
 
   const close = () => setOpen(null)
@@ -46,7 +46,7 @@ export function useUserDialogs() {
         user={user}
         returnFocus={open.opener}
         onClose={close}
-        onConfirm={() => toggle.mutate({ id: user.id, active: false })}
+        onConfirm={() => toggle.mutate({ id: user.id, active: false, name: user.name })}
       />
     )
   }
