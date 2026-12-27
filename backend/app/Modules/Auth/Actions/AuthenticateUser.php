@@ -74,11 +74,21 @@ final class AuthenticateUser
             'auth.login_failed',
             Severity::Warning,
             subject: $user,
-            subjectLabel: $credentials->login,
+            subjectLabel: $user->name ?? $this->mask($credentials->login),
             data: ['code' => $code],
         )));
 
         ApiError::make('login', $code);
+    }
+
+    /**
+     * Enough to recognise an attempt, never the whole text: people type their password into the login box.
+     */
+    private function mask(string $typed): string
+    {
+        $length = mb_strlen($typed);
+
+        return mb_substr($typed, 0, min(3, $length - 1)).'…('.$length.')';
     }
 
     /** Per shop, login and address. Lower-cased and unaccented, as the database compares usernames. */

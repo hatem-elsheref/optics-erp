@@ -99,11 +99,25 @@ it('audits success and failure', function () {
     expect($failed->severity)->toBe(Severity::Warning)
         ->and($failed->actor_id)->toBeNull()
         ->and($failed->subject_id)->toBe($this->user->id)
-        ->and($failed->subject_label)->toBe('mona')
+        ->and($failed->subject_label)->toBe($this->user->name)
         ->and(json_encode($failed->getAttributes()))->not->toContain('nope-nope')
         ->and($success->actor_id)->toBe($this->user->id)
         ->and($success->subject_id)->toBe($this->user->id);
 });
+
+it('never stores what was typed when no account matched', function (string $typed, string $label) {
+    ($this->login)($typed, 'whatever-pass')->assertStatus(422);
+
+    $failed = AuditEvent::query()->where('event', 'auth.login_failed')->sole();
+
+    expect($failed->subject_label)->toBe($label)
+        ->and($failed->subject_id)->toBeNull()
+        ->and(json_encode($failed->getAttributes(), JSON_UNESCAPED_UNICODE))->not->toContain($typed);
+})->with([
+    'a password typed as the login' => ['S3cret-Passw0rd!', 'S3c…(16)'],
+    'arabic' => ['كلمةالسر', 'كلم…(8)'],
+    'shorter than the mask' => ['abc', 'ab…(3)'],
+]);
 
 it('still allows login when the tenant is suspended', function () {
     $original = Tenant::findOrFail('test')->only('status');
