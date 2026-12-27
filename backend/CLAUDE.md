@@ -33,6 +33,16 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
 - Phones stored as E.164 (`+20…`).
 
+## List filters and CSV export
+- `?sort=` is a column, `-column` for descending (ties by id); `?status=active|inactive`; `?q=` is a contains search.
+  A value not allowed is 422 `in`. A cursor belongs to the sort and filters it came from.
+- `GET /api/users`: `q` (name, username, phone as `010…` or `+20…`; `search` is its old name), `role_id`, `branch_id`
+  (assigned), `status`, `sort` = `name` (default)|`created_at`|`last_login_at` (never signed in sorts as oldest).
+- `GET /api/branches`: `q` (name, code), `status`, `sort` = `code` (default)|`name`|`created_at`. `GET /api/roles`: `q` (name).
+- `GET /api/users/export`, `GET /api/audit/export`: the list's permission, filters and reach. `CsvDownload`: UTF-8 BOM,
+  headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000 rows (cut off silently), text starting
+  `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting writes **no** audit event.
+
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Auth\Controllers\ExportUsersController;
 use App\Modules\Auth\Controllers\PermissionCatalogueController;
 use App\Modules\Auth\Controllers\RoleController;
 use App\Modules\Auth\Controllers\UserActivationController;
@@ -30,7 +31,8 @@ Route::middleware('staff')->group(function (): void {
     | All take users.manage. Without branches.all: only people who work inside the actor's own branches, and in
     | at least one (GET otherwise is 404, a write is 422 beyond_own). Only an owner writes to an owner.
     |
-    | GET    /users                      Cursor list (search, per_page, cursor)
+    | GET    /users                      Cursor list (q, role_id, branch_id, status, sort, per_page, cursor)
+    | GET    /users/export               The same filters and sort as CSV
     | POST   /users                      Create
     | GET    /users/{user}               Show
     | PUT    /users/{user}               Full replace, password excepted
@@ -41,6 +43,7 @@ Route::middleware('staff')->group(function (): void {
     */
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::get('users/export', ExportUsersController::class)->name('users.export');
     Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('users/{user}/activate', [UserActivationController::class, 'activate'])->name('users.activate');
@@ -56,7 +59,7 @@ Route::middleware('staff')->group(function (): void {
     | Reading takes roles.manage or users.manage; writing takes roles.manage and branches.all.
     |
     | GET    /permissions     The permission catalogue, grouped
-    | GET    /roles           Cursor list with users_count (per_page, cursor)
+    | GET    /roles           Cursor list with users_count (q, per_page, cursor)
     | POST   /roles           Create
     | GET    /roles/{role}    Show
     | PUT    /roles/{role}    Full replace (never the owner role)

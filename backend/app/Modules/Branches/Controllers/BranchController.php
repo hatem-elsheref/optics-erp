@@ -21,7 +21,7 @@ final class BranchController extends Controller
 {
     public function index(ListBranchesRequest $request, ListBranches $listBranches): JsonResponse
     {
-        $page = $listBranches->handle($request->user(), (int) $request->validated('per_page', 25));
+        $page = $listBranches->handle($request->user(), $request->filters(), (int) $request->validated('per_page', 25));
 
         return CursorPage::response($page, BranchResource::class);
     }

@@ -146,6 +146,7 @@ it('answers with the user\'s role, branches and overrides', function () {
             'permissions_deny' => ['audit.view'],
             'is_active' => true,
             'last_login_at' => null,
+            'created_at' => $user->created_at->toIso8601String(),
         ]]);
 });
 

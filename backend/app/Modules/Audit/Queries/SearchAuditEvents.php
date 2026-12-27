@@ -7,6 +7,7 @@ namespace App\Modules\Audit\Queries;
 use App\Modules\Audit\Data\AuditFilters;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\User;
+use App\Modules\Branches\Models\Branch;
 use App\Shared\Http\CursorPage;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,16 @@ final class SearchAuditEvents
 
     /** @return CursorPaginator<int, AuditEvent> */
     public function handle(User $viewer, AuditFilters $filters): CursorPaginator
+    {
+        return CursorPage::of($this->matching($viewer, $filters), self::PER_PAGE);
+    }
+
+    /**
+     * The events the viewer may see, narrowed as asked, newest first. For the list and its export.
+     *
+     * @return Builder<AuditEvent>
+     */
+    public function matching(User $viewer, AuditFilters $filters): Builder
     {
         $events = $this->visibleTo($viewer, $filters->branchId);
 
@@ -46,7 +57,19 @@ final class SearchAuditEvents
             $events->where('occurred_at', '<=', $filters->to);
         }
 
-        return CursorPage::of($events->orderByDesc('occurred_at')->orderByDesc('id'), self::PER_PAGE);
+        return $events->orderByDesc('occurred_at')->orderByDesc('id');
+    }
+
+    /**
+     * The names of the branches the viewer may read the trail of: all, or those they are assigned to.
+     *
+     * @return array<array-key, string>
+     */
+    public function branchNames(User $viewer): array
+    {
+        $branches = $viewer->seesAllBranches() ? Branch::query()->get() : $viewer->branches;
+
+        return $branches->pluck('name', 'id')->all();
     }
 
     /**

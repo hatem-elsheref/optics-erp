@@ -23,7 +23,7 @@ final class RoleController extends Controller
 {
     public function index(ListRolesRequest $request, ListRoles $listRoles): JsonResponse
     {
-        $page = $listRoles->handle((int) $request->validated('per_page', 25));
+        $page = $listRoles->handle($request->validated('q'), (int) $request->validated('per_page', 25));
 
         return CursorPage::response($page, RoleResource::class);
     }

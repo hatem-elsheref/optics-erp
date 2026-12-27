@@ -24,7 +24,7 @@ Route::middleware('staff')->group(function (): void {
     /*
     |----- Branches — list, create, show, update — START --------------------
     |
-    | GET  /            Cursor list of reachable branches (per_page, cursor)
+    | GET  /            Cursor list of reachable branches (q, status, sort, per_page, cursor)
     | POST /            Create (branches.manage and branches.all)
     | GET  /{branch}    Show
     | PUT  /{branch}    Full replace (branches.manage)

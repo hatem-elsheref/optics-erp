@@ -32,6 +32,7 @@ final class UserResource extends JsonResource
             'permissions_deny' => $user->permissions_deny,
             'is_active' => $user->is_active,
             'last_login_at' => $user->last_login_at?->toIso8601String(),
+            'created_at' => $user->created_at?->toIso8601String(),
         ];
     }
 }

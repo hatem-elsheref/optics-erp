@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Audit\Controllers\ExportAuditEventsController;
 use App\Modules\Audit\Controllers\ListAuditEventsController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,9 +29,11 @@ Route::middleware('staff')->group(function (): void {
     |
     | GET    /audit-events    Cursor list (branch_id, actor_id, event, subject_type, subject_id, from, to, cursor).
     |                         from/to: YYYY-MM-DD (a whole Africa/Cairo day) or YYYY-MM-DDTHH:MM:SS+HH:MM; both inclusive.
+    | GET    /audit/export    The same filters and visibility as CSV. Writes no audit event.
     |
     */
     Route::get('audit-events', ListAuditEventsController::class)->name('audit-events.index');
+    Route::get('audit/export', ExportAuditEventsController::class)->name('audit-events.export');
     /*
     |----- Audit trail — END ------------------------------------------------
     */
