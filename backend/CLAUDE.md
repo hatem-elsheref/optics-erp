@@ -35,6 +35,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Databases `optics_central` and `optics_central_test`; the MySQL user needs `CREATE DATABASE` (one per tenant).
 - Copy `.env.example` to `.env`, set DB credentials, `php artisan key:generate`. Tests run on MySQL only.
 - Test DB credentials go in `.env.testing` (gitignored).
+- A shop's database is `TENANCY_DB_PREFIX` + its name (default `tenant_`; set your own on a shared dev machine). The
+  blueprint's `tenant:create` ignores it: use `platform:onboard`, or pass `--database`.
 
 ## Checks
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.

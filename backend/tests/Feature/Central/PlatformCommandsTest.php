@@ -23,7 +23,6 @@ uses(UsesTenant::class, WithoutTenantTransaction::class);
 
 // "zz-onb-" so a database made here can never be a developer's own shop.
 const SHOP = 'zz-onb-shop';
-const SHOP_DB = 'tenant_zz_onb_shop';
 const RESERVED = ['www', 'api', 'admin', 'app', 'mail', 'central', 'platform', 'static', 'assets'];
 
 beforeEach(function () {
@@ -47,6 +46,12 @@ afterEach(function () {
 
     DB::table('platform_audit_events')->delete();
 });
+
+/** The database a shop of this name gets, under the configured prefix. */
+function shopDb(string $name = SHOP): string
+{
+    return config('tenancy.database.prefix').str_replace('-', '_', $name).config('tenancy.database.suffix');
+}
 
 /** @param  array<string, mixed>  $options */
 function onboard(array $options = [], string $name = SHOP): array
@@ -174,7 +179,8 @@ it('is safe to run twice', function () {
 });
 
 it('finishes a shop that exists without an owner, leaving its profile as it was', function () {
-    Artisan::call('tenant:create', ['name' => SHOP]);
+    // The blueprint's command assumes "tenant_" unless told.
+    Artisan::call('tenant:create', ['name' => SHOP, '--database' => shopDb()]);
     Tenant::findOrFail(SHOP)->update(['name' => 'Kept', 'status' => TenantStatus::Suspended, 'max_branches' => 4, 'max_users' => 20]);
     $before = Tenant::findOrFail(SHOP)->only(['name', 'status', 'trial_ends_at', 'max_branches', 'max_users']);
 
@@ -188,8 +194,28 @@ it('finishes a shop that exists without an owner, leaving its profile as it was'
         ->and(PlatformAuditEvent::query()->sole()->data)->not->toHaveKeys(['max_users', 'trial_days']);
 });
 
+it('names a new shop database with the configured prefix', function () {
+    expect(onboard()[0])->toBe(0);
+
+    $database = Tenant::findOrFail(SHOP)->database()->getName();
+
+    expect($database)->toStartWith((string) config('tenancy.database.prefix'))
+        ->and($database)->toBe(shopDb())
+        ->and(databaseExists($database))->toBeTrue();
+});
+
+it('counts the prefix against the database name limit', function () {
+    // A valid shop name of 63 characters, one over the 64 once any prefix of two or more is added.
+    [$code, $output] = onboard(name: 'zz-onb-'.str_repeat('a', 56));
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('Invalid database name')
+        ->and(Tenant::query()->where('id', 'like', 'zz-onb-%')->exists())->toBeFalse();
+});
+
 it('never removes a shop it did not create', function () {
-    Artisan::call('tenant:create', ['name' => SHOP]);
+    // The blueprint's command assumes "tenant_" unless told.
+    Artisan::call('tenant:create', ['name' => SHOP, '--database' => shopDb()]);
     User::creating(fn () => throw new RuntimeException('boom'));
 
     try {
@@ -202,7 +228,7 @@ it('never removes a shop it did not create', function () {
         ->and($output)->toContain('boom')
         ->and(Tenant::find(SHOP))->not->toBeNull()
         ->and(DB::table('domains')->where('tenant_id', SHOP)->exists())->toBeTrue()
-        ->and(databaseExists(SHOP_DB))->toBeTrue();
+        ->and(databaseExists(shopDb()))->toBeTrue();
 });
 
 it('refuses while another run is onboarding the same name, touching nothing', function () {
@@ -219,7 +245,7 @@ it('refuses while another run is onboarding the same name, touching nothing', fu
         expect($code)->toBe(1)
             ->and($output)->toContain('already being onboarded')
             ->and(Tenant::find(SHOP))->toBeNull()
-            ->and(databaseExists(SHOP_DB))->toBeFalse();
+            ->and(databaseExists(shopDb()))->toBeFalse();
     } finally {
         DB::purge('other_run');
     }
@@ -245,7 +271,7 @@ it('says what was left behind when cleaning up fails too', function () {
     }
 
     expect($code)->toBe(1)
-        ->and($output)->toContain('boom', 'cannot drop', 'left behind', SHOP_DB, SHOP.'.optics.test');
+        ->and($output)->toContain('boom', 'cannot drop', 'left behind', shopDb(), SHOP.'.optics.test');
 });
 
 it('refuses reserved names and domains', function (array $options, string $name = SHOP) {
@@ -254,8 +280,8 @@ it('refuses reserved names and domains', function (array $options, string $name 
     expect($code)->toBe(1)
         ->and($output)->toContain('reserved')
         ->and(Tenant::query()->whereKey([$name, SHOP])->exists())->toBeFalse()
-        ->and(databaseExists('tenant_'.$name))->toBeFalse()
-        ->and(databaseExists(SHOP_DB))->toBeFalse();
+        ->and(databaseExists(shopDb($name)))->toBeFalse()
+        ->and(databaseExists(shopDb()))->toBeFalse();
 })->with([
     ...collect(RESERVED)
         ->mapWithKeys(fn (string $name): array => ["name {$name}" => [[], $name]])->all(),
@@ -288,7 +314,7 @@ it('refuses invalid input and creates nothing', function (array $options, string
     expect($code)->toBe(1)
         ->and($output)->toContain($message)
         ->and(Tenant::query()->where('id', 'like', 'zz-onb-%')->exists())->toBeFalse()
-        ->and(databaseExists(SHOP_DB))->toBeFalse();
+        ->and(databaseExists(shopDb()))->toBeFalse();
 })->with([
     'bad tenant name' => [[], 'Invalid tenant name', 'ZZ_Shop'],
     'bad domain' => [['--domain' => 'shop.example.com'], 'Invalid domain'],
@@ -305,17 +331,17 @@ it('refuses invalid input and creates nothing', function (array $options, string
 ]);
 
 it('refuses a domain or database that is already taken and leaves it alone', function () {
-    DB::statement('create database '.SHOP_DB);
+    DB::statement('create database '.shopDb());
 
     try {
         [$code, $output] = onboard();
 
         expect($code)->toBe(1)
             ->and($output)->toContain('already exists')
-            ->and(databaseExists(SHOP_DB))->toBeTrue()
+            ->and(databaseExists(shopDb()))->toBeTrue()
             ->and(Tenant::find(SHOP))->toBeNull();
     } finally {
-        DB::statement('drop database '.SHOP_DB);
+        DB::statement('drop database '.shopDb());
     }
 
     onboard(name: 'zz-onb-first');
@@ -336,7 +362,7 @@ it('removes a half-made shop so the same name can be tried again', function (Clo
         ->and(tenancy()->initialized)->toBeFalse()
         ->and(Tenant::find(SHOP))->toBeNull()
         ->and(DB::table('domains')->where('tenant_id', SHOP)->exists())->toBeFalse()
-        ->and(databaseExists(SHOP_DB))->toBeFalse()
+        ->and(databaseExists(shopDb()))->toBeFalse()
         ->and(PlatformAuditEvent::query()->exists())->toBeFalse();
 
     $repair();

@@ -138,7 +138,7 @@ final class OnboardTenant
     /** A database found under the new name belongs to something else: it is neither used nor, on failure, dropped. */
     private function newDatabase(string $name): string
     {
-        $database = 'tenant_'.str_replace('-', '_', $name);
+        $database = config('tenancy.database.prefix').str_replace('-', '_', $name).config('tenancy.database.suffix');
         $probe = new Tenant(['id' => $name, 'tenancy_db_name' => $database]);
 
         if (($error = $this->domains->databaseError($database)) !== null) {
