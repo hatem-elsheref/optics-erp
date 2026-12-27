@@ -94,3 +94,26 @@ it('revokes every session of one user only', function () {
 
     expect(DB::table('sessions')->pluck('id')->all())->toBe(['c']);
 });
+
+it('throttles password changes per person', function () {
+    ($this->login)($this->browser)->assertOk();
+
+    foreach (range(1, 5) as $attempt) {
+        ($this->change)(['current_password' => 'nope-nope'])->assertStatus(422);
+    }
+
+    $response = ($this->change)()
+        ->assertStatus(429)
+        ->assertJsonPath('errors.request.0.code', 'too_many_requests');
+
+    expect((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0)
+        ->and(Hash::check('secret-pass', $this->user->fresh()->password))->toBeTrue();
+
+    // Someone else at the same address is not held back.
+    User::factory()->owner()->create(['username' => 'nour', 'password' => 'secret-pass']);
+    $other = new SpaBrowser($this, rtrim($this->tenantUrl('/'), '/'));
+    $other->send('POST', '/api/auth/login', ['login' => 'nour', 'password' => 'secret-pass'])->assertOk();
+    $other->send('PUT', '/api/auth/password', [
+        'current_password' => 'secret-pass', 'password' => 'brand-new-pass', 'password_confirmation' => 'brand-new-pass',
+    ])->assertNoContent();
+});

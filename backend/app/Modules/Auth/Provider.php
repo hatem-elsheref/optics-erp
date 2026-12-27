@@ -9,8 +9,11 @@ use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Policies\RolePolicy;
 use App\Modules\Auth\Policies\UserPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Http\Controllers\CsrfCookieController;
@@ -26,6 +29,10 @@ final class Provider extends ServiceProvider
 
         // Sessions only: there is no token table, so a bearer header must not be looked up.
         Sanctum::getAccessTokenFromRequestUsing(static fn (): ?string => null);
+
+        // Each try at the current password is a guess at it, so a borrowed session gets few. Per shop and person.
+        RateLimiter::for('own-password', static fn (Request $request) => Limit::perMinute(5)
+            ->by(tenant()->getTenantKey().'|'.$request->user()->getAuthIdentifier()));
 
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(User::class, UserPolicy::class);

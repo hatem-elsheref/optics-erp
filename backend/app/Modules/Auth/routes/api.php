@@ -15,6 +15,6 @@ Route::post('login', LoginController::class)->name('auth.login');
 Route::middleware('staff')->group(function (): void {
     Route::post('logout', LogoutController::class)->name('auth.logout');
     Route::get('me', MeController::class)->name('auth.me');
-    Route::put('password', PasswordController::class)->name('auth.password');
+    Route::put('password', PasswordController::class)->middleware('throttle:own-password')->name('auth.password');
     Route::put('preferences', PreferencesController::class)->name('auth.preferences');
 });
