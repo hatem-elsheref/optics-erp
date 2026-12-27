@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Outlet, useLocation } from 'react-router'
+
+import { errorMessage } from '@/api/errors'
+import { onTenantSuspended, onUnauthorized } from '@/api/http'
+import { Button } from '@/components/ui/button'
+import { useMe } from '@/lib/session'
+import { useEndSession } from '@/lib/useSignOut'
+
+import { AuthProvider } from './AuthProvider'
+
+/** Layout route of everything behind sign-in. The one place that listens for 401 and 402. */
+export function RequireAuth() {
+  const { t } = useTranslation()
+  const { pathname, search, hash } = useLocation()
+  const endSession = useEndSession()
+  const [writeRefused, setWriteRefused] = useState(false)
+  const me = useMe()
+
+  useEffect(() => onUnauthorized(() => endSession(pathname + search + hash)), [endSession, pathname, search, hash])
+  useEffect(() => onTenantSuspended(() => setWriteRefused(true)), [])
+
+  // A failed refresh keeps the screen: what we know about the person still holds.
+  if (me.data) {
+    return (
+      <AuthProvider me={me.data} writeRefused={writeRefused}>
+        <Outlet />
+      </AuthProvider>
+    )
+  }
+
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6">
+      {me.isError && !me.isFetching ? (
+        <>
+          <p role="alert">{errorMessage(me.error)}</p>
+          <Button onClick={() => void me.refetch()}>{t('common.retry')}</Button>
+        </>
+      ) : (
+        <output>{t('common.loading')}</output>
+      )}
+    </main>
+  )
+}

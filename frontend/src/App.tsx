@@ -1,8 +1,8 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
-import { HomePage } from '@/features/home/HomePage'
+import { AppRoutes } from '@/AppRoutes'
 
-const router = createBrowserRouter([{ path: '*', element: <HomePage /> }])
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }])
 
 export function App() {
   return <RouterProvider router={router} />

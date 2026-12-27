@@ -6,7 +6,7 @@ describe('queryKeys', () => {
   it('roots every key at the tenant', () => {
     const keys = [
       queryKeys.all(),
-      queryKeys.me(),
+      queryKeys.auth.me(),
       queryKeys.permissions(),
       queryKeys.branches.list(),
       queryKeys.users.detail('1'),

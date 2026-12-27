@@ -6,10 +6,31 @@
     "cancel": "Cancel",
     "close": "Close",
     "saved": "Saved.",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "loading": "Loading…",
+    "retry": "Try again"
   },
   "home": {
     "title": "Welcome"
+  },
+  "auth": {
+    "title": "Sign in",
+    "login": "Mobile number or username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "nav": {
+    "label": "Main menu",
+    "home": "Home",
+    "branches": "Branches",
+    "roles": "Roles",
+    "users": "Users",
+    "audit": "Activity log",
+    "profile": "My account"
+  },
+  "shell": {
+    "branch": "Branch"
   },
   "errors": {
     "tenant_suspended": "The shop's subscription is suspended. You can only view data.",

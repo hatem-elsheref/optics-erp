@@ -1,0 +1,162 @@
+import { screen, waitFor } from '@testing-library/react'
+import { delay, http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { queryKeys } from '@/api/queryKeys'
+import { AppRoutes } from '@/AppRoutes'
+import i18n from '@/i18n'
+import ar from '@/i18n/ar.json'
+import { branchStore } from '@/lib/branchStore'
+import { csrf, makeMe, signedIn, unauthenticated } from '@/test/me'
+import { Path } from '@/test/Path'
+import { renderApp } from '@/test/render'
+import { server, url } from '@/test/server'
+
+const app = (route: string) =>
+  renderApp(
+    <>
+      <AppRoutes />
+      <Path />
+    </>,
+    { route },
+  )
+
+const path = () => screen.getByTestId('path').textContent
+
+function refuse(code: string, status = 422, params: Record<string, unknown> = {}) {
+  server.use(
+    http.post(url('/api/auth/login'), () =>
+      HttpResponse.json({ message: 'no', errors: { login: [{ code, params }] } }, { status }),
+    ),
+  )
+}
+
+/** Fills the form with the keyboard only. The login field has the focus to begin with. */
+async function signIn(user: ReturnType<typeof app>['user'], login = '01012345678') {
+  const field = await screen.findByLabelText(ar.auth.login)
+  await waitFor(() => expect(document.activeElement).toBe(field))
+  await user.keyboard(`${login}{Tab}secret123{Enter}`)
+}
+
+describe('signing in', () => {
+  beforeEach(() => void server.use(csrf()))
+
+  it('signs in by phone with the keyboard and lands on the home page', async () => {
+    let body: unknown
+    server.use(
+      http.post(url('/api/auth/login'), async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ data: makeMe() })
+      }),
+    )
+    const { user, client } = app('/login')
+
+    await signIn(user)
+
+    expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+    expect(path()).toBe('/')
+    expect(body).toEqual({ login: '01012345678', password: 'secret123' })
+    expect(client.getQueryData(queryKeys.auth.me())).toMatchObject({ id: 'u1' })
+    expect(branchStore.get()).toBe('b1')
+  })
+
+  it('returns to the page that asked for a sign-in', async () => {
+    server.use(
+      http.get(url('/api/auth/me'), unauthenticated),
+      http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe() })),
+    )
+    const { user } = app('/users')
+
+    await signIn(user)
+
+    expect(await screen.findByRole('heading', { name: ar.nav.users })).toBeTruthy()
+    expect(path()).toBe('/users')
+  })
+
+  it('takes the language of the person who signed in', async () => {
+    server.use(http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe({ locale: 'en' }) })))
+    const { user } = app('/login')
+
+    await signIn(user)
+
+    await waitFor(() => expect(i18n.language).toBe('en'))
+  })
+
+  it('shows wrong credentials under the login field', async () => {
+    refuse('invalid_credentials')
+    const { user } = app('/login')
+
+    await signIn(user)
+
+    const message = await screen.findByText(ar.errors.invalid_credentials)
+    const field = screen.getByLabelText(ar.auth.login)
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(field.getAttribute('aria-describedby')).toBe(message.id)
+    expect(path()).toBe('/login')
+  })
+
+  it('says how long to wait after too many attempts', async () => {
+    refuse('too_many_attempts', 429, { seconds: 42 })
+    const { user } = app('/login')
+
+    await signIn(user)
+
+    expect(await screen.findByText(ar.errors.too_many_attempts.replace('{{seconds}}', '42'))).toBeTruthy()
+  })
+
+  it('disables the button while it waits', async () => {
+    server.use(http.post(url('/api/auth/login'), () => delay('infinite')))
+    const { user } = app('/login')
+
+    await signIn(user)
+
+    const button = screen.getByRole('button', { name: ar.auth.signIn })
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(true))
+  })
+
+  it('asks for both fields without sending anything', async () => {
+    const { user } = app('/login')
+
+    await user.click(screen.getByRole('button', { name: ar.auth.signIn }))
+
+    expect(await screen.findAllByText(ar.errors.required)).toHaveLength(2)
+  })
+})
+
+describe('leaving', () => {
+  beforeEach(() => void server.use(csrf()))
+
+  async function leftTheApp(client: ReturnType<typeof app>['client']) {
+    await waitFor(() => expect(path()).toBe('/login'))
+    expect(client.getQueryData(queryKeys.auth.me())).toBeUndefined()
+    expect(branchStore.get()).toBeNull()
+  }
+
+  it('signs out from the user menu', async () => {
+    signedIn()
+    let loggedOut = false
+    server.use(
+      http.post(url('/api/auth/logout'), () => {
+        loggedOut = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const { user, client } = app('/')
+
+    await user.click(await screen.findByRole('button', { name: /منى/ }))
+    await user.click(await screen.findByRole('menuitem', { name: ar.auth.signOut }))
+
+    await leftTheApp(client)
+    expect(loggedOut).toBe(true)
+  })
+
+  it('goes to sign-in when the session has ended', async () => {
+    signedIn()
+    server.use(http.put(url('/api/auth/preferences'), unauthenticated))
+    const { user, client } = app('/')
+
+    await user.click(await screen.findByRole('button', { name: ar.common.language }))
+
+    await leftTheApp(client)
+  })
+})

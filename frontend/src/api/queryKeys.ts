@@ -16,7 +16,7 @@ function domain<Name extends string>(name: Name) {
 
 export const queryKeys = {
   all: root,
-  me: () => [...root(), 'auth', 'me'] as const,
+  auth: { me: () => [...root(), 'auth', 'me'] as const },
   permissions: () => [...root(), 'permissions'] as const,
   // Tenant-wide endpoints: the same answer whichever branch is active.
   branches: domain('branches'),
