@@ -1,12 +1,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import i18n from '@/i18n'
 import ar from '@/i18n/ar.json'
 import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
+import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
+import { searchOf } from '@/test/search'
 import { server, url } from '@/test/server'
 
 import type { AuditEvent } from './api'
@@ -187,5 +189,105 @@ describe('activity log', () => {
     open()
 
     expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+  })
+})
+
+describe('filters in the URL, details and export', () => {
+  const openAt = (route: string) =>
+    renderApp(
+      <>
+        <AppRoutes />
+        <Path />
+      </>,
+      { route },
+    )
+
+  it('keeps the filters in the URL, and clears them', async () => {
+    const reads = trail()
+    const view = openAt('/audit?event=auth.login_failed&from=2026-12-01')
+    await row('حاتم')
+    expect(reads[0]).toEqual({ event: 'auth.login_failed', from: '2026-12-01' })
+
+    await choose(view, ar.audit.branch, nasrCity.name)
+    await waitFor(() =>
+      expect(searchOf(screen.getByTestId('path'))).toEqual({
+        event: 'auth.login_failed',
+        from: '2026-12-01',
+        branch_id: nasrCity.id,
+      }),
+    )
+
+    await view.user.click(screen.getByRole('button', { name: ar.list.clearFilters }))
+    await waitFor(() => expect(searchOf(screen.getByTestId('path'))).toEqual({}))
+    await waitFor(() => expect(reads.at(-1)).toEqual({}))
+  })
+
+  it('tells "nothing yet" from "nothing for these filters"', async () => {
+    trail(() => page([]))
+    const view = openAt('/audit?event=role.deleted')
+
+    expect(await screen.findByText(ar.list.noResults)).toBeTruthy()
+    await view.user.click(screen.getAllByRole('button', { name: ar.list.clearFilters }).at(-1)!)
+    expect(await screen.findByText(ar.audit.empty)).toBeTruthy()
+  })
+
+  it('lights what changed, first, and leaves the rest quiet', async () => {
+    trail(() =>
+      page([
+        event({
+          event: 'branch.updated',
+          data: { before: { name: 'المعادي', phone: '0227' }, after: { name: 'المعادي', phone: '0228' } },
+        }),
+      ]),
+    )
+    const view = openAt('/audit')
+    await view.user.click(within(await row('حاتم')).getByRole('button', { name: ar.audit.details }))
+
+    const sheet = await screen.findByRole('dialog', { name: ar.audit.events.branch.updated })
+    const rows = within(sheet)
+      .getAllByRole('rowheader')
+      .map((header) => header.textContent)
+    expect(rows).toEqual([ar.audit.fields.phone, ar.audit.fields.name])
+    const phone = within(sheet).getByRole('rowheader', { name: ar.audit.fields.phone }).closest('tr')!
+    expect(phone.textContent).toContain(ar.audit.changed)
+    const name = within(sheet).getByRole('rowheader', { name: ar.audit.fields.name }).closest('tr')!
+    expect(name.textContent).not.toContain(ar.audit.changed)
+  })
+
+  describe('export', () => {
+    const clicked: HTMLAnchorElement[] = []
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => 'blob:audit')
+      URL.revokeObjectURL = vi.fn()
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this)
+      })
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      clicked.length = 0
+    })
+
+    it('downloads the trail with the filters on screen', async () => {
+      trail()
+      let asked: Record<string, string> | null = null
+      server.use(
+        http.get(url('/api/audit/export'), ({ request }) => {
+          asked = Object.fromEntries(new URL(request.url).searchParams)
+          return new HttpResponse('a,b', {
+            headers: { 'Content-Disposition': "attachment; filename*=UTF-8''audit-2026-12-27.csv" },
+          })
+        }),
+      )
+      const view = openAt('/audit?branch_id=b2&from=0002-01-01&to=2026-12-27')
+      await row('حاتم')
+
+      await view.user.click(screen.getByRole('button', { name: ar.list.export }))
+
+      await waitFor(() => expect(clicked).toHaveLength(1))
+      // A half-typed year is not sent, as in the list.
+      expect(asked).toEqual({ branch_id: 'b2', to: '2026-12-27' })
+      expect(clicked[0]!.download).toBe('audit-2026-12-27.csv')
+    })
   })
 })

@@ -1,76 +1,91 @@
-import { ChevronDownIcon } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { PanelLeftOpenIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { EventTile } from '@/components/EventIcon'
+import { Avatar } from '@/components/layout/Avatar'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ago } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 import type { AuditEvent } from './api'
-import { AuditDetails } from './AuditDetails'
 import { eventName, occurredAt } from './format'
 
-type Props = { events: AuditEvent[]; branches: Map<string, string> }
+type Props = {
+  events: AuditEvent[]
+  branches: Map<string, string>
+  stale?: boolean
+  /** The event whose details are open. */
+  openId?: string
+  onOpen: (event: AuditEvent, opener: HTMLElement) => void
+}
 
-/** A row with something recorded opens to show it. */
-export function AuditTable({ events, branches }: Props) {
+/** Who did what, to what, where and when. A row with something recorded opens its details beside the list. */
+export function AuditTable({ events, branches, stale, openId, onOpen }: Props) {
   const { t, i18n } = useTranslation()
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
-  const toggle = (id: string) =>
-    setOpen((held) => {
-      const next = new Set(held)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
 
   return (
-    <Table>
+    <Table className={cn('transition-opacity', stale && 'opacity-60')}>
       <TableHeader>
         <TableRow>
           <TableHead>{t('audit.when')}</TableHead>
           <TableHead>{t('audit.actor')}</TableHead>
           <TableHead>{t('audit.event')}</TableHead>
-          <TableHead>{t('audit.subject')}</TableHead>
-          <TableHead>{t('audit.branch')}</TableHead>
-          <TableHead>{t('audit.details')}</TableHead>
+          <TableHead className="max-md:hidden">{t('audit.subject')}</TableHead>
+          <TableHead className="max-lg:hidden">{t('audit.branch')}</TableHead>
+          <TableHead className="w-12">
+            <span className="sr-only">{t('audit.details')}</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {events.map((event) => {
-          const expanded = open.has(event.id)
           const details = Object.keys(event.data).length > 0 || event.reason !== null
           return (
-            <Fragment key={event.id}>
-              <TableRow>
-                <TableCell className="whitespace-nowrap">{occurredAt(event.occurred_at, i18n.language)}</TableCell>
-                <TableCell>{event.actor_name ?? '—'}</TableCell>
-                <TableCell>{eventName(t, event.event)}</TableCell>
-                <TableCell>
-                  <bdi>{event.subject_label ?? '—'}</bdi>
-                </TableCell>
-                <TableCell>{branches.get(event.branch_id ?? '') ?? '—'}</TableCell>
-                <TableCell>
-                  {details && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t('audit.details')}
-                      aria-expanded={expanded}
-                      onClick={() => toggle(event.id)}
-                    >
-                      <ChevronDownIcon aria-hidden className={cn(expanded && 'rotate-180')} />
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-              {expanded && (
-                <TableRow className="bg-muted/30">
-                  <TableCell colSpan={6}>
-                    <AuditDetails event={event} branches={branches} />
-                  </TableCell>
-                </TableRow>
-              )}
-            </Fragment>
+            <TableRow key={event.id} data-state={openId === event.id ? 'selected' : undefined}>
+              <TableCell className="whitespace-nowrap">
+                <span className="block text-sm tabular-nums">{occurredAt(event.occurred_at, i18n.language)}</span>
+                <span aria-hidden className="block text-xs text-muted-foreground">
+                  {ago(event.occurred_at, i18n.language)}
+                </span>
+              </TableCell>
+              <TableCell>
+                {event.actor_name ? (
+                  <span className="flex items-center gap-2.5">
+                    <Avatar name={event.actor_name} tone="neutral" className="size-7 text-xs" />
+                    <bdi className="truncate font-semibold">{event.actor_name}</bdi>
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </TableCell>
+              <TableCell>
+                <span className="flex items-center gap-2.5">
+                  <EventTile event={event.event} className="size-7 rounded-lg [&_svg]:size-3.5" />
+                  <span>{eventName(t, event.event)}</span>
+                </span>
+              </TableCell>
+              <TableCell className="max-w-56 truncate max-md:hidden">
+                <bdi>{event.subject_label ?? '—'}</bdi>
+              </TableCell>
+              <TableCell className="text-muted-foreground max-lg:hidden">
+                {event.branch_id ? (branches.get(event.branch_id) ?? '—') : t('audit.shop')}
+              </TableCell>
+              <TableCell className="px-2 text-end">
+                {details && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t('audit.details')}
+                    aria-expanded={openId === event.id}
+                    aria-haspopup="dialog"
+                    onClick={(click) => onOpen(event, click.currentTarget)}
+                  >
+                    <PanelLeftOpenIcon aria-hidden className="ltr:rotate-180" />
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
           )
         })}
       </TableBody>

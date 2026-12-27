@@ -308,7 +308,18 @@
       "permissions": "Permissions",
       "permissions_grant": "Extra permissions",
       "permissions_deny": "Removed permissions"
-    }
+    },
+    "description": "Every change in the shop: who made it, where and when. Nothing here can be edited.",
+    "emptyHint": "Events appear here as soon as someone works in the shop.",
+    "fromShort": "From",
+    "toShort": "To",
+    "shop": "Shop",
+    "ip": "IP address",
+    "device": "Device",
+    "changes": "What changed",
+    "recorded": "Recorded",
+    "changed": "changed",
+    "diffHint": "Changed fields come first, before in red and after in green."
   },
   "profile": {
     "changePassword": "Change password",
