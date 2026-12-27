@@ -1,4 +1,7 @@
 {
+  "app": {
+    "name": "Nazzara"
+  },
   "common": {
     "appName": "Optics ERP",
     "language": "العربية",
@@ -13,7 +16,8 @@
     "loadMore": "Load more",
     "screenFailed": "This page could not be shown. Reload it.",
     "reload": "Reload",
-    "deleted": "Deleted."
+    "deleted": "Deleted.",
+    "shown": "Showing {{count}}"
   },
   "home": {
     "title": "Welcome"
@@ -23,7 +27,11 @@
     "login": "Mobile number or username",
     "password": "Password",
     "signIn": "Sign in",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "subtitle": "Sign in to run your shop and its branches.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "capsLock": "Caps Lock is on"
   },
   "nav": {
     "label": "Main menu",
@@ -35,7 +43,20 @@
     "profile": "My account"
   },
   "shell": {
-    "branch": "Branch"
+    "branch": "Branch",
+    "switchBranch": "Switch branch",
+    "yourBranch": "Your branch",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "openMenu": "Open menu",
+    "search": "Search or jump to…",
+    "breadcrumb": "Breadcrumb",
+    "toLight": "Light theme",
+    "toDark": "Dark theme",
+    "account": "Your account",
+    "more": "More",
+    "quickNav": "Quick navigation",
+    "skip": "Skip to content"
   },
   "branches": {
     "add": "Add branch",
@@ -256,5 +277,27 @@
     "alpha_dash": "Use only English letters, numbers, - and _.",
     "unknown": "Something went wrong. Try again.",
     "network": "Cannot reach the server. Check your connection."
+  },
+  "alerts": {
+    "title": "Alerts",
+    "sub": "The latest activity in your shop",
+    "none": "Nothing new",
+    "noneHint": "Your shop's latest activity shows here.",
+    "noAccess": "No alerts for you right now.",
+    "viewAll": "Open the activity log"
+  },
+  "command": {
+    "title": "Command palette",
+    "placeholder": "Type a page or a command…",
+    "empty": "No results.",
+    "navigate": "Go to",
+    "branches": "Switch branch",
+    "preferences": "Preferences",
+    "account": "Account",
+    "toggleLanguage": "Switch to Arabic",
+    "select": "select",
+    "move": "navigate",
+    "close": "close",
+    "current": "current"
   }
 }
