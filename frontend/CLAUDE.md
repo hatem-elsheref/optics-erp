@@ -24,28 +24,41 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 
 `src/features/branches/` is the model for a list-and-form screen:
 
-- `api.ts` (types, requests), `hooks.ts` (`useInfiniteQuery`; one place that invalidates after writes), `schema.ts`,
-  `<Name>Page.tsx` (heading, add button, loading/error/empty, load more, which dialog is open),
-  `<Name>Table.tsx`, `<Name>Form.tsx` (dialog), `<Name>Page.test.tsx` (renders `<AppRoutes />`).
+- `api.ts` (types, requests), `hooks.ts` (`useQuery` + `keepPreviousData` per page; one place that invalidates after
+  writes), `schema.ts`, `<Name>Page.tsx` (heading, add button with `data-new-item`, toolbar, table, `ListStatus`,
+  which dialog is open), `<Name>Table.tsx` (`use<Name>Columns()` → `Column<Row>[]`), `<Name>Form.tsx` (sheet),
+  `<Name>Page.test.tsx` (renders `<AppRoutes />`).
 - Rows are focusable and Enter edits; the dialog gets the opener and gives the focus back to it, stays open while
   saving (but can be closed when the save is paused because the browser is offline), and is mounted only while open.
 - A write closes the dialog on success; invalidate without awaiting.
 - A button that is busy takes `aria-disabled` and a guard, not `disabled`, so the keyboard keeps its place.
-- An action that takes something away (deactivate) is confirmed in a dialog that names the item.
+- An action that takes something away (deactivate) is confirmed in a dialog that names the item. Switching on/off is
+  optimistic (`switchActiveAhead`, rolled back on failure) and switching off toasts an Undo (`toastSwitch`,
+  `@/lib/optimistic`) that calls the reverse endpoint.
 - A list another feature also picks from (roles, branches) has its type and request in `src/lib/<name>.ts`,
   with a `useAll<Name>()` hook (every page) for pickers.
-- `<ListStatus list={…} />` (`src/components`) under an infinite list: loading, error with retry, load more; pass `shown` for the count bar.
-- List toolbars (`src/components/data`): `useListParams(names)` (`@/lib/useListParams`) keeps search, filters and
-  `sort` in the URL (replace, not push) and gives `sent` for the request and the key; `SearchInput` (debounced 300 ms,
-  `q`), `FilterSelect`, `Segmented`, `Toolbar` (with "clear filters"; the sort is kept), `SortableHead` + `nextSort`
-  (`aria-sort`), `ListEmpty` (nothing yet vs no results), `ExportButton` (`apiDownload` + `saveFile`).
+- Lists are numbered pages (`page`, `per_page`; `meta` = `PageMeta` in `@/lib/paging`). `useListParams(names)`
+  (`@/lib/useListParams`) keeps search, filters, `sort` (replace) and `page` (push) in the URL; `per_page` is the
+  saved choice (`usePageSize`, 10/15/25/50/100). Send `params.request`; a filter change goes back to page 1.
+- `<ListStatus list={…} paging={params} />` (`src/components`) under a list: skeleton, error with retry, and the
+  `Pager` ("1–15 من 240", first/prev, 1 … 4 5 6 … 16, next/last, rows per page).
+- `DataTable` (`src/components/data`, TanStack Table v9) draws the rows from `Column<Row>[]` (`columns.ts`: `sort`,
+  `numeric`, `hideBelow`, `hideable`, `card`) via `useColumns(tableId, …)`, which keeps column visibility per table
+  in localStorage (`ColumnsMenu` switches them). Server sort through `SortableHead` + `nextSort` (`aria-sort`); sticky
+  header; focusable rows (Enter opens); `cards` turns rows into cards under 768px. Cells must not be new components
+  each render (they are rendered through a stable `renderCell`).
+- `DataToolbar` fixes the order of every list toolbar: search, filters, then **"Clear filters", always shown, always
+  the last item of the filter group, disabled while nothing is set** (the sort is not a filter); columns/export/primary
+  at the far end. Under 640px the filters fold into a bottom sheet behind "Filters (n)", Clear still last there.
+  `SearchInput` (debounced 300 ms, `q`, `/` focuses it), `FilterSelect` (Select, or Combobox when searchable or > 8
+  options), `Segmented`, `DateRangePicker`, `ListEmpty`, `ExportButton` (`apiDownload` + `saveFile`).
 - Row actions sit behind `RowActions` (⋮): an item gets the ⋮ button as its opener, and what it opens is opened after
   the menu closes. Tests use `rowMenu` / `rowAction` from `@/test/rowMenu`.
 - Long add/edit forms are a `FormSheet` (inline-end sheet, `FormSection` headings, sticky footer); confirmations stay
   dialogs. Lists keep the previous rows while a new search loads (`keepPreviousData`); a write patches every cached
   page of its domain with `patchPages` (`@/lib/patchPages`).
 - `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
-- An infinite list adds `{ paged: true }` to its key.
+- A paged list adds `{ paged: true, ...request }` to its key.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
   from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`
   (a list of permissions means any one of them).
@@ -73,15 +86,35 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   and `PasswordInput` take a leading `icon`.
 - Shell (`src/components/layout`): `AppShell` (sidebar on `lg`+, sheet + `BottomNav` + `MoreSheet` below),
   `DesktopSidebar` + `Sidebar` (normal, rail or hover rail from the appearance store; the fold button switches normal and rail), `BranchSwitcher` (the branch card), `Header`, `Breadcrumb`,
-  `AlertsBell`, `CommandPalette` (Ctrl/⌘+K). A new screen is one entry in `screens.ts`: menu, breadcrumb, palette and
-  bottom bar all read it through `useScreens()` (permission-gated).
+  `AlertsBell`, `CommandPalette` (Ctrl/⌘+K), `ShortcutsDialog` (`?`; keys in `shortcuts.ts`/`useShortcuts`: `g`+H/U/B/A/S,
+  `/`, `n`, by physical key), `TopProgress` (mutations and lazy screens), `OfflineBanner`. A new screen is one entry in
+  `screens.ts`: menu, breadcrumb, palette, title and bottom bar all read it through `useScreens()` (permission-gated).
+  The tab title is `<page> · <shop> · نظّارة` (`useDocumentTitle`); the favicon follows the theme colour.
+- Unknown paths render `NotFoundPage`, a missing permission `ForbiddenPage`, a broken or unfetchable screen
+  `ScreenFailedPage` (500 / offline) — all `ErrorPage` inside the shell. A 401 under an open screen shows
+  `SessionExpiredDialog`; signing in again returns to the same URL.
 - A screen: `<PageHeader title description actions />` (its one h1), content in cards or `<Table>` (a card already;
   `numeric` on figure columns), `<EmptyState>` for nothing / failure, `<ListStatus>` under paged lists, `<Loader>` or
   the skeletons (`TableSkeleton`, `CardSkeleton`, `RowsSkeleton`) while loading.
 - Primitives (`src/components/ui`): button (`loading`, `ghost`, `outline`, `destructive`, `destructive-ghost`, icon
-  sizes), badge (`tone`), input/textarea, password-input, field, select, checkbox, switch, segmented, dialog, sheet
+  sizes), badge (`tone`), input/textarea, password-input, field, checkbox, switch, segmented, dialog, sheet
   (`start` | `end` | `bottom`), popover, tooltip (`<Hint label>`), dropdown-menu, command, separator, skeleton,
-  empty-state, page-header, pager (`LoadMore`). Shared class strings live in `control.ts`.
+  empty-state, page-header, tabs. Shared class strings live in `control.ts`.
+- Pickers (Headless UI, ported from Borshama): `Select` (listbox: groups, hint, picture), `Combobox` (type to filter
+  with Arabic letter folding, clear, server search, create), `MultiCombobox` (chips). Inside a Radix dialog/sheet they
+  work through `@/lib/dropdown` (focus bridge; Escape and outside presses close the panel first). Tests pick with
+  `pick` / `picker` / `option` from `@/test/pick`.
+- Dates and times (react-day-picker 9): `DatePicker`, `DateRangePicker` (presets by Cairo's calendar),
+  `TimePicker` (`HH:mm`; types "2:30 م"/"14:30"/"930", lists, arrows, 12h with ص/م or 24h), `DateTimePicker`
+  (Cairo wall time in, an instant with its offset out; `@/lib/clock`). All take bare values for a `Controller`.
+- Motion (`motion/react`): numbers in `@/lib/motion` (150–250 ms, ease-out, no springs); `MotionConfig
+reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/segment indicators glide; first-load
+  rows stagger (≤ 8). Tests skip animations (`setup.ts`).
+- `FormSheet` takes `dirty` (usually `form.formState.isDirty && !busy`): closing asks `DiscardDialog`, leaving warns.
+  Its cancel button is `FormSheetCancel`. `CopyButton` copies a value with a "copied" tick; `RelativeTime` shows
+  "5 minutes ago" with the exact Cairo time on hover and focus.
+- PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
+  `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
 
 ## HTTP
 
@@ -93,7 +126,8 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   a request cancelled through its `signal` (AbortError). Never show `message` (server or browser English): use
   `errorMessage(error)` from `@/api/errors`.
 - `onUnauthorized` / `onTenantSuspended` report 401 / 402; the app shell subscribes once.
-- Lists are cursor-paginated (`meta.next_cursor`): use `useInfiniteQuery`.
+- Lists are numbered pages (`meta.current_page`, `last_page`, `total`, `from`, `to`): `useQuery` per page with
+  `keepPreviousData`; pickers that need every row use `allPages` (`useAll<Name>()`).
 - Nothing secret goes in localStorage: sign-in is the session cookie.
 
 ## Query keys
@@ -139,8 +173,9 @@ react-hook-form + zod + `<Field>` + `applyServerErrors`. The working example is 
 - Name form fields as the API does (`branch_ids`, `role_id`).
 - zod messages are translations (`t('errors.required')`); build the schema inside the component or a `(t) => schema`.
 - On error: `const rest = applyServerErrors(form, error); if (rest) toast.error(rest)`.
-- `<Field error={…}>{(control) => <Input {...control} {...form.register('name')} />}</Field>`. For Radix controls
-  (`Select`, `Checkbox`) use `Controller` and spread `control` on the trigger.
+- `<Field error={…}>{(control) => <Input {...control} {...form.register('name')} />}</Field>`. For controlled
+  pickers (`Select`, `Combobox`, `MultiCombobox`, `Checkbox`, the date and time pickers) use `Controller` and spread
+  `control` on the picker.
 - Disable submit while pending.
 
 ## Words and direction
