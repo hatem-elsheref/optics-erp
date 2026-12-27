@@ -12,7 +12,8 @@
     "edit": "Edit",
     "loadMore": "Load more",
     "screenFailed": "This page could not be shown. Reload it.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "deleted": "Deleted."
   },
   "home": {
     "title": "Welcome"
@@ -71,6 +72,40 @@
     "notYours": "You do not have this permission.",
     "deleteTitle": "Delete the role {{name}}?",
     "deleteBody": "A deleted role cannot be brought back."
+  },
+  "users": {
+    "add": "Add user",
+    "edit": "Edit user",
+    "name": "Name",
+    "phone": "Mobile number",
+    "username": "Username",
+    "loginHint": "They sign in with the mobile number or the username. Fill in at least one.",
+    "password": "Password",
+    "role": "Role",
+    "chooseRole": "Choose a role",
+    "branches": "Branches",
+    "inactiveBranch": "inactive",
+    "allBranches": "This person has access to all branches.",
+    "grant": "Extra permissions",
+    "deny": "Removed permissions",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "actions": "Actions",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "deactivateTitle": "Deactivate {{name}}?",
+    "deactivateBody": "They are signed out and cannot sign in until activated again.",
+    "resetPassword": "Reset password",
+    "resetTitle": "New password for {{name}}",
+    "resetBody": "They are signed out on every device and sign in with the new password.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "passwordReset": "Password changed.",
+    "ownPassword": "To change your password,",
+    "profile": "go to your account",
+    "beyond": "Has more access than you",
+    "empty": "No users."
   },
   "permissionGroups": {
     "branches": "Branches",

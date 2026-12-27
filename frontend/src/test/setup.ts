@@ -1,4 +1,5 @@
 import { cleanup } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { resetHttpState } from '@/api/http'
@@ -11,6 +12,8 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 
 afterEach(async () => {
   cleanup()
+  // The toast store is global: without this a later test finds an earlier one's message.
+  toast.dismiss()
   server.resetHandlers()
   resetHttpState()
   branchStore.clear()

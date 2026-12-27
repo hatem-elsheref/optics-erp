@@ -13,6 +13,8 @@ import { HomePage } from '@/features/home/HomePage'
 const BranchesPage = lazy(async () => ({ default: (await import('@/features/branches/BranchesPage')).BranchesPage }))
 const RolesPage = lazy(async () => ({ default: (await import('@/features/roles/RolesPage')).RolesPage }))
 
+const UsersPage = lazy(async () => ({ default: (await import('@/features/users/UsersPage')).UsersPage }))
+
 /** A new screen replaces its `EmptyPage` here. */
 export function AppRoutes() {
   return (
@@ -29,7 +31,7 @@ export function AppRoutes() {
             <Route path={screens.roles.path} element={<RolesPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.users.permission} />}>
-            <Route path={screens.users.path} element={<EmptyPage title={screens.users.label} />} />
+            <Route path={screens.users.path} element={<UsersPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.audit.permission} />}>
             <Route path={screens.audit.path} element={<EmptyPage title={screens.audit.label} />} />

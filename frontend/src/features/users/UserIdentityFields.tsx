@@ -1,0 +1,36 @@
+import type { UseFormReturn } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+
+import type { UserValues } from './schema'
+
+type Props = { form: UseFormReturn<UserValues>; creating: boolean }
+
+/** Who they are and how they sign in. A password is set here only for someone new. */
+export function UserIdentityFields({ form, creating }: Props) {
+  const { t } = useTranslation()
+  const { errors } = form.formState
+
+  return (
+    <>
+      <Field label={t('users.name')} error={errors.name?.message}>
+        {(control) => <Input {...control} {...form.register('name')} autoComplete="off" />}
+      </Field>
+      <Field label={t('users.phone')} hint={t('users.loginHint')} error={errors.phone?.message}>
+        {(control) => <Input {...control} {...form.register('phone')} type="tel" dir="ltr" autoComplete="off" />}
+      </Field>
+      <Field label={t('users.username')} error={errors.username?.message}>
+        {(control) => <Input {...control} {...form.register('username')} dir="ltr" autoComplete="off" />}
+      </Field>
+      {creating && (
+        <Field label={t('users.password')} error={errors.password?.message}>
+          {(control) => (
+            <Input {...control} {...form.register('password')} type="password" dir="ltr" autoComplete="new-password" />
+          )}
+        </Field>
+      )}
+    </>
+  )
+}

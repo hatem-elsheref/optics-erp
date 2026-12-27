@@ -32,6 +32,8 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - A write closes the dialog on success; invalidate without awaiting.
 - A button that is busy takes `aria-disabled` and a guard, not `disabled`, so the keyboard keeps its place.
 - An action that takes something away (deactivate) is confirmed in a dialog that names the item.
+- A list another feature also picks from (roles, branches) has its type and request in `src/lib/<name>.ts`,
+  with a `useAll<Name>()` hook (every page) for pickers.
 - `<ListStatus list={…} />` (`src/components`) under an infinite list: loading, error with retry, load more.
 - `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
 - An infinite list adds `{ paged: true }` to its key.

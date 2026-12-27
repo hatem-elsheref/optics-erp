@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
+import { listRoles, type Role, type RolePage } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
 
-import { deleteRole, listPermissions, listRoles, saveRole, type Role, type RoleInput, type RolePage } from './api'
+import { deleteRole, listPermissions, saveRole, type RoleInput } from './api'
 
 // `paged`: the cache holds pages, so a plain list of roles elsewhere must not share the key.
 const listKey = () => queryKeys.roles.list({ paged: true })
@@ -32,6 +33,8 @@ function useRefresh() {
     )
     // Not awaited: the write is done, and the screen should not wait for every page to be read again.
     void client.invalidateQueries({ queryKey: queryKeys.roles.all() })
+    // The staff list shows role names.
+    void client.invalidateQueries({ queryKey: queryKeys.users.all() })
   }
 }
 
@@ -58,7 +61,7 @@ export function useDeleteRole() {
   const refresh = useRefresh()
   return useMutation({
     mutationFn: (id: string) => deleteRole(id),
-    meta: { done: 'common.saved', handlesError: true },
+    meta: { done: 'common.deleted', handlesError: true },
     onSuccess: (_data, id) => refresh((roles) => roles.filter((role) => role.id !== id)),
   })
 }

@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input'
 
 import { useRoleAccess } from './access'
 import type { Role } from './api'
-import { useSaveRole } from './hooks'
+import { usePermissionCatalogue, useSaveRole } from './hooks'
 import { PermissionChecklist } from './PermissionChecklist'
 import { roleSchema } from './schema'
 
@@ -44,11 +44,14 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
     if (rest) toast.error(rest)
   })
   const { errors } = form.formState
+  const catalogue = usePermissionCatalogue()
   // Closing mid-save would lose the errors that may come back. A save paused for lack of a connection may wait long.
   const busy = save.isPending && !save.isPaused
+  // Without the catalogue the person cannot see what they would be saving.
+  const blocked = save.isPending || !catalogue.data
 
   const submit = form.handleSubmit((values) => {
-    if (!lock && !save.isPending) save.mutate(values, { onSuccess: onClose })
+    if (!lock && !blocked) save.mutate(values, { onSuccess: onClose })
   })
 
   return (
@@ -88,7 +91,7 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
               <Button variant="outline" aria-disabled={busy || undefined} onClick={() => void (busy || onClose())}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" aria-disabled={save.isPending || undefined}>
+              <Button type="submit" aria-disabled={blocked || undefined}>
                 {t('common.save')}
               </Button>
             </DialogFooter>

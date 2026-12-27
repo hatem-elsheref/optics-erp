@@ -190,6 +190,52 @@ describe('adding and editing', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('sends what it keeps and leaves out what was unticked', async () => {
+    const role: Role = { ...cashier, permissions: ['branches.manage', 'audit.view'] }
+    list(role)
+    let body: unknown
+    server.use(
+      http.put(url('/api/roles/r2'), async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ data: role })
+      }),
+    )
+    const { user, client, dialog } = await openRole(role, ar.common.edit)
+    client.setQueryData(queryKeys.users.all(), [])
+
+    await user.click(box(dialog, ar.permissions.branches.manage))
+    await user.click(within(dialog).getByRole('button', { name: ar.common.save }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(body).toEqual({ name: role.name, permissions: ['audit.view'] })
+    // The staff list shows role names.
+    expect(client.getQueryState(queryKeys.users.all())?.isInvalidated).toBe(true)
+  })
+
+  it.each([
+    ['loading', () => delay('infinite')],
+    ['refused', () => new HttpResponse(null, { status: 403 })],
+  ])('cannot save while the permissions are %s', async (_name, answer) => {
+    list(cashier)
+    let sent = 0
+    server.use(
+      http.get(url('/api/permissions'), async () => (await answer()) ?? new HttpResponse(null)),
+      http.put(url('/api/roles/r2'), () => {
+        sent += 1
+        return HttpResponse.json({ data: cashier })
+      }),
+    )
+    const view = open()
+    await view.user.click(within(await row(cashier.name)).getByRole('button', { name: ar.common.edit }))
+    const form = await dialog()
+    const save = within(form).getByRole('button', { name: ar.common.save })
+
+    await view.user.click(save)
+
+    expect(save.getAttribute('aria-disabled')).toBe('true')
+    expect(sent).toBe(0)
+  })
+
   it('shows the saved row at once, before the list is read again', async () => {
     let saved = false
     server.use(
@@ -256,7 +302,8 @@ describe('adding and editing', () => {
 })
 
 describe('deleting', () => {
-  beforeEach(() => void signedIn())
+  // Deleting takes holding all the role holds.
+  beforeEach(() => void signedIn(makeMe({ permissions: everything })))
 
   const title = (role: Role) => ar.roles.deleteTitle.replace('{{name}}', role.name)
 
@@ -297,6 +344,16 @@ describe('deleting', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(screen.queryByRole('cell', { name: keeper.name })).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: ar.nav.roles })))
+    expect(await screen.findByText(ar.common.deleted)).toBeTruthy()
+  })
+
+  it('is not offered for a role that holds more than the person does', async () => {
+    signedIn()
+    list(keeper, cashier)
+    open()
+
+    expect(button(ar.roles.delete, await row(keeper.name))).toBeNull()
+    expect(button(ar.roles.delete, await row(cashier.name))).toBeTruthy()
   })
 
   it('says in the dialog how many still have the role', async () => {

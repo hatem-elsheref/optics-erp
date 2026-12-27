@@ -1,8 +1,9 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
+import { listBranches } from '@/lib/branches'
 
-import { listBranches, saveBranch, setBranchActive, type BranchInput } from './api'
+import { saveBranch, setBranchActive, type BranchInput } from './api'
 
 export const useBranches = () =>
   useInfiniteQuery({

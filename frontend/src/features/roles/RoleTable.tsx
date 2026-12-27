@@ -51,7 +51,8 @@ export function RoleTable({ roles, onOpen, onDelete }: Props) {
                 <Button variant="outline" size="sm" onClick={(event) => onOpen(role, event.currentTarget)}>
                   {t(lockOf(role) ? 'roles.view' : 'common.edit')}
                 </Button>
-                {canWrite && !role.is_system && (
+                {/* Deleting is bounded as editing is (backend `DeleteRole`). */}
+                {canWrite && !role.is_system && lockOf(role) !== 'beyond' && (
                   <Button variant="ghost" size="sm" onClick={(event) => onDelete(role, event.currentTarget)}>
                     {t('roles.delete')}
                   </Button>
