@@ -3,6 +3,7 @@
 use App\Modules\Auth\Middleware\EnsureUserIsActive;
 use App\Shared\Http\ApiError;
 use App\Shared\Http\ErrorEnvelope;
+use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
 use Best\Blueprint\Http\Middleware\ScopeSessionToDomain;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -28,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureUserIsActive::class);
         // The branch is chosen before route models are looked up, so the branch scope filters them.
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveBranch::class);
+        // A suspended tenant's write is refused (402) before the branch or any bound model is looked at.
+        $middleware->prependToPriorityList(ResolveBranch::class, EnsureTenantIsUsable::class);
         // There is no login page to redirect to: a guest gets 401.
         $middleware->redirectGuestsTo(fn () => null);
     })

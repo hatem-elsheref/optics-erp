@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Platform\Enums\TenantStatus;
+use App\Modules\Platform\Models\Tenant;
 use App\Shared\Branching\CurrentBranch;
+use App\Shared\Tenancy\TenantProfile;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Fixtures\BranchOwnedThing;
 use Tests\Support\SpaBrowser;
@@ -16,6 +19,8 @@ beforeEach(function () {
         Route::get('branch', fn () => ['data' => app(CurrentBranch::class)->id()]);
         Route::get('things/{thing}', fn (BranchOwnedThing $thing) => ['data' => $thing->id]);
         Route::get('boom', fn () => abort(404));
+        Route::post('branch', fn () => ['data' => 'written']);
+        Route::post('things/{thing}', fn (BranchOwnedThing $thing) => ['data' => $thing->id]);
     });
 
     $role = Role::factory()->create(['permissions' => []]);
@@ -94,3 +99,24 @@ it('resolves the branch before route models are bound', function () {
         ->assertNotFound()
         ->assertJsonPath('errors.resource.0.code', 'not_found');
 });
+
+it('refuses a write on a suspended tenant before looking at the branch or the bound model', function (string $path) {
+    // The tenant record is central, so the wrapping tenant transaction does not roll this back.
+    $original = Tenant::findOrFail('test')->only(['status', 'trial_ends_at']);
+
+    try {
+        Tenant::findOrFail('test')->update(['status' => TenantStatus::Suspended]);
+        TenantProfile::forget('test');
+
+        $this->actingAs($this->user, 'sanctum')
+            ->postJson($this->tenantUrl($path))
+            ->assertStatus(402)
+            ->assertJsonPath('errors.tenant.0.code', 'tenant_suspended');
+    } finally {
+        Tenant::findOrFail('test')->update($original);
+        TenantProfile::forget('test');
+    }
+})->with([
+    'no branch header' => ['/api/_test/branch'],
+    'missing bound model' => ['/api/_test/things/01ARZ3NDEKTSV4RRFFQ69G5FAV'],
+]);
