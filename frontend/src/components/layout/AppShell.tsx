@@ -12,6 +12,7 @@ import { CommandPalette } from './CommandPalette'
 import { DesktopSidebar } from './DesktopSidebar'
 import { Header } from './Header'
 import { MoreSheet } from './MoreSheet'
+import { OfflineBanner } from './OfflineBanner'
 import { ScreenBoundary } from './ScreenBoundary'
 import { SuspendedBanner } from './SuspendedBanner'
 
@@ -53,6 +54,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <SuspendedBanner />
+        <OfflineBanner />
         <Header compact={!desktop} onOpenPalette={() => setPaletteOpen(true)} />
         <main
           id="main"

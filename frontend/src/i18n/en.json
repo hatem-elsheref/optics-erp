@@ -614,5 +614,11 @@
     "dateTime": "Date and time",
     "day": "Day",
     "time": "Time"
+  },
+  "pwa": {
+    "newVersion": "A new version is ready",
+    "newVersionHint": "Reload to use it; save what you are typing first.",
+    "reload": "Reload",
+    "offline": "You are offline. What is on screen stays; saving waits for the connection."
   }
 }
