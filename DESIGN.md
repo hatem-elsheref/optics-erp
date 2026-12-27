@@ -338,3 +338,13 @@ Teal hairline and 6 percent teal fill, a store icon on a teal tile, the branch n
 - **Don't** add fluid type sizes, a second accent hue at once, or a typeface other than Tajawal (or the Cairo choice) for interface text.
 - **Don't** use `font-semibold` (Tajawal has no 600) or a thick focus outline.
 - **Don't** ship a text field without a translated placeholder.
+
+## Lists, controls and motion (added 2026-12-28)
+
+- **List toolbars:** search, then filters, then **Clear filters** — always shown, always the last item of the filter group, disabled when no filter or search is active (sort is not a filter). Export, column visibility and the primary action sit apart at the far end. On phones the filters fold into a Filters sheet with the active count; Clear stays last inside it. (Owner rule.)
+- **Pagination:** lists page by number — range text ("1–15 من 240"), first/prev, page numbers with ellipsis, next/last, rows per page (10/15/25/50/100), page in the URL. No load-more.
+- **Phones:** staff and activity lists become cards; tables never scroll the page sideways.
+- **Motion:** `motion/react`, 150–250 ms ease-out, small distances, no springs; reduced motion respected.
+- **Selects:** Headless UI listbox/combobox with type-to-filter, groups, hint line and picture slot; multi-select shows chips.
+- **Inputs:** every text field has a translated placeholder; leading icon on the inline-start side; focus is a border-colour shift with at most a faint glow — no thick outline.
+- **Avatars:** initials on a soft per-person colour (`--avatar-1..6`); the accent is reserved for the signed-in person.
