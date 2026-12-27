@@ -28,6 +28,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property bool $is_active
  * @property string $locale
  * @property CarbonImmutable|null $last_login_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read Role $role
  */
 final class User extends Authenticatable
@@ -161,6 +163,8 @@ final class User extends Authenticatable
             'permissions_deny' => 'array',
             'is_active' => 'boolean',
             'last_login_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
         ];
     }
 }

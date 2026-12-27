@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Models;
 
 use App\Modules\Auth\Data\Permissions;
+use Carbon\CarbonImmutable;
 use Database\Factories\Auth\RoleFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property list<string> $permissions
  * @property bool $is_system
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 final class Role extends Model
 {
@@ -51,6 +54,11 @@ final class Role extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['permissions' => 'array', 'is_system' => 'boolean'];
+        return [
+            'permissions' => 'array',
+            'is_system' => 'boolean',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
     }
 }

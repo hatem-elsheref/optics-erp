@@ -6,8 +6,17 @@ use App\Modules\Auth\Data\Permissions;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
+use Carbon\CarbonImmutable;
 use Database\Seeders\TenantSeeder;
 use Illuminate\Support\Facades\DB;
+
+it('returns immutable timestamps on users and roles', function () {
+    $user = User::factory()->create(['last_login_at' => now()])->refresh();
+
+    foreach ([$user->created_at, $user->updated_at, $user->last_login_at, $user->role->created_at, $user->role->updated_at] as $at) {
+        expect($at)->toBeInstanceOf(CarbonImmutable::class);
+    }
+});
 
 it('seeds the starter roles once, keeping later edits', function () {
     // The test tenant was seeded when it was created.
