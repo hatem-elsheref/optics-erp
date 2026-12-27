@@ -1,0 +1,666 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T00:00:00Z",
+  "title": "Design System: Optics ERP",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "oklch(78.5% 0.133 181.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.133 181.9)",
+          "oklch(26.0% 0.133 181.9)",
+          "oklch(37.0% 0.133 181.9)",
+          "oklch(48.0% 0.133 181.9)",
+          "oklch(60.0% 0.133 181.9)",
+          "oklch(72.0% 0.133 181.9)",
+          "oklch(84.0% 0.133 181.9)",
+          "oklch(95.0% 0.133 181.9)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "primary",
+        "displayName": "Primary Foreground",
+        "canonical": "oklch(22.1% 0.034 185.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 185.2)",
+          "oklch(26.0% 0.034 185.2)",
+          "oklch(37.0% 0.034 185.2)",
+          "oklch(48.0% 0.034 185.2)",
+          "oklch(60.0% 0.034 185.2)",
+          "oklch(72.0% 0.034 185.2)",
+          "oklch(84.0% 0.034 185.2)",
+          "oklch(95.0% 0.034 185.2)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Background",
+        "canonical": "oklch(17.9% 0.026 266.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 266.5)",
+          "oklch(26.0% 0.026 266.5)",
+          "oklch(37.0% 0.026 266.5)",
+          "oklch(48.0% 0.026 266.5)",
+          "oklch(60.0% 0.026 266.5)",
+          "oklch(72.0% 0.026 266.5)",
+          "oklch(84.0% 0.026 266.5)",
+          "oklch(95.0% 0.026 266.5)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "oklch(22.2% 0.023 265.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.023 265.6)",
+          "oklch(26.0% 0.023 265.6)",
+          "oklch(37.0% 0.023 265.6)",
+          "oklch(48.0% 0.023 265.6)",
+          "oklch(60.0% 0.023 265.6)",
+          "oklch(72.0% 0.023 265.6)",
+          "oklch(84.0% 0.023 265.6)",
+          "oklch(95.0% 0.023 265.6)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "oklch(26.0% 0.022 265.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.022 265.8)",
+          "oklch(26.0% 0.022 265.8)",
+          "oklch(37.0% 0.022 265.8)",
+          "oklch(48.0% 0.022 265.8)",
+          "oklch(60.0% 0.022 265.8)",
+          "oklch(72.0% 0.022 265.8)",
+          "oklch(84.0% 0.022 265.8)",
+          "oklch(95.0% 0.022 265.8)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "oklch(30.9% 0.023 264.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.023 264.1)",
+          "oklch(26.0% 0.023 264.1)",
+          "oklch(37.0% 0.023 264.1)",
+          "oklch(48.0% 0.023 264.1)",
+          "oklch(60.0% 0.023 264.1)",
+          "oklch(72.0% 0.023 264.1)",
+          "oklch(84.0% 0.023 264.1)",
+          "oklch(95.0% 0.023 264.1)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Input",
+        "canonical": "oklch(34.7% 0.025 262.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 262.8)",
+          "oklch(26.0% 0.025 262.8)",
+          "oklch(37.0% 0.025 262.8)",
+          "oklch(48.0% 0.025 262.8)",
+          "oklch(60.0% 0.025 262.8)",
+          "oklch(72.0% 0.025 262.8)",
+          "oklch(84.0% 0.025 262.8)",
+          "oklch(95.0% 0.025 262.8)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Foreground",
+        "canonical": "oklch(97.0% 0.001 286.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 286.4)",
+          "oklch(26.0% 0.001 286.4)",
+          "oklch(37.0% 0.001 286.4)",
+          "oklch(48.0% 0.001 286.4)",
+          "oklch(60.0% 0.001 286.4)",
+          "oklch(72.0% 0.001 286.4)",
+          "oklch(84.0% 0.001 286.4)",
+          "oklch(95.0% 0.001 286.4)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Muted Foreground",
+        "canonical": "oklch(67.3% 0.009 271.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 271.3)",
+          "oklch(26.0% 0.009 271.3)",
+          "oklch(37.0% 0.009 271.3)",
+          "oklch(48.0% 0.009 271.3)",
+          "oklch(60.0% 0.009 271.3)",
+          "oklch(72.0% 0.009 271.3)",
+          "oklch(84.0% 0.009 271.3)",
+          "oklch(95.0% 0.009 271.3)"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "oklch(75.8% 0.153 157.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.153 157.2)",
+          "oklch(26.0% 0.153 157.2)",
+          "oklch(37.0% 0.153 157.2)",
+          "oklch(48.0% 0.153 157.2)",
+          "oklch(60.0% 0.153 157.2)",
+          "oklch(72.0% 0.153 157.2)",
+          "oklch(84.0% 0.153 157.2)",
+          "oklch(95.0% 0.153 157.2)"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "oklch(81.1% 0.163 75.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.163 75.6)",
+          "oklch(26.0% 0.163 75.6)",
+          "oklch(37.0% 0.163 75.6)",
+          "oklch(48.0% 0.163 75.6)",
+          "oklch(60.0% 0.163 75.6)",
+          "oklch(72.0% 0.163 75.6)",
+          "oklch(84.0% 0.163 75.6)",
+          "oklch(95.0% 0.163 75.6)"
+        ]
+      },
+      "destructive": {
+        "role": "status",
+        "displayName": "Destructive",
+        "canonical": "oklch(70.9% 0.170 26.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.170 26.5)",
+          "oklch(26.0% 0.170 26.5)",
+          "oklch(37.0% 0.170 26.5)",
+          "oklch(48.0% 0.170 26.5)",
+          "oklch(60.0% 0.170 26.5)",
+          "oklch(72.0% 0.170 26.5)",
+          "oklch(84.0% 0.170 26.5)",
+          "oklch(95.0% 0.170 26.5)"
+        ]
+      },
+      "destructive-foreground": {
+        "role": "status",
+        "displayName": "Destructive Foreground",
+        "canonical": "oklch(20.3% 0.055 23.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.055 23.4)",
+          "oklch(26.0% 0.055 23.4)",
+          "oklch(37.0% 0.055 23.4)",
+          "oklch(48.0% 0.055 23.4)",
+          "oklch(60.0% 0.055 23.4)",
+          "oklch(72.0% 0.055 23.4)",
+          "oklch(84.0% 0.055 23.4)",
+          "oklch(95.0% 0.055 23.4)"
+        ]
+      },
+      "primary-light": {
+        "role": "primary",
+        "displayName": "Primary Light",
+        "canonical": "oklch(51.1% 0.086 186.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.086 186.4)",
+          "oklch(26.0% 0.086 186.4)",
+          "oklch(37.0% 0.086 186.4)",
+          "oklch(48.0% 0.086 186.4)",
+          "oklch(60.0% 0.086 186.4)",
+          "oklch(72.0% 0.086 186.4)",
+          "oklch(84.0% 0.086 186.4)",
+          "oklch(95.0% 0.086 186.4)"
+        ]
+      },
+      "primary-foreground-light": {
+        "role": "primary",
+        "displayName": "Primary Foreground Light",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ring-light": {
+        "role": "primary",
+        "displayName": "Ring Light",
+        "canonical": "oklch(60.0% 0.104 184.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.104 184.7)",
+          "oklch(26.0% 0.104 184.7)",
+          "oklch(37.0% 0.104 184.7)",
+          "oklch(48.0% 0.104 184.7)",
+          "oklch(60.0% 0.104 184.7)",
+          "oklch(72.0% 0.104 184.7)",
+          "oklch(84.0% 0.104 184.7)",
+          "oklch(95.0% 0.104 184.7)"
+        ]
+      },
+      "background-light": {
+        "role": "neutral",
+        "displayName": "Background Light",
+        "canonical": "oklch(97.3% 0.003 264.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 264.5)",
+          "oklch(26.0% 0.003 264.5)",
+          "oklch(37.0% 0.003 264.5)",
+          "oklch(48.0% 0.003 264.5)",
+          "oklch(60.0% 0.003 264.5)",
+          "oklch(72.0% 0.003 264.5)",
+          "oklch(84.0% 0.003 264.5)",
+          "oklch(95.0% 0.003 264.5)"
+        ]
+      },
+      "card-light": {
+        "role": "neutral",
+        "displayName": "Card Light",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted Light",
+        "canonical": "oklch(96.6% 0.005 258.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 258.3)",
+          "oklch(26.0% 0.005 258.3)",
+          "oklch(37.0% 0.005 258.3)",
+          "oklch(48.0% 0.005 258.3)",
+          "oklch(60.0% 0.005 258.3)",
+          "oklch(72.0% 0.005 258.3)",
+          "oklch(84.0% 0.005 258.3)",
+          "oklch(95.0% 0.005 258.3)"
+        ]
+      },
+      "accent-light": {
+        "role": "neutral",
+        "displayName": "Accent Light",
+        "canonical": "oklch(95.5% 0.006 264.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 264.5)",
+          "oklch(26.0% 0.006 264.5)",
+          "oklch(37.0% 0.006 264.5)",
+          "oklch(48.0% 0.006 264.5)",
+          "oklch(60.0% 0.006 264.5)",
+          "oklch(72.0% 0.006 264.5)",
+          "oklch(84.0% 0.006 264.5)",
+          "oklch(95.0% 0.006 264.5)"
+        ]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "Border Light",
+        "canonical": "oklch(92.7% 0.007 260.7)",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 260.7)",
+          "oklch(26.0% 0.007 260.7)",
+          "oklch(37.0% 0.007 260.7)",
+          "oklch(48.0% 0.007 260.7)",
+          "oklch(60.0% 0.007 260.7)",
+          "oklch(72.0% 0.007 260.7)",
+          "oklch(84.0% 0.007 260.7)",
+          "oklch(95.0% 0.007 260.7)"
+        ]
+      },
+      "input-light": {
+        "role": "neutral",
+        "displayName": "Input Light",
+        "canonical": "oklch(87.2% 0.012 259.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.012 259.8)",
+          "oklch(26.0% 0.012 259.8)",
+          "oklch(37.0% 0.012 259.8)",
+          "oklch(48.0% 0.012 259.8)",
+          "oklch(60.0% 0.012 259.8)",
+          "oklch(72.0% 0.012 259.8)",
+          "oklch(84.0% 0.012 259.8)",
+          "oklch(95.0% 0.012 259.8)"
+        ]
+      },
+      "foreground-light": {
+        "role": "neutral",
+        "displayName": "Foreground Light",
+        "canonical": "oklch(21.0% 0.034 263.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 263.4)",
+          "oklch(26.0% 0.034 263.4)",
+          "oklch(37.0% 0.034 263.4)",
+          "oklch(48.0% 0.034 263.4)",
+          "oklch(60.0% 0.034 263.4)",
+          "oklch(72.0% 0.034 263.4)",
+          "oklch(84.0% 0.034 263.4)",
+          "oklch(95.0% 0.034 263.4)"
+        ]
+      },
+      "muted-foreground-light": {
+        "role": "neutral",
+        "displayName": "Muted Foreground Light",
+        "canonical": "oklch(51.0% 0.032 265.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 265.2)",
+          "oklch(26.0% 0.032 265.2)",
+          "oklch(37.0% 0.032 265.2)",
+          "oklch(48.0% 0.032 265.2)",
+          "oklch(60.0% 0.032 265.2)",
+          "oklch(72.0% 0.032 265.2)",
+          "oklch(84.0% 0.032 265.2)",
+          "oklch(95.0% 0.032 265.2)"
+        ]
+      },
+      "success-light": {
+        "role": "status",
+        "displayName": "Success Light",
+        "canonical": "oklch(49.9% 0.117 157.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.117 157.1)",
+          "oklch(26.0% 0.117 157.1)",
+          "oklch(37.0% 0.117 157.1)",
+          "oklch(48.0% 0.117 157.1)",
+          "oklch(60.0% 0.117 157.1)",
+          "oklch(72.0% 0.117 157.1)",
+          "oklch(84.0% 0.117 157.1)",
+          "oklch(95.0% 0.117 157.1)"
+        ]
+      },
+      "warning-light": {
+        "role": "status",
+        "displayName": "Warning Light",
+        "canonical": "oklch(53.9% 0.156 43.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.156 43.0)",
+          "oklch(26.0% 0.156 43.0)",
+          "oklch(37.0% 0.156 43.0)",
+          "oklch(48.0% 0.156 43.0)",
+          "oklch(60.0% 0.156 43.0)",
+          "oklch(72.0% 0.156 43.0)",
+          "oklch(84.0% 0.156 43.0)",
+          "oklch(95.0% 0.156 43.0)"
+        ]
+      },
+      "destructive-light": {
+        "role": "status",
+        "displayName": "Destructive Light",
+        "canonical": "oklch(52.0% 0.201 12.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.201 12.5)",
+          "oklch(26.0% 0.201 12.5)",
+          "oklch(37.0% 0.201 12.5)",
+          "oklch(48.0% 0.201 12.5)",
+          "oklch(60.0% 0.201 12.5)",
+          "oklch(72.0% 0.201 12.5)",
+          "oklch(84.0% 0.201 12.5)",
+          "oklch(95.0% 0.201 12.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title and KPI figures."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section, sheet and dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Document default."
+      },
+      "ui": {
+        "displayName": "Ui",
+        "purpose": "Cells, inputs, menus."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Labels, buttons, navigation."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Table heads, hints, badges."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pop",
+        "value": "0 12px 32px -8px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.2)",
+        "purpose": "Menus, popovers, tooltips, toasts, login card (dark)."
+      },
+      {
+        "name": "pop-light",
+        "value": "0 12px 32px -8px rgb(16 24 40 / 0.14), 0 2px 6px -2px rgb(16 24 40 / 0.06)",
+        "purpose": "Same, light theme."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 64px -16px rgb(0 0 0 / 0.55), 0 4px 12px -4px rgb(0 0 0 / 0.25)",
+        "purpose": "Dialogs, sheets, palette (dark)."
+      },
+      {
+        "name": "dialog-light",
+        "value": "0 24px 64px -16px rgb(16 24 40 / 0.22), 0 4px 12px -4px rgb(16 24 40 / 0.08)",
+        "purpose": "Same, light theme."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Overlay entrances."
+      },
+      {
+        "name": "state",
+        "value": "100-200ms",
+        "purpose": "Hover and state colour changes."
+      },
+      {
+        "name": "pop",
+        "value": "140ms in / 90ms out",
+        "purpose": "Menus."
+      },
+      {
+        "name": "dialog",
+        "value": "200ms in / 120ms out",
+        "purpose": "Dialogs."
+      },
+      {
+        "name": "sheet",
+        "value": "260ms in / 180ms out",
+        "purpose": "Sheets."
+      },
+      {
+        "name": "login-in",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one entrance, on login only."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "description": "The one primary action of a view.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12h14M12 5v14\"/></svg>Add user</button>",
+      "css": ".ds-btn-primary{font-family:var(--font-sans,Cairo,sans-serif);display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:background-color .15s,border-color .15s,transform .15s;background:var(--primary,#2dd4bf);color:var(--primary-foreground,#04201d);}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{ outline:2px solid var(--ring,#2dd4bf); outline-offset:2px;}.ds-btn-primary:active{transform:translateY(1px)}",
+      "refersTo": "button-primary"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "description": "Standard secondary: Cancel, Export, Retry.",
+      "html": "<button class=\"ds-btn-outline\">Export CSV</button>",
+      "css": ".ds-btn-outline{font-family:var(--font-sans,Cairo,sans-serif);display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:background-color .15s,border-color .15s,transform .15s;background:var(--card,#161b26);color:var(--foreground,#f5f5f6);border-color:var(--input,#333a47);}.ds-btn-outline:hover{background:var(--muted,#1f242f)}.ds-btn-outline:focus-visible{ outline:2px solid var(--ring,#2dd4bf); outline-offset:2px;}.ds-btn-outline:active{transform:translateY(1px)}",
+      "refersTo": "button-outline"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "description": "Confirm button of a destructive dialog.",
+      "html": "<button class=\"ds-btn-danger\">Deactivate</button>",
+      "css": ".ds-btn-danger{font-family:var(--font-sans,Cairo,sans-serif);display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:background-color .15s,border-color .15s,transform .15s;background:var(--destructive,#f97066);color:var(--destructive-foreground,#2b0a0a);}.ds-btn-danger:hover{opacity:.9}.ds-btn-danger:focus-visible{ outline:2px solid var(--ring,#2dd4bf); outline-offset:2px;}.ds-btn-danger:active{transform:translateY(1px)}",
+      "refersTo": "button-destructive"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "description": "Every text control shares this look.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search by name or mobile\">",
+      "css": ".ds-input{font-family:var(--font-sans,Cairo,sans-serif);width:100%;height:40px;padding:0 12px;border-radius:10px;font-size:13px;background:var(--card,#161b26);color:var(--foreground,#f5f5f6);border:1px solid var(--input,#333a47);outline:none}.ds-input:focus-visible{border-color:var(--ring,#2dd4bf);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2dd4bf) 20%,transparent)}",
+      "refersTo": "input"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "description": "Status dot and word; hue on a 12 percent tint.",
+      "html": "<span class=\"ds-badge ds-ok\">Active</span> <span class=\"ds-badge ds-warn\">Needs review</span> <span class=\"ds-badge ds-off\">Inactive</span>",
+      "css": ".ds-badge{font-family:var(--font-sans,Cairo,sans-serif);display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600}.ds-badge::before{content:'';width:6px;height:6px;border-radius:999px;background:currentColor}.ds-ok{color:var(--success,#47cd89);background:color-mix(in oklab,var(--success,#47cd89) 12%,transparent)}.ds-warn{color:var(--warning,#fdb022);background:color-mix(in oklab,var(--warning,#fdb022) 12%,transparent)}.ds-off{color:var(--muted-foreground,#94969c);background:var(--muted,#1f242f)}",
+      "refersTo": "badge-neutral"
+    },
+    {
+      "name": "Data Table",
+      "kind": "custom",
+      "description": "Hairline card, quiet sticky header, 48px rows, end-aligned figures.",
+      "html": "<div class=\"ds-table\"><table><thead><tr><th>Role</th><th class=\"ds-num\">Users</th></tr></thead><tbody><tr><td>Cashier</td><td class=\"ds-num\">4</td></tr><tr><td>Optometrist</td><td class=\"ds-num\">2</td></tr></tbody></table></div>",
+      "css": ".ds-table{font-family:var(--font-sans,Cairo,sans-serif);border:1px solid var(--border,#2a303c);border-radius:12px;overflow:hidden;background:var(--card,#161b26);color:var(--foreground,#f5f5f6)}.ds-table table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.ds-table th{height:44px;padding:0 16px;text-align:start;font-size:12px;font-weight:600;color:var(--muted-foreground,#94969c);background:var(--muted,#1f242f)}.ds-table td{height:48px;padding:8px 16px;border-top:1px solid var(--border,#2a303c)}.ds-table .ds-num{text-align:end}.ds-table tbody tr:hover{background:color-mix(in oklab,var(--muted,#1f242f) 50%,transparent)}",
+      "refersTo": "table-cell"
+    },
+    {
+      "name": "KPI Tile",
+      "kind": "card",
+      "description": "A figure the system holds, its limit, meter and context.",
+      "html": "<a class=\"ds-kpi\" href=\"#\"><span class=\"ds-kpi-label\">Active staff</span><span class=\"ds-kpi-value\">4 <small>/ 10</small></span><span class=\"ds-kpi-hint\">of 10 in your plan</span><span class=\"ds-kpi-meter\"><i style=\"width:40%\"></i></span></a>",
+      "css": ".ds-kpi{font-family:var(--font-sans,Cairo,sans-serif);display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:14px;border:1px solid var(--border,#2a303c);background:var(--card,#161b26);color:var(--foreground,#f5f5f6);text-decoration:none;font-variant-numeric:tabular-nums}.ds-kpi:hover{border-color:color-mix(in oklab,var(--muted-foreground,#94969c) 35%,transparent)}.ds-kpi:focus-visible{ outline:2px solid var(--ring,#2dd4bf); outline-offset:2px;}.ds-kpi-label{font-size:13px;font-weight:600;color:var(--muted-foreground,#94969c)}.ds-kpi-value{font-size:28px;font-weight:800}.ds-kpi-value small{font-size:15px;font-weight:600;color:var(--muted-foreground,#94969c)}.ds-kpi-hint{font-size:12px;color:var(--muted-foreground,#94969c)}.ds-kpi-meter{height:6px;border-radius:999px;background:var(--muted,#1f242f);overflow:hidden}.ds-kpi-meter i{display:block;height:100%;border-radius:999px;background:var(--primary,#2dd4bf)}",
+      "refersTo": "card"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "description": "42px links; only the current one is teal.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Users</a><a href=\"#\">Branches</a></nav>",
+      "css": ".ds-nav{font-family:var(--font-sans,Cairo,sans-serif);display:flex;flex-direction:column;gap:4px;width:232px;padding:12px;background:var(--sidebar,#161b26)}.ds-nav a{display:flex;align-items:center;height:42px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;color:var(--muted-foreground,#94969c)}.ds-nav a:hover{background:var(--muted,#1f242f);color:var(--foreground,#f5f5f6)}.ds-nav a[aria-current=page]{background:color-mix(in oklab,var(--primary,#2dd4bf) 12%,transparent);color:var(--primary,#2dd4bf)}.ds-nav a:focus-visible{ outline:2px solid var(--ring,#2dd4bf); outline-offset:2px;}",
+      "refersTo": "nav-link"
+    },
+    {
+      "name": "Branch Card",
+      "kind": "custom",
+      "description": "Signature: the active branch, always lit, and the switcher.",
+      "html": "<button class=\"ds-branch\"><span class=\"ds-branch-tile\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m2 7 2-4h16l2 4v2a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0Z\"/><path d=\"M4 12v9h16v-9M10 21v-5h4v5\"/></svg></span><span><b>Main branch</b><small>Switch branch</small></span></button>",
+      "css": ".ds-branch{font-family:var(--font-sans,Cairo,sans-serif);display:flex;align-items:center;gap:12px;width:232px;padding:10px;text-align:start;border-radius:12px;cursor:pointer;color:var(--foreground,#f5f5f6);border:1px solid color-mix(in oklab,var(--primary,#2dd4bf) 30%,transparent);background:color-mix(in oklab,var(--primary,#2dd4bf) 6%,transparent)}.ds-branch:hover{background:color-mix(in oklab,var(--primary,#2dd4bf) 10%,transparent)}.ds-branch:focus-visible{ outline:2px solid var(--ring,#2dd4bf); outline-offset:2px;}.ds-branch-tile{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;color:var(--primary,#2dd4bf);background:color-mix(in oklab,var(--primary,#2dd4bf) 12%,transparent)}.ds-branch b{display:block;font-size:13px}.ds-branch small{display:block;font-size:12px;color:var(--muted-foreground,#94969c)}"
+    },
+    {
+      "name": "Empty State",
+      "kind": "custom",
+      "description": "Nothing yet: dashed frame, icon, line, hint, way forward.",
+      "html": "<div class=\"ds-empty\"><b>No branches yet</b><span>Add the first branch to start.</span></div>",
+      "css": ".ds-empty{font-family:var(--font-sans,Cairo,sans-serif);display:flex;flex-direction:column;align-items:center;gap:4px;padding:48px 24px;text-align:center;border:1px dashed var(--border,#2a303c);border-radius:14px;color:var(--foreground,#f5f5f6)}.ds-empty b{font-size:15px}.ds-empty span{font-size:13px;color:var(--muted-foreground,#94969c)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The One Lit Thing",
+    "overview": "A working ERP for a shop counter and for an owner's phone. The screen is one calm, dark, near-navy ground with flat hairline-bordered surfaces on it, and teal lights only what is live: where you are, the branch you act in, the thing you can do next, the filter you have set. Dark is the default; light is the same system with deeper accents, swapped by one `.light` class on `<html>`.\n\nDensity is product density, not dashboard decoration: 13px UI text, 48px table rows, 36px controls, a fixed type scale with no fluid sizing. Arabic and right-to-left are the default and English mirrors it from the same markup. The system comes from the owner's Borshama product, refined; it rejects the grey-card-grid admin template and the pastel SaaS default.",
+    "keyCharacteristics": [
+      "Flat tonal layers (ground, card, muted) separated by 1px hairlines; shadows only on things that float.",
+      "One accent (teal) and three status colours, each with a fixed meaning.",
+      "Cairo 400 to 800 for both scripts; tabular numerals everywhere.",
+      "One recognisable screen recipe: header, toolbar, table, side sheet.",
+      "Short state-only motion (90 to 260ms) that respects reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Live-Only Rule",
+        "body": "Teal is never decoration. If an element is not current, selected, actionable as the primary path, set, or yours, it is neutral. Other people's avatars, resting KPI icons and row text stay neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Rule",
+        "body": "Warning colour appears only for a real condition with a stated cause: failed sign-ins (the event wherever listed, the KPI from 3 in 24 hours), a plan limit at 90 percent or full, a trial ending or ended, a suspended shop. It always travels with words (a badge, a sentence), never colour alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Rule",
+        "body": "Status chips and icon tiles are the hue as text or icon on a 12 percent tint of itself, not solid fills. Solid coral is for the confirm button of a destructive dialog.",
+        "section": "colors"
+      },
+      {
+        "name": "The Aligned Figures Rule",
+        "body": "Numerals are tabular everywhere (set on `body` and on form controls), with Latin digits in Arabic too. Numeric columns are end-aligned (`numeric` on the cell and head).",
+        "section": "typography"
+      },
+      {
+        "name": "The Cairo Time Rule",
+        "body": "Dates and times are shown in Africa/Cairo, in words or relative (\"قبل ساعتين\"), through the helpers in `lib/time.ts`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Left-To-Right Island Rule",
+        "body": "Phones, usernames, codes and key caps carry `dir=\"ltr\"`; names and other user text that may be either script go in `<bdi>`. Branch codes and permission keys are set in the monospace stack at 12px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Logical Sides Rule",
+        "body": "Use only logical classes: `ms/me`, `ps/pe`, `start/end`, `border-s/border-e`, `text-start/text-end`. No `left`/`right` utilities. Directional icons flip with `rtl:`/`ltr:rotate-180` or are chosen by direction; anything that slides takes its offset from the direction.",
+        "section": "layout"
+      },
+      {
+        "name": "The Branch In Sight Rule",
+        "body": "The active branch is visible on every screen (sidebar card, or header line on small screens), and switching happens there or in the palette.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-Until-Floating Rule",
+        "body": "If it does not overlap other content, it has a hairline and no drop shadow. (The login card is the one standing exception.)",
+        "section": "elevation & depth"
+      }
+    ],
+    "dos": [
+      "Do open every screen with `PageHeader`: one h1, one line of description, at most one primary button.",
+      "Do keep list search, filters and sort in the URL through `useListParams`.",
+      "Do create and edit in a `FormSheet` so the list stays in view.",
+      "Do write both \"nothing yet\" and \"no results\" for every list, and a skeleton that matches its layout.",
+      "Do check every new screen in Arabic and English, dark and light, desktop and phone.",
+      "Do show only figures the system actually holds, each with its context line."
+    ],
+    "donts": [
+      "Don't use teal for decoration, resting icons or headings.",
+      "Don't use amber without a real condition and words that name it.",
+      "Don't use `left`/`right` utilities or hard-code a theme's hex in a component.",
+      "Don't put drop shadows on resting cards or tables, or use hard offset shadows.",
+      "Don't invent KPIs, unread counts or sample data.",
+      "Don't add fluid type sizes, a second accent hue or a second typeface for interface text."
+    ]
+  }
+}
