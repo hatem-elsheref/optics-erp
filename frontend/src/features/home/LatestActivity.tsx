@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { eventName, type AuditEvent } from '@/lib/audit'
 import { useAuth } from '@/lib/session'
-import { ago, occurredAtCairo } from '@/lib/time'
+import { RelativeTime } from '@/components/RelativeTime'
 import { cn } from '@/lib/utils'
 
 import { runsOf, type Run } from './activityRuns'
@@ -24,7 +24,7 @@ function useRunTitle() {
 
 // Icon, what happened (and who), where, when. The middle column keeps the time beside the row it belongs to.
 function Row({ run, branches }: { run: Run; branches: Map<string, string> }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const title = useRunTitle()
   const { event } = run
   const branch = event.branch_id ? (branches.get(event.branch_id) ?? '—') : t('home.activity.shop')
@@ -51,13 +51,7 @@ function Row({ run, branches }: { run: Run; branches: Map<string, string> }) {
         </p>
       </div>
       <span className="hidden w-32 shrink-0 truncate text-sm text-muted-foreground sm:block">{branch}</span>
-      <time
-        dateTime={event.occurred_at}
-        title={occurredAtCairo(event.occurred_at, i18n.language)}
-        className="w-24 shrink-0 text-end text-xs text-muted-foreground tabular-nums"
-      >
-        {ago(event.occurred_at, i18n.language)}
-      </time>
+      <RelativeTime at={event.occurred_at} className="w-24 shrink-0 text-end text-xs text-muted-foreground" />
     </li>
   )
 }

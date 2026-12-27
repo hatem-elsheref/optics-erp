@@ -23,7 +23,10 @@ export function Header({ compact = false, onOpenPalette }: HeaderProps) {
   const { t } = useTranslation()
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-5 lg:px-7">
+    <header
+      data-app-header
+      className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-5 lg:px-7"
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-none md:basis-56 xl:basis-72">
         <Breadcrumb />
         {compact && <BranchLine />}

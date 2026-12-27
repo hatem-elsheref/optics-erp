@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { canAny, useAuth } from '@/lib/session'
 
 import { screenOf } from './useScreens'
-import { CHORD_WINDOW, GO_TO, layerOpen, typing } from './shortcuts'
+import { CHORD_WINDOW, GO_TO, layerOpen, SHORTCUTS_EVENT, typing } from './shortcuts'
 
 type Handlers = { onPalette: () => void; onHelp: () => void }
 
@@ -70,7 +70,12 @@ export function useShortcuts({ onPalette, onHelp }: Handlers) {
         }
       }
     }
+    const onAsk = () => latest.current.onHelp()
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener(SHORTCUTS_EVENT, onAsk)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener(SHORTCUTS_EVENT, onAsk)
+    }
   }, [])
 }

@@ -38,3 +38,7 @@ export function typing(event: KeyboardEvent): boolean {
 /** A dialog, sheet or menu is in front: the page's shortcuts wait. */
 export const layerOpen = () =>
   document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [data-floating-panel]') !== null
+
+/** Opens the shortcuts list from anywhere (the account menu); the shell listens. */
+export const SHORTCUTS_EVENT = 'optics:shortcuts'
+export const openShortcuts = () => window.dispatchEvent(new Event(SHORTCUTS_EVENT))

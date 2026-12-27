@@ -13,7 +13,7 @@ import { RowsSkeleton } from '@/components/ui/skeleton'
 import { Hint } from '@/components/ui/tooltip'
 import { eventName, listAuditEvents, type AuditEvent } from '@/lib/audit'
 import { useAuth } from '@/lib/session'
-import { ago } from '@/lib/time'
+import { RelativeTime } from '@/components/RelativeTime'
 import { cn } from '@/lib/utils'
 
 import { screens } from './screens'
@@ -21,7 +21,7 @@ import { screens } from './screens'
 const SHOWN = 6
 
 function EventRow({ event }: { event: AuditEvent }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const failed = event.event === 'auth.login_failed'
   return (
     <li className="flex items-start gap-3 px-4 py-3">
@@ -43,9 +43,7 @@ function EventRow({ event }: { event: AuditEvent }) {
           {[event.actor_name, event.subject_label].filter(Boolean).join(' · ') || '—'}
         </p>
       </div>
-      <time dateTime={event.occurred_at} className="shrink-0 text-xs text-muted-foreground">
-        {ago(event.occurred_at, i18n.language)}
-      </time>
+      <RelativeTime at={event.occurred_at} className="shrink-0 text-xs text-muted-foreground" />
     </li>
   )
 }

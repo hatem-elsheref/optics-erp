@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { EventTile } from '@/components/EventIcon'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { CopyButton } from '@/components/CopyButton'
 
 import type { AuditEvent } from './api'
 import { AuditDetails } from './AuditDetails'
@@ -61,9 +62,20 @@ export function AuditDetailSheet({ event, branches, onClose, returnFocus }: Prop
             <Meta term={t('audit.branch')}>{branch}</Meta>
             {event.ip && (
               <Meta term={t('audit.ip')}>
-                <span dir="ltr">{event.ip}</span>
+                <span className="inline-flex items-center gap-1">
+                  <span dir="ltr">{event.ip}</span>
+                  <CopyButton value={event.ip} label={t('audit.ip')} className="-my-1" />
+                </span>
               </Meta>
             )}
+            <Meta term={t('audit.reference')}>
+              <span className="inline-flex items-center gap-1">
+                <span dir="ltr" className="truncate font-mono text-xs">
+                  {event.id}
+                </span>
+                <CopyButton value={event.id} label={t('audit.reference')} className="-my-1" />
+              </span>
+            </Meta>
             {event.device && (
               <div className="col-span-2">
                 <Meta term={t('audit.device')}>

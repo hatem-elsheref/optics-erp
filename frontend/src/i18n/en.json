@@ -346,7 +346,8 @@
       "user": "Staff",
       "role": "Roles",
       "branch": "Branches"
-    }
+    },
+    "reference": "Reference"
   },
   "profile": {
     "changePassword": "Change password",
@@ -685,5 +686,9 @@
       "title": "You are offline",
       "description": "This page could not load because the device is offline. Reload once you are back online."
     }
+  },
+  "copy": {
+    "label": "Copy {{what}}",
+    "copied": "Copied"
   }
 }

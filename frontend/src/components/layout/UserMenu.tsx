@@ -1,4 +1,14 @@
-import { ChevronDownIcon, LogOutIcon, MoonIcon, SettingsIcon, SunIcon, UserIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  KeyboardIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  SettingsIcon,
+  StoreIcon,
+  SunIcon,
+  UserIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -6,21 +16,35 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/session'
-import { toggleTheme, useTheme } from '@/lib/theme'
+import { Kbd } from '@/components/ui/command'
+import { setAppearance, useAppearance, type Mode } from '@/lib/appearance'
 import { useLogout } from '@/lib/useSignOut'
 
 import { Avatar } from './Avatar'
 import { screens } from './screens'
+import { openShortcuts } from './shortcuts'
+
+const MODES: {
+  mode: Mode
+  icon: typeof SunIcon
+  label: 'settings.mode.light' | 'settings.mode.dark' | 'settings.mode.system'
+}[] = [
+  { mode: 'light', icon: SunIcon, label: 'settings.mode.light' },
+  { mode: 'dark', icon: MoonIcon, label: 'settings.mode.dark' },
+  { mode: 'system', icon: MonitorIcon, label: 'settings.mode.system' },
+]
 
 export function UserMenu() {
   const { t } = useTranslation()
-  const { me } = useAuth()
+  const { me, activeBranch } = useAuth()
   const logout = useLogout()
-  const light = useTheme() === 'light'
+  const { mode } = useAppearance()
 
   return (
     <DropdownMenu>
@@ -40,11 +64,21 @@ export function UserMenu() {
           <Avatar name={me.name} className="size-10 text-base" />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-bold">{me.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {me.role.name} · {me.tenant.name}
-            </p>
+            <p className="truncate text-xs text-muted-foreground">{me.role.name}</p>
           </div>
         </div>
+        <p className="mx-1 mb-1 flex items-center gap-2 rounded-lg bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">
+          <StoreIcon aria-hidden className="size-3.5 shrink-0" />
+          <span className="min-w-0 truncate">
+            <bdi className="font-medium text-foreground">{me.tenant.name}</bdi>
+            {activeBranch && (
+              <>
+                {' · '}
+                <bdi>{activeBranch.name}</bdi>
+              </>
+            )}
+          </span>
+        </p>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to={screens.profile.path}>
@@ -58,10 +92,32 @@ export function UserMenu() {
             {t(screens.settings.label)}
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={toggleTheme}>
-          {light ? <MoonIcon aria-hidden /> : <SunIcon aria-hidden />}
-          {light ? t('shell.toDark') : t('shell.toLight')}
+        <DropdownMenuItem onSelect={openShortcuts}>
+          <KeyboardIcon aria-hidden />
+          <span className="flex-1">{t('shortcuts.title')}</span>
+          <Kbd aria-hidden>?</Kbd>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {/* Theme in one press: light, dark or as the device is. */}
+        <DropdownMenuRadioGroup
+          aria-label={t('settings.mode.title')}
+          value={mode}
+          onValueChange={(value) => setAppearance({ mode: value as Mode })}
+          className="grid grid-cols-3 gap-1 p-1"
+        >
+          {MODES.map(({ mode: value, icon: Icon, label }) => (
+            <DropdownMenuRadioItem
+              key={value}
+              tile
+              value={value}
+              onSelect={(event) => event.preventDefault()}
+              className="flex-col gap-1 py-2 text-xs data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary"
+            >
+              <Icon aria-hidden />
+              {t(label)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" disabled={logout.isPending} onSelect={() => logout.mutate()}>
           <LogOutIcon aria-hidden className="rtl:rotate-180" />

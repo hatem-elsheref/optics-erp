@@ -42,7 +42,7 @@ export function DataToolbar({ label, search, filters, activeFilters = 0, filtere
   )
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div data-print="hide" className={cn('flex flex-wrap items-center gap-2', className)}>
       <fieldset className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <legend className="sr-only">{label}</legend>
         {search}

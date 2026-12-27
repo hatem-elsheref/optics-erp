@@ -51,12 +51,20 @@ export function DropdownMenuItem({
   )
 }
 
-export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
+/** A choice among several; `tile` drops the check mark (the item shows it is chosen itself). */
+export function DropdownMenuRadioItem({
+  className,
+  children,
+  tile,
+  ...props
+}: ComponentProps<typeof Menu.RadioItem> & { tile?: boolean }) {
   return (
-    <Menu.RadioItem className={cn(item, 'ps-8', className)} {...props}>
-      <Menu.ItemIndicator className="absolute start-2.5 text-primary">
-        <CheckIcon className="!text-primary" />
-      </Menu.ItemIndicator>
+    <Menu.RadioItem className={cn(item, !tile && 'ps-8', className)} {...props}>
+      {!tile && (
+        <Menu.ItemIndicator className="absolute start-2.5 text-primary">
+          <CheckIcon className="!text-primary" />
+        </Menu.ItemIndicator>
+      )}
       {children}
     </Menu.RadioItem>
   )

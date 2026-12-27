@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { CopyButton } from '@/components/CopyButton'
 import { cn } from '@/lib/utils'
 
 import type { AuditEvent } from './api'
@@ -12,6 +13,8 @@ const record = (value: unknown) =>
 
 /** Typed left to right, also in an Arabic page (`+20…` keeps its plus in front). */
 const LATIN = new Set(['phone', 'username', 'ip'])
+/** Values someone may want to paste elsewhere. */
+const COPYABLE = new Set(['phone', 'username', 'ip'])
 
 /** Lists compare as sets: the same branches in another order are no change. */
 const same = (a: unknown, b: unknown) => {
@@ -80,7 +83,14 @@ export function AuditDetails({ event, branches }: Props) {
                             lit && index === 1 && 'bg-success/10 font-medium text-success',
                           )}
                         >
-                          <bdi dir={LATIN.has(field) ? 'ltr' : undefined}>{valueText(field, column[field], names)}</bdi>
+                          <span className="inline-flex max-w-full items-center gap-1">
+                            <bdi dir={LATIN.has(field) ? 'ltr' : undefined}>
+                              {valueText(field, column[field], names)}
+                            </bdi>
+                            {COPYABLE.has(field) && typeof column[field] === 'string' && column[field] !== '' && (
+                              <CopyButton value={column[field]} label={fieldName(field)} className="-my-1" />
+                            )}
+                          </span>
                           {lit && index === 1 && <span className="sr-only"> ({t('audit.changed')})</span>}
                         </td>
                       ))}

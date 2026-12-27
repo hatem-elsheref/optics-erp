@@ -53,6 +53,13 @@
   --warning-foreground: #2a1f0a;
   --success: #47cd89;
   --success-foreground: #052e1a;
+  /* People's initials (Avatar): soft, distinct, never the accent (which means "you"). */
+  --avatar-1: #8da2fb;
+  --avatar-2: #f5a3c7;
+  --avatar-3: #fbbf6a;
+  --avatar-4: #7dd3a8;
+  --avatar-5: #c4a5fa;
+  --avatar-6: #7cc4f2;
   --brand-deep: #0f766e;
   --shadow-color: 0 0 0;
   --radius: 0.625rem;
@@ -105,6 +112,12 @@
   --warning-foreground: #ffffff;
   --success: #067647;
   --success-foreground: #ffffff;
+  --avatar-1: #3e4ec4;
+  --avatar-2: #b3266c;
+  --avatar-3: #a1580a;
+  --avatar-4: #157a4f;
+  --avatar-5: #6b3fc4;
+  --avatar-6: #1f6ea3;
   --shadow-color: 16 24 40;
 }
 
@@ -133,6 +146,12 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
+  --color-avatar-6: var(--avatar-6);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -575,4 +594,55 @@ tr:focus-visible {
   --border: #e4e7ec;
   --foreground: #101828;
   --muted-foreground: #5d6679;
+}
+
+/* Printing a screen (a list, an activity trail): the page only, black on white, no chrome or controls. */
+@media print {
+  :root,
+  :root.light {
+    color-scheme: light;
+    --background: #ffffff;
+    --card: #ffffff;
+    --popover: #ffffff;
+    --muted: #f3f4f6;
+    --foreground: #111827;
+    --card-foreground: #111827;
+    --muted-foreground: #4b5563;
+    --border: #d1d5db;
+    --primary: #0f766e;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  [data-app-header],
+  aside,
+  nav,
+  [data-floating-panel],
+  [data-sonner-toaster],
+  search,
+  main button,
+  main [role='toolbar'],
+  main [data-print='hide'] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  * {
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  thead {
+    position: static !important;
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  a[href] {
+    color: inherit;
+    text-decoration: none;
+  }
 }
