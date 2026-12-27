@@ -178,7 +178,7 @@ Cool near-navy neutrals shared with the owner's product family, one teal, and th
 
 Settings > Appearance lets each browser pick a **mode** (dark, the default; light; system, which follows the OS live), a **theme colour** and a **font**, plus sidebar style and width, **density** and **text size**. One store, `lib/appearance.ts`, keeps them in localStorage (`optics.appearance`) and applies them to `<html>` (class `light`, `data-density`, `data-font`, `--text-scale`, an accent `<style id="accent-css">`); `index.html` repeats this before the first paint.
 
-- **Theme colours** are curated pairs, bright for dark and deep for light: Teal (house default, `#2dd4bf` / `#0f766e`), Ocean blue, Indigo, Violet, Emerald, Amber, Rose, Graphite; or any colour, which `lib/accent.ts` (ported from Borshama) moves toward white or black until it reads at 4.5:1 on every surface of each theme. Each theme sets `--primary`, `--primary-foreground`, `--ring` and `--brand-deep` (the deep colour that carries white text: brand sidebar, sign-in panel). Neutrals and status colours never change. Tests check every preset in both modes.
+- **Theme colours** are curated pairs, bright for dark and deep for light: Teal (house default, `#2dd4bf` / `#0f766e`), Ocean blue, Indigo, Violet, Emerald, Fuchsia, Rose, Graphite (Amber was dropped on 2026-12-28: it sat on the warning colour; every preset stays 30° of hue away from warning, tested); or any colour, which `lib/accent.ts` (ported from Borshama) moves toward white or black until it reads at 4.5:1 on every surface of each theme. Each theme sets `--primary`, `--primary-foreground`, `--ring` and `--brand-deep` (the deep colour that carries white text: brand sidebar, sign-in panel). Neutrals and status colours never change. Tests check every preset in both modes.
 - The Live-Only Rule holds for every theme: the accent replaces teal, it does not add a second one. Amber as a theme sits close to the warning colour; warnings still always travel with words.
 - **Sidebar looks** (`.side[data-look]`): default (card surface), tint (a 4 to 9 percent wash of the accent), brand (solid deep accent, white text), dark (always dark, even in light mode). Each defines the same `--side-*` values, the branch card included.
 - **Density**: comfortable (48px rows, 44px heads, 42px fields, 42px nav) or compact (40, 36, 40, 36), through `--row-h`, `--head-h`, `--control-h`, `--nav-h`.
@@ -195,6 +195,8 @@ Settings > Appearance lets each browser pick a **mode** (dark, the default; ligh
 ## Typography
 
 **Display, body and label font:** Tajawal (self-hosted Arabic and Latin, 400/500/700/800; owner decision 2026-12-28), falling back to the system sans stack. Cairo stays installed as the alternative in Settings > Appearance (`data-font="cairo"` on `<html>`, set by the appearance store and the no-flash script). Tajawal has no 600: never use `font-semibold`; labels take 500 (`font-medium`), buttons and titles 700.
+
+**Size:** Tajawal draws about a step smaller than Cairo, so the root size is multiplied by `--font-scale` (1.0625 for Tajawal, 1 for Cairo; `FONT_SCALE` in the appearance store) on top of the text-size setting. Every size is in rem, so tables and navigation follow.
 
 **Character:** one family for both scripts, so Arabic and English screens weigh the same. Hierarchy comes from weight as much as size.
 
@@ -273,7 +275,7 @@ Card surface, hairline, 14px radius, 16 to 20px padding. A KPI tile is label, ic
 
 ### Inputs and fields
 
-42px (40px compact; 36px in toolbars), a soft `--field` fill a little recessed from the card, control-edge border, an optional leading icon (`icon` on `Input` / `PasswordInput`), and always a translated placeholder showing an example (a test enforces it); focus turns the border to the accent with a faint glow and the fill to the card; invalid turns coral. Always wrap in `Field` for label, required mark, hint, error and ARIA wiring. On touch phones input text is 16px.
+42px (40px compact; 36px in toolbars), a soft `--field` fill a little recessed from the card, control-edge border, an optional leading icon (`icon` on `Input` / `PasswordInput`), and always a translated placeholder showing an example (a test enforces it); focus turns the border to the accent with a faint glow and the fill to the card; invalid turns coral. A leading icon always sits on the page's start side, even in a left-to-right field (phone, username) inside an Arabic page: the value and placeholder run left to right, the icon and its padding follow the page. Always wrap in `Field` for label, required mark, hint, error and ARIA wiring. On touch phones input text is 16px.
 
 ### Data table
 
@@ -305,9 +307,14 @@ Card surface, hairline, 14px radius, 16 to 20px padding. A KPI tile is label, ic
 
 `/settings/:section`: `PageHeader` with "restore defaults", a section list (sticky, 240px) beside the open section; on a phone the sections are a stacked list of rows (icon tile, name, one line, chevron) and a section opens on its own with a back link. Choices are `ChoiceCards`: a radio group of cards, each with a small picture drawn with the real tokens and the real `.side` look (`MiniApp`), a name, a hint and a check; the chosen card has an accent border. Everything applies at once; no Save.
 
-### Sign-in
+### Sign-in and the auth pages
 
-Split from `lg`: the form on the start side (language and theme in the top corner, the shop address as a quiet pill, "welcome back", icon fields, remember-me switch, a 44px primary button) and, on the end side, the brand panel: one tonal surface in `--brand-deep` with a single soft light, the white mark and name, a kicker, a statement, and three capability lines between hairlines. Nothing drawn on it, no figures or quotes. Phone: the panel becomes a coloured band with the mark, name and the two toggles, and the form rises over it with rounded top corners.
+One frame (`AuthLayout`) for sign-in, forgot password and choosing a password. Split from `lg`: the content on the start side (language and theme in the top corner, the shop address as a quiet pill) and, on the end side, the brand panel: one tonal surface in `--brand-deep` with a single soft light, the white mark and name, a kicker, a statement, and three capability lines between hairlines. Nothing drawn on it, no figures or quotes. Phone: the panel becomes a coloured band with the mark, name and the toggles, and the content rises over it with rounded top corners. Content column 24rem; one h1 (`text-2xl`/`3xl`, 800) with one muted line under it; a 48px tinted icon tile above the heading on secondary pages (key for forgot, shield for choosing, success check for "sent"); 44px full-width primary button.
+
+- **Sign-in:** icon fields with placeholders, Caps Lock warning and show/hide on the password, remember-me switch with "Forgot password?" on the same row (end side), "no account? your manager adds you" under a hairline. Wrong credentials go under the login field. Anything that is not one field's fault goes in a notice above the form (`AuthAlert`: rounded-xl, tinted border and fill, icon, announced): a switched-off account (coral, with what to do), too many attempts (warning, the wait counted down as `0:45`, the button held until it ends). A refusal shakes the form ~6px for 350ms; reduced motion: no shake. Enter submits; the first field has the focus.
+- **Forgot password:** there is no e-mail or SMS, the shop's managers set a temporary password; the page says so in a muted note. After sending: the same words for every account (never reveals which exist), the login as typed in a small pill, "what happens next" as three numbered steps, then back to sign-in (primary), resend (outline, counted down a minute), use another account (text link).
+- **Choosing a password (forced):** outside the shell, nothing else reachable; sign out sits beside the toggles. Temporary password, new (with a four-segment strength meter: coral, warning, accent, success), confirm, then the live rules in a hairline box (two columns from `sm`, a tick in a success dot when met, a muted dot when not, "met / not met" for screen readers).
+- **Managers:** the Staff screen has tabs Staff | Password requests with a warning count; requests are a table (cards on a phone) with Set temporary password (outline) and a quiet dismiss ×. The password dialog generates a strong temporary password (no look-alike characters, `Abcd-Efgh-Jkmn`) shown in mono with a copy button. People waiting carry a warning key badge in the staff list and a warning banner on their page.
 
 ### Navigation and command palette
 

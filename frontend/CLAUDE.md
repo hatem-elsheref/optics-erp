@@ -113,6 +113,12 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 - `FormSheet` takes `dirty` (usually `form.formState.isDirty && !busy`): closing asks `DiscardDialog`, leaving warns.
   Its cancel button is `FormSheetCancel`. `CopyButton` copies a value with a "copied" tick; `RelativeTime` shows
   "5 minutes ago" with the exact Cairo time on hover and focus.
+- Auth pages (`src/features/auth`) share `AuthLayout` (brand side / phone band, theme and language, `corner` slot),
+  `AuthHeading`, `AuthAlert`, `ShopChip`, and `useShake` for a refused form. Waits are `useCountdown` + `clockOf`
+  (`@/lib/countdown`). `/forgot-password` never says whether an account exists. While `me.must_change_password` (or
+  after any 403 `errors.auth[0].code = password_change_required`, reported by `onPasswordChangeRequired`)
+  `RequireAuth` holds the person on `/change-password` (outside the shell). New-password rules, strength and the
+  temporary-password generator are in `@/lib/password`; `PasswordChecklist` / `StrengthMeter` in `src/components`.
 - PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
   `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
 
@@ -125,7 +131,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 - Every failure is an `ApiError { status, message, errors, retryAfter? }`; status 0 means no answer. The exception is
   a request cancelled through its `signal` (AbortError). Never show `message` (server or browser English): use
   `errorMessage(error)` from `@/api/errors`.
-- `onUnauthorized` / `onTenantSuspended` report 401 / 402; the app shell subscribes once.
+- `onUnauthorized` / `onTenantSuspended` / `onPasswordChangeRequired` report 401 / 402 / 403
+  `password_change_required`; `RequireAuth` subscribes once.
 - Lists are numbered pages (`meta.current_page`, `last_page`, `total`, `from`, `to`): `useQuery` per page with
   `keepPreviousData`; pickers that need every row use `allPages` (`useAll<Name>()`).
 - Nothing secret goes in localStorage: sign-in is the session cookie.

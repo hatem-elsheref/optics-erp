@@ -1,5 +1,4 @@
 import { CheckIcon, LogInIcon, RotateCwIcon } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -23,20 +22,16 @@ const STEPS = ['forgot.step1', 'forgot.step2', 'forgot.step3'] as const
  */
 export function ForgotSent({ login, resendIn, resending, onResend, onOther }: Props) {
   const { t } = useTranslation()
-  const heading = useRef<HTMLHeadingElement>(null)
-
-  // Said to screen readers as the new page it is.
-  useEffect(() => heading.current?.focus(), [])
-
   return (
     <div>
       <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-success/12 text-success">
         <CheckIcon aria-hidden className="size-6" strokeWidth={2.25} />
       </span>
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-extrabold tracking-tight outline-none sm:text-3xl">
-        {t('forgot.sentTitle')}
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t('forgot.sentBody')}</p>
+      {/* Announced as it replaces the form (the resend countdown below stays quiet). */}
+      <div aria-live="polite">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t('forgot.sentTitle')}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t('forgot.sentBody')}</p>
+      </div>
       <p className="mt-3 inline-flex max-w-full rounded-lg border bg-card px-2.5 py-1 text-sm font-medium">
         <span dir="ltr" className="truncate">
           {login}
