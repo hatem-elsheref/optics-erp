@@ -12,7 +12,7 @@ import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 
-const app = (route: string) =>
+const app = (route: string | { pathname: string; state: unknown }) =>
   renderApp(
     <>
       <AppRoutes />
@@ -72,6 +72,19 @@ describe('signing in', () => {
     expect(await screen.findByRole('heading', { name: ar.nav.users })).toBeTruthy()
     expect(path()).toBe('/users')
   })
+
+  it.each(['//evil.test/x', '/\\\\evil.test', '\\\\\\\\evil.test', 'https://evil.test'])(
+    'goes home rather than to %s',
+    async (from) => {
+      server.use(http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe() })))
+      const { user } = app({ pathname: '/login', state: { from } })
+
+      await signIn(user)
+
+      expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+      expect(path()).toBe('/')
+    },
+  )
 
   it('takes the language of the person who signed in', async () => {
     server.use(http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe({ locale: 'en' }) })))
@@ -148,6 +161,25 @@ describe('leaving', () => {
 
     await leftTheApp(client)
     expect(loggedOut).toBe(true)
+  })
+
+  it.each([
+    ['works', () => new HttpResponse(null, { status: 204 })],
+    ['finds the session already gone', unauthenticated],
+  ])('keeps no page for the next person when sign-out %s', async (_, answer) => {
+    signedIn()
+    server.use(http.post(url('/api/auth/logout'), answer))
+    const { user, client } = app('/profile')
+
+    await user.click(await screen.findByRole('button', { name: /منى/ }))
+    await user.click(await screen.findByRole('menuitem', { name: ar.auth.signOut }))
+    await leftTheApp(client)
+
+    server.use(http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe({ id: 'u2' }) })))
+    await signIn(user)
+
+    expect(await screen.findByRole('heading', { name: ar.home.title })).toBeTruthy()
+    expect(path()).toBe('/')
   })
 
   it('goes to sign-in when the session has ended', async () => {

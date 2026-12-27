@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
@@ -6,7 +7,7 @@ import { errorMessage } from '@/api/errors'
 import { onTenantSuspended, onUnauthorized } from '@/api/http'
 import { Button } from '@/components/ui/button'
 import { useMe } from '@/lib/session'
-import { useEndSession } from '@/lib/useSignOut'
+import { logoutKey, useEndSession } from '@/lib/useSignOut'
 
 import { AuthProvider } from './AuthProvider'
 
@@ -15,10 +16,18 @@ export function RequireAuth() {
   const { t } = useTranslation()
   const { pathname, search, hash } = useLocation()
   const endSession = useEndSession()
+  const client = useQueryClient()
   const [writeRefused, setWriteRefused] = useState(false)
   const me = useMe()
 
-  useEffect(() => onUnauthorized(() => endSession(pathname + search + hash)), [endSession, pathname, search, hash])
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        const signingOut = client.isMutating({ mutationKey: logoutKey }) > 0
+        endSession(signingOut ? undefined : pathname + search + hash)
+      }),
+    [client, endSession, pathname, search, hash],
+  )
   useEffect(() => onTenantSuspended(() => setWriteRefused(true)), [])
 
   // A failed refresh keeps the screen: what we know about the person still holds.

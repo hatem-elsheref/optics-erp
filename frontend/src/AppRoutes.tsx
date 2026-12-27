@@ -1,12 +1,16 @@
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { EmptyPage } from '@/components/layout/EmptyPage'
 import { screens } from '@/components/layout/screens'
+import { RequirePermission } from '@/components/RequirePermission'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
-import { RequirePermission } from '@/features/auth/RequirePermission'
 import { HomePage } from '@/features/home/HomePage'
+
+// Admin screens load on first visit. `AppShell` holds the Suspense.
+const BranchesPage = lazy(async () => ({ default: (await import('@/features/branches/BranchesPage')).BranchesPage }))
 
 /** A new screen replaces its `EmptyPage` here. */
 export function AppRoutes() {
@@ -18,7 +22,7 @@ export function AppRoutes() {
           <Route index element={<HomePage />} />
           <Route path={screens.profile.path} element={<EmptyPage title={screens.profile.label} />} />
           <Route element={<RequirePermission permission={screens.branches.permission} />}>
-            <Route path={screens.branches.path} element={<EmptyPage title={screens.branches.label} />} />
+            <Route path={screens.branches.path} element={<BranchesPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.roles.permission} />}>
             <Route path={screens.roles.path} element={<EmptyPage title={screens.roles.label} />} />

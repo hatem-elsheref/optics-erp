@@ -13,10 +13,13 @@ import { Input } from '@/components/ui/input'
 
 import { useLogin } from './hooks'
 
+/** Only a path of this app: `//host` and `/\\host` leave it. */
+const localPath = (from: string | undefined) => (from && /^\/(?![/\\])/.test(from) ? from : '/')
+
 export function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
+  const from = localPath((useLocation().state as { from?: string } | null)?.from)
   const login = useLogin()
   const required = t('errors.required')
   const schema = z.object({ login: z.string().trim().min(1, required), password: z.string().min(1, required) })

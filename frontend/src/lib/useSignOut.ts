@@ -20,9 +20,13 @@ export function useEndSession() {
   )
 }
 
+/** Marks a sign-out in progress: a 401 then keeps no page to return to, which would be the next person's. */
+export const logoutKey = ['logout'] as const
+
 export function useLogout() {
   const endSession = useEndSession()
   return useMutation({
+    mutationKey: logoutKey,
     mutationFn: () => apiJson('/api/auth/logout', { method: 'POST' }),
     onSuccess: () => endSession(),
   })

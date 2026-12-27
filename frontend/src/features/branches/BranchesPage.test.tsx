@@ -1,0 +1,285 @@
+import { onlineManager } from '@tanstack/react-query'
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { AppRoutes } from '@/AppRoutes'
+import ar from '@/i18n/ar.json'
+import { csrf, makeMe, signedIn } from '@/test/me'
+import { renderApp } from '@/test/render'
+import { server, url } from '@/test/server'
+
+import type { Branch } from './api'
+
+const maadi: Branch = {
+  id: 'b1',
+  code: 'MAA',
+  name: 'المعادي',
+  phone: '0227501234',
+  address: 'شارع 9',
+  is_active: true,
+}
+const closed: Branch = { id: 'b3', code: 'ZAM', name: 'الزمالك', phone: null, address: null, is_active: false }
+
+const page = (data: Branch[], next: string | null = null) => HttpResponse.json({ data, meta: { next_cursor: next } })
+
+const list = (...branches: Branch[]) => server.use(http.get(url('/api/branches'), () => page(branches)))
+
+const refuse = (field: string, code: string, params: Record<string, unknown> = {}) =>
+  HttpResponse.json({ message: 'no', errors: { [field]: [{ code, params }] } }, { status: 422 })
+
+const open = () => renderApp(<AppRoutes />, { route: '/branches' })
+
+const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
+const button = (name: string, scope: HTMLElement = document.body) => within(scope).queryByRole('button', { name })
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label)
+
+beforeEach(() => void server.use(csrf()))
+
+describe('branches list', () => {
+  beforeEach(() => void signedIn())
+
+  it('lists the branches with their status', async () => {
+    list(maadi, closed)
+    open()
+
+    const first = await row(maadi.name)
+    expect(within(first).getByText('MAA').getAttribute('dir')).toBe('ltr')
+    expect(within(first).getByText(maadi.phone!)).toBeTruthy()
+    expect(within(first).getByText(ar.branches.active)).toBeTruthy()
+    expect(within(await row(closed.name)).getByText(ar.branches.inactive)).toBeTruthy()
+    expect(button(ar.common.loadMore)).toBeNull()
+  })
+
+  it('loads the next page by its cursor', async () => {
+    server.use(
+      http.get(url('/api/branches'), ({ request }) =>
+        new URL(request.url).searchParams.get('cursor') === 'abc' ? page([closed]) : page([maadi], 'abc'),
+      ),
+    )
+    const { user } = open()
+
+    await user.click(await screen.findByRole('button', { name: ar.common.loadMore }))
+
+    expect(await row(closed.name)).toBeTruthy()
+    expect(await row(maadi.name)).toBeTruthy()
+    expect(button(ar.common.loadMore)).toBeNull()
+  })
+
+  it('says there are none', async () => {
+    list()
+    open()
+
+    expect(await screen.findByText(ar.branches.empty)).toBeTruthy()
+  })
+
+  it('offers a retry when the list fails', async () => {
+    let down = true
+    server.use(http.get(url('/api/branches'), () => (down ? HttpResponse.error() : page([maadi]))))
+    const { user } = open()
+    expect(await screen.findByText(ar.errors.network)).toBeTruthy()
+
+    down = false
+    await user.click(screen.getByRole('button', { name: ar.common.retry }))
+
+    expect(await row(maadi.name)).toBeTruthy()
+  })
+})
+
+describe('what each person may do', () => {
+  it('hides "add" and "activate" without branches.all', async () => {
+    signedIn(makeMe({ permissions: ['branches.manage'] }))
+    list(maadi, closed)
+    open()
+
+    const first = await row(maadi.name)
+    expect(button(ar.branches.add)).toBeNull()
+    expect(button(ar.common.edit, first)).toBeTruthy()
+    expect(button(ar.branches.deactivate, first)).toBeTruthy()
+    expect(button(ar.branches.activate, await row(closed.name))).toBeNull()
+  })
+
+  it('offers everything with both permissions', async () => {
+    signedIn()
+    list(maadi, closed)
+    open()
+
+    expect(button(ar.branches.activate, await row(closed.name))).toBeTruthy()
+    expect(button(ar.branches.add)).toBeTruthy()
+  })
+})
+
+describe('adding and editing', () => {
+  beforeEach(() => void signedIn())
+
+  async function add() {
+    const view = open()
+    await view.user.click(await screen.findByRole('button', { name: ar.branches.add }))
+    return view
+  }
+
+  it('creates a branch, then reads the list and the person again', async () => {
+    let branches = [maadi]
+    let body: unknown
+    let meReads = 0
+    server.use(
+      http.get(url('/api/auth/me'), () => {
+        meReads += 1
+        return HttpResponse.json({ data: makeMe() })
+      }),
+      http.get(url('/api/branches'), () => page(branches)),
+      http.post(url('/api/branches'), async ({ request }) => {
+        body = await request.json()
+        expect(request.headers.get('X-Branch-Id')).toBeNull()
+        branches = [maadi, { ...closed, is_active: true }]
+        return HttpResponse.json({ data: branches[1] }, { status: 201 })
+      }),
+    )
+    const { user } = await add()
+
+    await user.type(field(ar.branches.code), 'zam')
+    await user.type(field(ar.branches.name), closed.name)
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    expect(await row(closed.name)).toBeTruthy()
+    expect(body).toEqual({ code: 'zam', name: closed.name, phone: null, address: null })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByText(ar.common.saved)).toBeTruthy()
+    await waitFor(() => expect(meReads).toBe(2))
+  })
+
+  it('checks the fields before sending', async () => {
+    list(maadi)
+    const { user } = await add()
+
+    await user.type(field(ar.branches.code), 'a b')
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    expect(await screen.findByText(ar.errors.alpha_dash)).toBeTruthy()
+    expect(screen.getByText(ar.errors.required)).toBeTruthy()
+  })
+
+  it('says the branch limit is reached and keeps the form', async () => {
+    list(maadi)
+    server.use(http.post(url('/api/branches'), () => refuse('branch', 'limit_branches', { max: 3 })))
+    const { user } = await add()
+
+    await user.type(field(ar.branches.code), 'ZAM')
+    await user.type(field(ar.branches.name), closed.name)
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    expect(await screen.findByText(ar.errors.limit_branches.replace('{{max}}', '3'))).toBeTruthy()
+    expect(field(ar.branches.name).value).toBe(closed.name)
+  })
+
+  it('shows a taken code under the field', async () => {
+    list(maadi)
+    server.use(http.post(url('/api/branches'), () => refuse('code', 'unique')))
+    const { user } = await add()
+
+    await user.type(field(ar.branches.code), 'MAA')
+    await user.type(field(ar.branches.name), 'x')
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    expect(await screen.findByText(ar.errors.unique)).toBeTruthy()
+    expect(field(ar.branches.code).getAttribute('aria-invalid')).toBe('true')
+    expect(field(ar.branches.code).disabled).toBe(false)
+  })
+
+  it('can still be closed when the save is waiting for a connection', async () => {
+    list(maadi)
+    const { user } = await add()
+    await user.type(field(ar.branches.code), 'ZAM')
+    await user.type(field(ar.branches.name), closed.name)
+
+    onlineManager.setOnline(false)
+    try {
+      await user.click(screen.getByRole('button', { name: ar.common.save }))
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
+
+  it('edits from the row with Enter and gives the focus back', async () => {
+    list(maadi)
+    const { user } = open()
+    const first = await row(maadi.name)
+
+    first.focus()
+    await user.keyboard('{Enter}')
+
+    expect(await screen.findByRole('dialog', { name: ar.branches.edit })).toBeTruthy()
+    expect(field(ar.branches.code).value).toBe('MAA')
+    expect(field(ar.branches.phone).value).toBe(maadi.phone)
+
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(first))
+  })
+
+  it('locks the code once the server says documents carry it', async () => {
+    list(maadi)
+    const bodies: unknown[] = []
+    server.use(
+      http.put(url('/api/branches/b1'), async ({ request }) => {
+        const body = (await request.json()) as { code: string }
+        bodies.push(body)
+        return body.code === 'MAA' ? HttpResponse.json({ data: maadi }) : refuse('code', 'code_locked')
+      }),
+    )
+    const { user } = open()
+    await user.click(within(await row(maadi.name)).getByRole('button', { name: ar.common.edit }))
+
+    await user.clear(field(ar.branches.code))
+    await user.type(field(ar.branches.code), 'NEW')
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    const message = await screen.findByText(ar.errors.code_locked)
+    const code = field(ar.branches.code)
+    expect(code.disabled).toBe(true)
+    expect(code.value).toBe('MAA')
+    expect(code.getAttribute('aria-describedby')).toBe(message.id)
+
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(bodies[1]).toEqual({ code: 'MAA', name: maadi.name, phone: maadi.phone, address: maadi.address })
+  })
+})
+
+describe('closing and reopening', () => {
+  beforeEach(() => void signedIn())
+
+  it('deactivates without opening the form, also from the keyboard', async () => {
+    let branch = maadi
+    server.use(
+      http.get(url('/api/branches'), () => page([branch])),
+      http.post(url('/api/branches/b1/deactivate'), () => {
+        branch = { ...maadi, is_active: false }
+        return HttpResponse.json({ data: branch })
+      }),
+    )
+    const { user } = open()
+    const deactivate = within(await row(maadi.name)).getByRole('button', { name: ar.branches.deactivate })
+
+    deactivate.focus()
+    await user.keyboard('{Enter}')
+
+    expect(await screen.findByText(ar.branches.inactive)).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says why a branch cannot be reopened', async () => {
+    list(closed)
+    server.use(http.post(url('/api/branches/b3/activate'), () => refuse('branch', 'limit_branches', { max: 2 })))
+    const { user } = open()
+
+    await user.click(within(await row(closed.name)).getByRole('button', { name: ar.branches.activate }))
+
+    expect(await screen.findByText(ar.errors.limit_branches.replace('{{max}}', '2'))).toBeTruthy()
+  })
+})

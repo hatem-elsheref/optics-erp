@@ -20,6 +20,19 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - `src/components/ui/` — shadcn primitives (hand-kept). `src/i18n/`, `src/test/`, `src/Providers.tsx`, `src/App.tsx`.
 - Import with `@/…`. A component file stays under ~200 lines (lint fails above it): split into sub-components or hooks.
 
+## Screens
+
+`src/features/branches/` is the model for a list-and-form screen:
+
+- `api.ts` (types, requests), `hooks.ts` (`useInfiniteQuery`; one place that invalidates after writes), `schema.ts`,
+  `<Name>Page.tsx` (heading, add button, loading/error/empty, load more, which dialog is open),
+  `<Name>Table.tsx`, `<Name>Form.tsx` (dialog), `<Name>Page.test.tsx` (renders `<AppRoutes />`).
+- Rows are focusable and Enter edits; the dialog gets the opener and gives the focus back to it, stays open while
+  saving, and is mounted only while open.
+- An infinite list adds `{ paged: true }` to its key.
+- Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
+  from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`.
+
 ## HTTP
 
 - Only `src/api/http.ts` calls `fetch`: `apiJson<T>` (returns the whole `{data, meta}`), `apiBlob`, `apiUpload`.

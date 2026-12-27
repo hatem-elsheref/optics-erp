@@ -8,7 +8,9 @@
     "saved": "Saved.",
     "notifications": "Notifications",
     "loading": "Loading…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "edit": "Edit",
+    "loadMore": "Load more"
   },
   "home": {
     "title": "Welcome"
@@ -31,6 +33,21 @@
   },
   "shell": {
     "branch": "Branch"
+  },
+  "branches": {
+    "add": "Add branch",
+    "edit": "Edit branch",
+    "code": "Branch code",
+    "name": "Branch name",
+    "phone": "Phone",
+    "address": "Address",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "actions": "Actions",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "empty": "No branches."
   },
   "errors": {
     "tenant_suspended": "The shop's subscription is suspended. You can only view data.",

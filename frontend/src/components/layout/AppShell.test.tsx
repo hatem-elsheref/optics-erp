@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { apiJson } from '@/api/http'
+import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/AppRoutes'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import ar from '@/i18n/ar.json'
@@ -37,6 +38,30 @@ describe('app shell', () => {
     expect(await screen.findByRole('heading', { name: en.home.title })).toBeTruthy()
     expect(document.documentElement.dir).toBe('ltr')
     await waitFor(() => expect(body).toEqual({ locale: 'en' }))
+  })
+
+  it('does not bring a person back when their preference is saved after they left', async () => {
+    signedIn()
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    let answered = false
+    server.use(
+      http.put(url('/api/auth/preferences'), async () => {
+        await held
+        answered = true
+        return HttpResponse.json({ data: makeMe({ locale: 'en' }) })
+      }),
+    )
+    const { user, client } = renderApp(<AppRoutes />)
+    await user.click(await screen.findByRole('button', { name: ar.common.language }))
+    await screen.findByRole('heading', { name: en.home.title })
+
+    client.removeQueries({ queryKey: queryKeys.auth.me() })
+    answer()
+
+    await waitFor(() => expect(answered).toBe(true))
+    await waitFor(() => expect(client.isMutating()).toBe(0))
+    expect(client.getQueryData(queryKeys.auth.me())).toBeUndefined()
   })
 
   it('shows a read-only notice for a suspended shop', async () => {
