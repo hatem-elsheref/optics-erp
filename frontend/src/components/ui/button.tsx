@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
 
-export const buttonVariants = cva(
+const buttonVariants = cva(
   [
     'relative inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold whitespace-nowrap select-none',
     'transition-[background-color,color,border-color,box-shadow,transform] duration-150 outline-none',
@@ -45,7 +45,16 @@ type ButtonProps = ComponentProps<'button'> &
     loading?: boolean
   }
 
-export function Button({ className, variant, size, asChild = false, loading = false, type, children, ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  loading = false,
+  type,
+  children,
+  ...props
+}: ButtonProps) {
   const Comp = asChild ? Slot.Root : 'button'
   return (
     <Comp

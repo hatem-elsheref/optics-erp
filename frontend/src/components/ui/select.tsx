@@ -2,7 +2,7 @@ import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 
-import { controlClass } from '@/components/ui/input'
+import { controlClass, panelClass } from '@/components/ui/control'
 import { cn } from '@/lib/utils'
 
 export const Select = SelectPrimitive.Root
@@ -28,11 +28,12 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
   )
 }
 
-/** The panel of a select and of any menu that looks like one. */
-export const panelClass =
-  'z-50 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-[var(--shadow-pop)] data-[state=open]:animate-[pop-in_140ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-[pop-out_90ms_ease-in]'
-
-export function SelectContent({ className, children, position = 'popper', ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
+export function SelectContent({
+  className,
+  children,
+  position = 'popper',
+  ...props
+}: ComponentProps<typeof SelectPrimitive.Content>) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -54,7 +55,12 @@ export function SelectContent({ className, children, position = 'popper', ...pro
 }
 
 export function SelectLabel({ className, ...props }: ComponentProps<typeof SelectPrimitive.Label>) {
-  return <SelectPrimitive.Label className={cn('px-2.5 py-1.5 text-xs font-semibold text-muted-foreground', className)} {...props} />
+  return (
+    <SelectPrimitive.Label
+      className={cn('px-2.5 py-1.5 text-xs font-semibold text-muted-foreground', className)}
+      {...props}
+    />
+  )
 }
 
 export function SelectItem({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>) {

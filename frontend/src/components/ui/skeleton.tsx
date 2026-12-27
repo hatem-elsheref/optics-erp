@@ -9,16 +9,22 @@ import { cn } from '@/lib/utils'
  * region that reads its label once, never the blocks.
  */
 export function Skeleton({ className, width }: { className?: string; width?: string }) {
-  return <span aria-hidden className={cn('skeleton block h-4 rounded-md', className)} style={width ? { width } : undefined} />
+  return (
+    <span
+      aria-hidden
+      className={cn('skeleton block h-4 rounded-md', className)}
+      style={width ? { width } : undefined}
+    />
+  )
 }
 
 function Region({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
   const { t } = useTranslation()
   return (
-    <div role="status" aria-busy="true" aria-live="polite" className={className}>
+    <output aria-busy="true" aria-live="polite" className={cn('block', className)}>
       <span className="sr-only">{label ?? t('common.loading')}</span>
       {children}
-    </div>
+    </output>
   )
 }
 
@@ -64,7 +70,15 @@ export function CardSkeleton({ count = 4, label, className }: { count?: number; 
 }
 
 /** Plain stacked rows: a form or a log, where the rows are the content. */
-export function RowsSkeleton({ rows = 4, rowClass = 'h-12', label }: { rows?: number; rowClass?: string; label?: string }) {
+export function RowsSkeleton({
+  rows = 4,
+  rowClass = 'h-12',
+  label,
+}: {
+  rows?: number
+  rowClass?: string
+  label?: string
+}) {
   return (
     <Region label={label} className="flex flex-col gap-3">
       {Array.from({ length: rows }, (_, i) => (

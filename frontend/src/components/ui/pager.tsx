@@ -24,7 +24,13 @@ export function LoadMore({ shown, hasMore, busy, onMore, className }: LoadMorePr
         {t('common.shown', { count: shown })}
       </span>
       {hasMore && (
-        <Button variant="outline" size="sm" loading={busy} aria-disabled={busy || undefined} onClick={() => busy || onMore()}>
+        <Button
+          variant="outline"
+          size="sm"
+          loading={busy}
+          aria-disabled={busy || undefined}
+          onClick={() => busy || onMore()}
+        >
           {t('common.loadMore')}
         </Button>
       )}

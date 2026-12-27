@@ -16,7 +16,14 @@ type SegmentedProps<T extends string> = {
 }
 
 /** Two to five mutually exclusive choices in a row; arrow keys move between them. Use Select beyond that. */
-export function Segmented<T extends string>({ value, onChange, options, label, disabled, className }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  disabled,
+  className,
+}: SegmentedProps<T>) {
   return (
     <RadioGroup.Root
       value={value}

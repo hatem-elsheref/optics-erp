@@ -1,16 +1,25 @@
 import { Component, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RefreshCwIcon, TriangleAlertIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 
 function ScreenFailed() {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p role="alert">{t('common.screenFailed')}</p>
-      {/* A whole reload: `lazy()` keeps a failed load for as long as the page lives. */}
-      <Button onClick={() => window.location.reload()}>{t('common.reload')}</Button>
-    </div>
+    <EmptyState
+      tone="danger"
+      icon={TriangleAlertIcon}
+      title={t('common.screenFailed')}
+      // A whole reload: `lazy()` keeps a failed load for as long as the page lives.
+      action={
+        <Button onClick={() => window.location.reload()}>
+          <RefreshCwIcon aria-hidden />
+          {t('common.reload')}
+        </Button>
+      }
+    />
   )
 }
 

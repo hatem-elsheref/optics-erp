@@ -20,7 +20,8 @@ const badgeVariants = cva(
   },
 )
 
-type BadgeProps = ComponentProps<'span'> & VariantProps<typeof badgeVariants> & { /** A status dot before the text. */ dot?: boolean }
+type BadgeProps = ComponentProps<'span'> &
+  VariantProps<typeof badgeVariants> & { /** A status dot before the text. */ dot?: boolean }
 
 /** A short status or category. Colour is never the only signal: the text says it too. */
 export function Badge({ className, tone, dot, children, ...props }: BadgeProps) {

@@ -1,10 +1,8 @@
 import type { TFunction } from 'i18next'
 
-/** The key itself when there is no translation, as for an event or field added to the backend later. */
-export const label = (t: TFunction, key: string, fallback: string) =>
-  t(key as never, { defaultValue: fallback }) as unknown as string
+import { label } from '@/lib/audit'
 
-export const eventName = (t: TFunction, event: string) => label(t, `audit.events.${event}`, event)
+export { eventName, label } from '@/lib/audit'
 
 /** In Cairo time, where the shops are, whatever the computer is set to. Latin digits, as elsewhere in the app. */
 export const occurredAt = (iso: string, language: string) =>

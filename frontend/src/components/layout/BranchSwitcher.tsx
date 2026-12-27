@@ -1,27 +1,92 @@
+import { CheckIcon, ChevronsUpDownIcon, StoreIcon } from 'lucide-react'
+import { Select as SelectPrimitive } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { panelClass } from '@/components/ui/control'
+import { Hint } from '@/components/ui/tooltip'
 import { useAuth } from '@/lib/session'
+import { cn } from '@/lib/utils'
 
-/** Nothing to choose with one branch. */
-export function BranchSwitcher() {
-  const { t } = useTranslation()
+const card = cn(
+  'flex w-full items-center gap-3 rounded-xl border border-(--side-hair) p-2.5 text-start transition-colors',
+  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+)
+
+function Tile() {
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+      <StoreIcon aria-hidden className="size-[18px]" strokeWidth={2} />
+    </span>
+  )
+}
+
+/**
+ * The branch card at the foot of the sidebar: the active branch is always in sight, and switching happens here.
+ * With one branch it is a plain card (nothing to choose). `collapsed` is the icon rail.
+ */
+export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
+  const { t, i18n } = useTranslation()
   const { me, activeBranch, switchBranch } = useAuth()
+  const name = activeBranch?.name ?? '—'
+  const tipSide = i18n.dir() === 'rtl' ? 'left' : 'right'
 
-  if (me.branches.length < 2) return null
+  if (me.branches.length < 2) {
+    return (
+      <Hint label={name} side={tipSide} disabled={!collapsed}>
+        <div className={cn(card, collapsed && 'justify-center border-transparent p-1.5')}>
+          <Tile />
+          <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
+            <span className="block truncate text-sm font-bold">{name}</span>
+            <span className="mt-0.5 block text-xs text-(--side-muted)">{t('shell.yourBranch')}</span>
+          </span>
+        </div>
+      </Hint>
+    )
+  }
 
   return (
-    <Select value={activeBranch?.id ?? ''} onValueChange={switchBranch}>
-      <SelectTrigger aria-label={t('shell.branch')} className="w-48">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {me.branches.map((branch) => (
-          <SelectItem key={branch.id} value={branch.id}>
-            {branch.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SelectPrimitive.Root value={activeBranch?.id ?? ''} onValueChange={switchBranch}>
+      <Hint label={name} side={tipSide} disabled={!collapsed}>
+        <SelectPrimitive.Trigger
+          aria-label={t('shell.branch')}
+          className={cn(
+            card,
+            'hover:border-primary/40 hover:bg-(--side-hover) data-[state=open]:border-primary/50 data-[state=open]:bg-(--side-hover)',
+            collapsed && 'justify-center border-transparent p-1.5',
+          )}
+        >
+          <Tile />
+          <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
+            <span className="block truncate text-sm font-bold">{name}</span>
+            <span className="mt-0.5 block text-xs text-(--side-muted)">{t('shell.switchBranch')}</span>
+          </span>
+          {!collapsed && <ChevronsUpDownIcon aria-hidden className="size-4 shrink-0 text-(--side-muted)" />}
+        </SelectPrimitive.Trigger>
+      </Hint>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Content
+          position="popper"
+          side={collapsed ? (tipSide === 'left' ? 'left' : 'right') : 'top'}
+          sideOffset={8}
+          collisionPadding={12}
+          className={cn(panelClass, 'w-(--radix-select-trigger-width) min-w-56')}
+        >
+          <SelectPrimitive.Viewport className="max-h-72 p-1">
+            {me.branches.map((branch) => (
+              <SelectPrimitive.Item
+                key={branch.id}
+                value={branch.id}
+                className="relative flex min-h-10 cursor-default items-center rounded-lg ps-3 pe-9 text-sm font-medium outline-none select-none focus:bg-accent data-[state=checked]:font-bold data-[state=checked]:text-primary"
+              >
+                <SelectPrimitive.ItemText>{branch.name}</SelectPrimitive.ItemText>
+                <SelectPrimitive.ItemIndicator className="absolute end-3">
+                  <CheckIcon aria-hidden className="size-4" />
+                </SelectPrimitive.ItemIndicator>
+              </SelectPrimitive.Item>
+            ))}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
   )
 }

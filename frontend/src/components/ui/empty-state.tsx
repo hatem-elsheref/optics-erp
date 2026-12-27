@@ -17,7 +17,15 @@ type EmptyStateProps = {
 }
 
 /** What a list says when it has nothing, or could not load: an icon, one line, a hint and the way forward. */
-export function EmptyState({ icon: Icon, title, description, action, tone = 'neutral', bare, className }: EmptyStateProps) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  tone = 'neutral',
+  bare,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       data-slot="empty-state"
@@ -31,7 +39,9 @@ export function EmptyState({ icon: Icon, title, description, action, tone = 'neu
         <span
           className={cn(
             'mb-3 grid size-11 place-items-center rounded-xl border',
-            tone === 'danger' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground',
+            tone === 'danger'
+              ? 'border-destructive/30 bg-destructive/10 text-destructive'
+              : 'bg-muted text-muted-foreground',
           )}
         >
           <Icon aria-hidden className="size-5" strokeWidth={1.75} />
