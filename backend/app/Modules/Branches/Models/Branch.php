@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Branches\Models;
 
 use Carbon\CarbonImmutable;
+use Database\Factories\Branches\BranchFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -24,6 +26,9 @@ use Illuminate\Support\Str;
  */
 final class Branch extends Model
 {
+    /** @use HasFactory<BranchFactory> */
+    use HasFactory;
+
     use HasUlids;
 
     protected $fillable = ['code', 'name', 'phone', 'address', 'is_active'];
@@ -35,6 +40,11 @@ final class Branch extends Model
     protected function code(): Attribute
     {
         return Attribute::make(set: fn (string $value): string => Str::upper($value));
+    }
+
+    protected static function newFactory(): BranchFactory
+    {
+        return BranchFactory::new();
     }
 
     /** @return array<string, string> */

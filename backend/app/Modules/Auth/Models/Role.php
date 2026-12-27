@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Auth\Models;
+
+use App\Modules\Auth\Data\Permissions;
+use Database\Factories\Auth\RoleFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A named set of permissions given to staff. The owner role holds `*` and is fixed.
+ *
+ * @property string $id
+ * @property string $slug
+ * @property string $name
+ * @property list<string> $permissions
+ * @property bool $is_system
+ */
+final class Role extends Model
+{
+    /** @use HasFactory<RoleFactory> */
+    use HasFactory;
+
+    use HasUlids;
+
+    protected $fillable = ['slug', 'name', 'permissions', 'is_system'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['permissions' => '[]', 'is_system' => false];
+
+    /** @return HasMany<User, $this> */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function grants(string $permission): bool
+    {
+        return in_array(Permissions::ALL, $this->permissions, true) || in_array($permission, $this->permissions, true);
+    }
+
+    protected static function newFactory(): RoleFactory
+    {
+        return RoleFactory::new();
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['permissions' => 'array', 'is_system' => 'boolean'];
+    }
+}

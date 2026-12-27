@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Auth\Provider as AuthProvider;
 use App\Modules\Branches\Provider as BranchesProvider;
 use App\Modules\Platform\Provider as PlatformProvider;
 use App\Providers\AppServiceProvider;
@@ -10,4 +11,5 @@ return [
     TenancyServiceProvider::class,
     PlatformProvider::class,
     BranchesProvider::class,
+    AuthProvider::class,
 ];
