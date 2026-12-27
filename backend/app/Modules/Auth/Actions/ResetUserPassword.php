@@ -43,6 +43,7 @@ final class ResetUserPassword
                 severity: Severity::Notice,
                 subject: $user,
                 subjectLabel: $user->name,
+                branchIds: $user->assignedBranchIds(),
             ));
         }, attempts: 3);
     }

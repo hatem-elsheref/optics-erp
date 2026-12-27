@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Actions\RevokeUserSessions;
 use App\Modules\Auth\Models\User;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Platform\Enums\TenantStatus;
 use App\Modules\Platform\Models\Tenant;
 use App\Shared\Tenancy\TenantProfile;
@@ -25,6 +26,7 @@ beforeEach(function () {
 });
 
 it('changes own password and revokes other sessions', function () {
+    $this->user->branches()->attach(($branch = Branch::factory()->create())->id);
     $other = new SpaBrowser($this, rtrim($this->tenantUrl('/'), '/'));
     ($this->login)($other)->assertOk();
     ($this->login)($this->browser)->assertOk();
@@ -41,7 +43,8 @@ it('changes own password and revokes other sessions', function () {
 
     expect(AuditEvent::query()->where('event', 'auth.password_changed')->sole())
         ->actor_id->toBe($this->user->id)
-        ->subject_id->toBe($this->user->id);
+        ->subject_id->toBe($this->user->id)
+        ->branch_ids->toBe([$branch->id]);
 });
 
 it('requires the current password', function () {

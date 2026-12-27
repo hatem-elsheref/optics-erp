@@ -57,6 +57,7 @@ final class SetUserActive
                 severity: Severity::Notice,
                 subject: $user,
                 subjectLabel: $user->name,
+                branchIds: $user->assignedBranchIds(),
             ));
 
             return $user;

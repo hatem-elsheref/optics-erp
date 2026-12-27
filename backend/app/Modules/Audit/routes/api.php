@@ -22,8 +22,9 @@ Route::middleware('staff')->group(function (): void {
     /*
     |----- Audit trail — START ----------------------------------------------
     |
-    | Read only; takes audit.view. Newest first, 50 a page. Without branches.all: only events of the actor's assigned
-    | branches, tenant-wide ones (no branch) hidden, and ?branch_id= outside them is 403 branch_forbidden.
+    | Read only; takes audit.view. Newest first, 50 a page. An event is of a branch by branch_id or branch_ids (the
+    | branches of the person a user.* or auth.* event is about). Without branches.all: only events of the actor's
+    | assigned branches, those with neither hidden, and ?branch_id= outside them is 403 branch_forbidden.
     |
     | GET    /audit-events    Cursor list (branch_id, actor_id, event, subject_type, subject_id, from, to, cursor).
     |                         from/to: YYYY-MM-DD (a whole UTC day) or YYYY-MM-DDTHH:MM:SS+HH:MM; both inclusive.

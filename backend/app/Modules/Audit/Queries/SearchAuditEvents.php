@@ -9,10 +9,12 @@ use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\User;
 use App\Shared\Http\CursorPage;
 use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The trail, newest first. Someone without `branches.all` sees only events of the branches they are assigned to
- * (switched off ones included), so never a tenant-wide event.
+ * The trail, newest first. An event belongs to a branch through `branch_id`, or through `branch_ids` when it is about
+ * a person who works there. Someone without `branches.all` sees only events of the branches they are assigned to
+ * (switched off ones included), so never one with neither.
  */
 final class SearchAuditEvents
 {
@@ -24,11 +26,14 @@ final class SearchAuditEvents
         $events = AuditEvent::query();
 
         if (! $viewer->seesAllBranches()) {
-            $events->whereIn('branch_id', $viewer->branches->modelKeys());
+            $this->ofBranches($events, $viewer->branches->modelKeys());
+        }
+
+        if ($filters->branchId !== null) {
+            $this->ofBranches($events, [$filters->branchId]);
         }
 
         $equals = [
-            'branch_id' => $filters->branchId,
             'actor_id' => $filters->actorId,
             'event' => $filters->event,
             'subject_type' => $filters->subjectType,
@@ -50,5 +55,18 @@ final class SearchAuditEvents
         }
 
         return CursorPage::of($events->orderByDesc('occurred_at')->orderByDesc('id'), self::PER_PAGE);
+    }
+
+    /**
+     * Grouped, so the two ways of belonging stay inside one condition. No branches matches nothing.
+     *
+     * @param  Builder<AuditEvent>  $events
+     * @param  array<array-key, mixed>  $branchIds
+     */
+    private function ofBranches(Builder $events, array $branchIds): void
+    {
+        $events->where(fn (Builder $either) => $either
+            ->whereIn('branch_id', $branchIds)
+            ->orWhereRaw('json_overlaps(branch_ids, ?)', [json_encode(array_values($branchIds), JSON_THROW_ON_ERROR)]));
     }
 }

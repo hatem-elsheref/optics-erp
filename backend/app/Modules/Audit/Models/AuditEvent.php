@@ -19,6 +19,7 @@ use LogicException;
  * @property string|null $actor_id
  * @property string|null $actor_name
  * @property string|null $branch_id null for tenant-wide actions
+ * @property list<string>|null $branch_ids the branches of the person a `user.*` or `auth.*` event is about
  * @property string $event
  * @property Severity $severity
  * @property string|null $subject_type
@@ -39,7 +40,7 @@ final class AuditEvent extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'occurred_at', 'actor_id', 'actor_name', 'branch_id', 'event', 'severity', 'subject_type', 'subject_id',
+        'occurred_at', 'actor_id', 'actor_name', 'branch_id', 'branch_ids', 'event', 'severity', 'subject_type', 'subject_id',
         'subject_label', 'amount_minor', 'data', 'reason', 'approved_by', 'ip', 'device', 'request_id',
     ];
 
@@ -57,6 +58,7 @@ final class AuditEvent extends Model
             'severity' => Severity::class,
             'amount_minor' => 'integer',
             'data' => 'array',
+            'branch_ids' => 'array',
         ];
     }
 }

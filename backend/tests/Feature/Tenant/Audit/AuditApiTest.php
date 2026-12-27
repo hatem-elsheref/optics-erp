@@ -11,6 +11,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\SpaBrowser;
 
 beforeEach(function () {
     $this->mine = Branch::factory()->create(['code' => 'MINE']);
@@ -87,9 +88,58 @@ it('limits a branch admin to own branches and hides tenant-wide events', functio
     }
 });
 
+it('shows a bounded reader the events about people of their branches', function () {
+    $mine = auditEvent(['occurred_at' => '2026-12-21 10:00:00', 'branch_ids' => [$this->other->id, $this->mine->id]]);
+    auditEvent(['branch_ids' => [$this->other->id]]);
+    $this->actingAs(auditReader(['audit.view'], [$this->mine]), 'sanctum');
+
+    expect(auditIds())->toBe([$mine->id])
+        ->and(auditIds("?branch_id={$this->mine->id}"))->toBe([$mine->id]);
+});
+
+it('matches the branch filter against either column', function () {
+    $of = auditEvent(['occurred_at' => '2026-12-22 10:00:00', 'branch_id' => $this->mine->id]);
+    $about = auditEvent(['occurred_at' => '2026-12-21 10:00:00', 'branch_ids' => [$this->mine->id, $this->other->id]]);
+    auditEvent(['branch_id' => $this->other->id]);
+    auditEvent();
+    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
+
+    expect(auditIds("?branch_id={$this->mine->id}"))->toBe([$of->id, $about->id]);
+});
+
+it('shows a branch auditor who was edited and who signed in among their people only', function () {
+    $owner = User::factory()->owner()->create();
+    $colleague = User::factory()->create(['username' => 'near', 'password' => 'secret-pass']);
+    $colleague->branches()->attach($this->mine->id);
+    $stranger = User::factory()->create(['username' => 'far', 'password' => 'secret-pass']);
+    $stranger->branches()->attach($this->other->id);
+
+    foreach ([$colleague, $stranger] as $person) {
+        $this->actingAs($owner, 'sanctum')->putJson($this->tenantUrl("/api/users/{$person->id}"), [
+            'name' => 'Renamed', 'username' => $person->username, 'role_id' => $person->role_id,
+            'branch_ids' => $person->assignedBranchIds(),
+            'permissions_grant' => [], 'permissions_deny' => [],
+        ])->assertOk();
+    }
+    foreach (['near', 'far'] as $login) {
+        $browser = new SpaBrowser($this, rtrim($this->tenantUrl('/'), '/'));
+        $browser->send('POST', '/api/auth/login', ['login' => $login, 'password' => 'secret-pass'])->assertOk();
+    }
+    SpaBrowser::forgetRequestState();
+    $this->actingAs(auditReader(['audit.view'], [$this->mine]), 'sanctum');
+
+    $seen = fn (string $event): array => AuditEvent::query()->findMany(auditIds("?event={$event}&branch_id={$this->mine->id}"))
+        ->pluck('subject_id')->all();
+
+    expect($seen('user.updated'))->toBe([$colleague->id])
+        ->and($seen('auth.login'))->toBe([$colleague->id])
+        ->and(auditIds())->toHaveCount(2);
+});
+
 it('shows nothing to a bounded reader without a branch', function () {
     auditEvent();
     auditEvent(['branch_id' => $this->mine->id]);
+    auditEvent(['branch_ids' => [$this->mine->id]]);
     $this->actingAs(auditReader(['audit.view']), 'sanctum');
 
     expect(auditIds())->toBe([]);

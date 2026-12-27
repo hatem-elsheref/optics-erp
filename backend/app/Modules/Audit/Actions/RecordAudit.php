@@ -34,6 +34,7 @@ final class RecordAudit
             'actor_id' => $actor?->id,
             'actor_name' => $actor === null ? Context::getHidden(self::ACTOR_NAME) : $actor->name,
             'branch_id' => $this->branchId($entry->subject),
+            'branch_ids' => $this->branchIds($entry->branchIds),
             'event' => $entry->event,
             'severity' => $entry->severity,
             'subject_type' => $entry->subject?->getMorphClass(),
@@ -64,6 +65,20 @@ final class RecordAudit
         $current = app(CurrentBranch::class);
 
         return $current->has() ? $current->id() : null;
+    }
+
+    /**
+     * Sorted, each once; null when there are none.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>|null
+     */
+    private function branchIds(array $ids): ?array
+    {
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids === [] ? null : $ids;
     }
 
     /** The caller's X-Request-Id, else one ULID shared by everything this request records. */

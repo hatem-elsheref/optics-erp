@@ -584,6 +584,32 @@ it('audits every change with severity notice and never the password', function (
         ->and($byName['user.updated']->data)->toEqual(['before' => $before, 'after' => $after]);
 });
 
+it('records which branches\' people each staff event is about', function () {
+    $this->actingAs(owner(), 'sanctum');
+    $url = $this->tenantUrl('/api/users');
+    $form = userForm([$this->mine]);
+
+    $id = $this->postJson($url, $form)->assertCreated()->json('data.id');
+    $update = array_merge($form, ['branch_ids' => [$this->other->id]]);
+    unset($update['password']);
+    $this->putJson("{$url}/{$id}", $update)->assertOk();
+    $this->postJson("{$url}/{$id}/deactivate")->assertOk();
+    $this->postJson("{$url}/{$id}/activate")->assertOk();
+    $this->putJson("{$url}/{$id}/password", ['password' => 'brand-new-pass'])->assertNoContent();
+
+    $branches = AuditEvent::query()->get()->keyBy('event')->map(fn (AuditEvent $event) => $event->branch_ids);
+    $both = [$this->mine->id, $this->other->id];
+    sort($both);
+
+    expect($branches['user.created'])->toBe([$this->mine->id])
+        // Both where they were and where they went.
+        ->and($branches['user.updated'])->toBe($both)
+        ->and($branches['user.deactivated'])->toBe([$this->other->id])
+        ->and($branches['user.activated'])->toBe([$this->other->id])
+        ->and($branches['user.password_reset'])->toBe([$this->other->id])
+        ->and(AuditEvent::query()->pluck('branch_id')->filter()->all())->toBe([]);
+});
+
 it('refuses a role that is gone by the time of the write', function () {
     $data = new UserData('Nour', null, 'nour', 'secret-pass', '01ARZ3NDEKTSV4RRFFQ69G5FAV', [$this->mine->id], [], []);
 

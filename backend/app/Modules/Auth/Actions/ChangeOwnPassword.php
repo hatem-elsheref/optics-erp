@@ -23,7 +23,12 @@ final class ChangeOwnPassword
         DB::transaction(function () use ($user, $data): void {
             $user->update(['password' => $data->password]);
             $this->revokeSessions->handle($user, $data->keepSessionId);
-            $this->audit->handle(new AuditEntry('auth.password_changed', subject: $user, subjectLabel: $user->name));
+            $this->audit->handle(new AuditEntry(
+                'auth.password_changed',
+                subject: $user,
+                subjectLabel: $user->name,
+                branchIds: $user->assignedBranchIds(),
+            ));
         });
     }
 }

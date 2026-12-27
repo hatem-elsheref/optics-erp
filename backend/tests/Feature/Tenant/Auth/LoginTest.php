@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Audit\Enums\Severity;
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\User;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Platform\Enums\TenantStatus;
 use App\Modules\Platform\Models\Tenant;
 use App\Shared\Tenancy\TenantProfile;
@@ -118,6 +119,19 @@ it('never stores what was typed when no account matched', function (string $type
     'arabic' => ['كلمةالسر', 'كلم…(8)'],
     'shorter than the mask' => ['abc', 'ab…(3)'],
 ]);
+
+it('records the branches of who signs in, or fails to', function () {
+    $branch = Branch::factory()->create();
+    $this->user->branches()->attach($branch->id);
+
+    ($this->login)('mona', 'nope-nope')->assertStatus(422);
+    ($this->login)('nobody', 'nope-nope')->assertStatus(422);
+    ($this->login)('mona')->assertOk();
+
+    $events = AuditEvent::query()->orderBy('id')->get();
+
+    expect($events->pluck('branch_ids')->all())->toBe([[$branch->id], null, [$branch->id]]);
+});
 
 it('still allows login when the tenant is suspended', function () {
     $original = Tenant::findOrFail('test')->only('status');

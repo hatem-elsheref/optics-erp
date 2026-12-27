@@ -10,7 +10,10 @@ use Illuminate\Database\Eloquent\Model;
 /** What happened, as the caller knows it. Who, where and when are added by RecordAudit. */
 final readonly class AuditEntry
 {
-    /** @param  array<string, mixed>  $data  what changed and any context; never put secrets in it */
+    /**
+     * @param  array<string, mixed>  $data  what changed and any context; never put secrets in it
+     * @param  list<string>  $branchIds  the branches of the person it is about (`user.*`, `auth.*`)
+     */
     public function __construct(
         public string $event,
         public Severity $severity = Severity::Info,
@@ -20,5 +23,6 @@ final readonly class AuditEntry
         public array $data = [],
         public ?string $reason = null,
         public ?string $approvedBy = null,
+        public array $branchIds = [],
     ) {}
 }

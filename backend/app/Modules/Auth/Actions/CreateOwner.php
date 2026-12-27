@@ -53,6 +53,7 @@ final class CreateOwner
                     'permissions_grant' => [],
                     'permissions_deny' => [],
                 ],
+                branchIds: [$data->branchId],
             ));
         });
     }

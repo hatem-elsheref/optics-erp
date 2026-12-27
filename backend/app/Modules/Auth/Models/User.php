@@ -128,6 +128,16 @@ final class User extends Authenticatable
     }
 
     /**
+     * Every branch this person is assigned to, switched off ones included.
+     *
+     * @return list<string>
+     */
+    public function assignedBranchIds(): array
+    {
+        return array_values($this->branches()->orderBy('branches.id')->pluck('branches.id')->all());
+    }
+
+    /**
      * The active branches this person can work in.
      *
      * @return list<string>

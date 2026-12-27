@@ -89,6 +89,7 @@ final class SaveUser
                     subject: $user,
                     subjectLabel: $user->name,
                     data: $created ? $after : ['before' => $before, 'after' => $after],
+                    branchIds: [...$before['branch_ids'] ?? [], ...$after['branch_ids']],
                 ));
             }
 

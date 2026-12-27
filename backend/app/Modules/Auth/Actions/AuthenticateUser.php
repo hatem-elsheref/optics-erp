@@ -59,7 +59,12 @@ final class AuthenticateUser
             // Names the actor; the session is only signed in once the record is committed.
             $guard->setUser($user);
             $user->update(['last_login_at' => now()]);
-            $this->audit->handle(new AuditEntry('auth.login', subject: $user, subjectLabel: $user->name));
+            $this->audit->handle(new AuditEntry(
+                'auth.login',
+                subject: $user,
+                subjectLabel: $user->name,
+                branchIds: $user->assignedBranchIds(),
+            ));
         });
 
         $guard->login($user);
@@ -76,6 +81,7 @@ final class AuthenticateUser
             subject: $user,
             subjectLabel: $user->name ?? $this->mask($credentials->login),
             data: ['code' => $code],
+            branchIds: $user?->assignedBranchIds() ?? [],
         )));
 
         ApiError::make('login', $code);
