@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ColumnsMenu } from '@/components/data/ColumnsMenu'
 import type { ColumnsState } from '@/components/data/columns'
 import { DataToolbar } from '@/components/data/DataToolbar'
-import { DateRangeFilter } from '@/components/data/DateRangeFilter'
+import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { ExportButton } from '@/components/data/ExportButton'
 import { FilterSelect } from '@/components/data/FilterSelect'
 import { Avatar } from '@/components/layout/Avatar'
@@ -74,7 +74,7 @@ export function AuditFilterBar({ filters, branches, onChange, filtered, onClear,
             }))}
             onChange={(event) => onChange({ event })}
           />
-          <DateRangeFilter
+          <DateRangePicker
             value={{ from: filters.from, to: filters.to }}
             onChange={({ from, to }) => onChange({ from, to })}
             earliest={EARLIEST_DATE}

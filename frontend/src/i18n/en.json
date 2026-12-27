@@ -467,7 +467,10 @@
     "nextPage": "Next page",
     "lastPage": "Last page",
     "page": "Page {{page}}",
-    "pageOf": "Page {{page}} of {{last}}"
+    "pageOf": "Page {{page}} of {{last}}",
+    "yesterday": "Yesterday",
+    "thisMonth": "This month",
+    "lastMonth": "Last month"
   },
   "settings": {
     "title": "Settings",
@@ -599,5 +602,17 @@
     "empty": "No matches",
     "remove": "Remove {{name}}",
     "addMore": "Add more…"
+  },
+  "pickers": {
+    "pickDay": "Pick a day",
+    "clearDate": "Clear date",
+    "hours": "Hour",
+    "minutes": "Minutes",
+    "period": "AM/PM",
+    "timeExample12": "e.g. 2:30 PM",
+    "timeExample24": "e.g. 14:30",
+    "dateTime": "Date and time",
+    "day": "Day",
+    "time": "Time"
   }
 }

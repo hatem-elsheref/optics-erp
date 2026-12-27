@@ -1,5 +1,5 @@
 import { arEG, enGB } from 'date-fns/locale'
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { DayPicker, getDefaultClassNames } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +30,18 @@ export function Calendar({ className, classNames, ...props }: ComponentProps<typ
         button_previous: navButton,
         button_next: navButton,
         month_caption: 'flex h-8 items-center justify-center',
-        caption_label: 'text-sm font-bold',
+        caption_label: cn(
+          'text-sm font-bold',
+          // In the dropdown caption the label is the face of a native select laid over it.
+          '[.rdp-dropdown_root_&]:flex [.rdp-dropdown_root_&]:h-8 [.rdp-dropdown_root_&]:items-center [.rdp-dropdown_root_&]:gap-1 [.rdp-dropdown_root_&]:rounded-lg [.rdp-dropdown_root_&]:px-2 [.rdp-dropdown_root_&]:hover:bg-muted',
+        ),
+        dropdowns: 'flex items-center gap-1',
+        dropdown_root: cn(
+          base.dropdown_root,
+          'relative has-focus-visible:rounded-lg has-focus-visible:ring-2 has-focus-visible:ring-ring/30',
+        ),
+        dropdown:
+          'absolute inset-0 z-10 cursor-pointer opacity-0 [&>option]:bg-popover [&>option]:text-popover-foreground',
         month_grid: 'border-collapse',
         weekdays: 'flex',
         weekday: 'w-9 pb-1 text-[0.6875rem] font-medium text-muted-foreground',
@@ -53,6 +64,7 @@ export function Calendar({ className, classNames, ...props }: ComponentProps<typ
       }}
       components={{
         Chevron: ({ orientation }) => {
+          if (orientation === 'down') return <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" />
           const Icon = orientation === 'left' ? ChevronLeftIcon : ChevronRightIcon
           return <Icon aria-hidden className="size-4 rtl:rotate-180" />
         },

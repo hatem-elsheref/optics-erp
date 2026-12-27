@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { fromLocalDay, monthOf, toLocalDay } from '@/lib/days'
 import { cairoToday, dayLabel, shiftDay } from '@/lib/time'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 /** Bare dates (`2026-12-27`), read as Cairo days by the server; empty means open on that side. */
@@ -21,29 +23,30 @@ type Props = {
   earliest?: string
 }
 
-// The grid works in the browser's local days; a bare date maps to the same calendar day there and back.
-const toLocal = (date: string) => {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
-  return new Date(year, month - 1, day)
-}
-const fromLocal = (date: Date | undefined) =>
-  date
-    ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-    : ''
+const toLocal = (date: string) => toLocalDay(date)!
+const fromLocal = fromLocalDay
 
+/** Quick ranges, all ending by today in Cairo. */
 const PRESETS = [
-  { key: 'today', days: 1 },
-  { key: 'last7', days: 7 },
-  { key: 'last30', days: 30 },
+  { key: 'today', range: (today: string) => ({ from: today, to: today }) },
+  { key: 'yesterday', range: (today: string) => ({ from: shiftDay(today, -1), to: shiftDay(today, -1) }) },
+  { key: 'last7', range: (today: string) => ({ from: shiftDay(today, -6), to: today }) },
+  { key: 'last30', range: (today: string) => ({ from: shiftDay(today, -29), to: today }) },
+  { key: 'thisMonth', range: (today: string) => ({ from: monthOf(today).from, to: today }) },
+  { key: 'lastMonth', range: (today: string) => monthOf(today, -1) },
 ] as const
 
-/** A day range in a popover: quick ranges ending today (Cairo) beside a month grid. Lit while set. */
-export function DateRangeFilter({ label, value, onChange, earliest }: Props) {
+/**
+ * A day range in a popover: quick ranges (today, yesterday, last 7 / 30 days, this and last month, by Cairo's
+ * calendar) beside a month grid; two months side by side on a wide screen. Lit while set, like a filter.
+ */
+export function DateRangePicker({ label, value, onChange, earliest }: Props) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const today = cairoToday()
   const name = label ?? t('list.dates')
   const set = value.from !== '' || value.to !== ''
+  const wide = useMediaQuery('(min-width: 1024px)')
 
   const day = (date: string) => dayLabel(i18n.language, date)
   const text =
@@ -84,13 +87,13 @@ export function DateRangeFilter({ label, value, onChange, earliest }: Props) {
       <PopoverContent align="start" className="flex w-auto flex-col sm:flex-row">
         <ul
           aria-label={t('list.dateRanges')}
-          className="flex gap-1 border-b p-2 sm:w-36 sm:flex-col sm:border-e sm:border-b-0"
+          className="grid grid-cols-3 gap-1 border-b p-2 sm:flex sm:w-36 sm:flex-col sm:border-e sm:border-b-0"
         >
-          {PRESETS.map(({ key, days }) => {
-            const range = { from: shiftDay(today, 1 - days), to: today }
+          {PRESETS.map(({ key, range: of }) => {
+            const range = of(today)
             const active = value.from === range.from && value.to === range.to
             return (
-              <li key={key} className="flex-1 sm:flex-none">
+              <li key={key}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -103,7 +106,7 @@ export function DateRangeFilter({ label, value, onChange, earliest }: Props) {
               </li>
             )
           })}
-          <li className="flex-1 sm:mt-auto sm:flex-none">
+          <li className="sm:mt-auto">
             <Button
               variant="ghost"
               size="sm"
@@ -120,6 +123,8 @@ export function DateRangeFilter({ label, value, onChange, earliest }: Props) {
           selected={selected}
           onSelect={(range) => onChange({ from: fromLocal(range?.from), to: fromLocal(range?.to) })}
           defaultMonth={toLocal(value.to || value.from || today)}
+          numberOfMonths={wide ? 2 : 1}
+          pagedNavigation
           today={toLocal(today)}
           endMonth={toLocal(today)}
           disabled={[...(earliest ? [{ before: toLocal(earliest) }] : []), { after: toLocal(today) }]}

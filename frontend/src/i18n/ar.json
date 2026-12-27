@@ -467,7 +467,10 @@
     "nextPage": "الصفحة التالية",
     "lastPage": "الصفحة الأخيرة",
     "page": "صفحة {{page}}",
-    "pageOf": "صفحة {{page}} من {{last}}"
+    "pageOf": "صفحة {{page}} من {{last}}",
+    "yesterday": "أمس",
+    "thisMonth": "هذا الشهر",
+    "lastMonth": "الشهر الماضي"
   },
   "settings": {
     "title": "الإعدادات",
@@ -599,5 +602,17 @@
     "empty": "لا نتائج مطابقة",
     "remove": "إزالة {{name}}",
     "addMore": "أضف المزيد…"
+  },
+  "pickers": {
+    "pickDay": "اختر يومًا",
+    "clearDate": "مسح التاريخ",
+    "hours": "الساعة",
+    "minutes": "الدقائق",
+    "period": "الفترة",
+    "timeExample12": "مثال: 2:30 م",
+    "timeExample24": "مثال: 14:30",
+    "dateTime": "التاريخ والوقت",
+    "day": "اليوم",
+    "time": "الوقت"
   }
 }
