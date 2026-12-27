@@ -23,7 +23,7 @@ export function Toolbar({ children, filtered, onClear, end, label, className }: 
   const { t } = useTranslation()
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <fieldset className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <fieldset className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:basis-full">
         <legend className="sr-only">{label}</legend>
         {children}
         {filtered && onClear && (
@@ -33,7 +33,7 @@ export function Toolbar({ children, filtered, onClear, end, label, className }: 
           </Button>
         )}
       </fieldset>
-      {end && <div className="flex shrink-0 items-center gap-2">{end}</div>}
+      {end && <div className="flex shrink-0 items-center gap-2 max-sm:ms-auto">{end}</div>}
     </div>
   )
 }

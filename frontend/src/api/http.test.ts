@@ -5,7 +5,16 @@ import i18n from '@/i18n'
 import { branchStore } from '@/lib/branchStore'
 import { server, url } from '@/test/server'
 
-import { ApiError, apiBlob, apiJson, apiUpload, onTenantSuspended, onUnauthorized } from './http'
+import {
+  ApiError,
+  apiBlob,
+  apiDownload,
+  apiJson,
+  apiUpload,
+  fileNameOf,
+  onTenantSuspended,
+  onUnauthorized,
+} from './http'
 
 /** Records every request and answers `{data: 'ok'}`; the CSRF route sets the cookie as Laravel would. */
 function record() {
@@ -218,5 +227,27 @@ describe('apiBlob and apiUpload', () => {
     expect(upload.method).toBe('POST')
     expect(upload.headers.get('X-XSRF-TOKEN')).toBe('token-1=')
     expect(upload.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/)
+  })
+})
+
+describe('apiDownload', () => {
+  it('returns the file and the name the server gives it', async () => {
+    server.use(
+      http.get(url('/api/users/export'), ({ request }) => {
+        expect(request.credentials).toBe('include')
+        return new HttpResponse('a,b', { headers: { 'Content-Disposition': 'attachment; filename="users-2026.csv"' } })
+      }),
+    )
+
+    const { blob, filename } = await apiDownload('/api/users/export?q=x', { fallbackName: 'x.csv' })
+
+    expect(await blob.text()).toBe('a,b')
+    expect(filename).toBe('users-2026.csv')
+  })
+
+  it('reads the encoded name first, and falls back without one', () => {
+    expect(fileNameOf("attachment; filename=a.csv; filename*=UTF-8''%D8%B3.csv", 'x')).toBe('س.csv')
+    expect(fileNameOf('attachment', 'x.csv')).toBe('x.csv')
+    expect(fileNameOf(null, 'x.csv')).toBe('x.csv')
   })
 })

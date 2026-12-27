@@ -29,7 +29,7 @@ export function AuditTable({ events, branches, stale, openId, onOpen }: Props) {
       <TableHeader>
         <TableRow>
           <TableHead>{t('audit.when')}</TableHead>
-          <TableHead>{t('audit.actor')}</TableHead>
+          <TableHead className="max-sm:hidden">{t('audit.actor')}</TableHead>
           <TableHead>{t('audit.event')}</TableHead>
           <TableHead className="max-md:hidden">{t('audit.subject')}</TableHead>
           <TableHead className="max-lg:hidden">{t('audit.branch')}</TableHead>
@@ -49,7 +49,7 @@ export function AuditTable({ events, branches, stale, openId, onOpen }: Props) {
                   {ago(event.occurred_at, i18n.language)}
                 </span>
               </TableCell>
-              <TableCell>
+              <TableCell className="max-sm:hidden">
                 {event.actor_name ? (
                   <span className="flex items-center gap-2.5">
                     <Avatar name={event.actor_name} tone="neutral" className="size-7 text-xs" />
@@ -62,7 +62,14 @@ export function AuditTable({ events, branches, stale, openId, onOpen }: Props) {
               <TableCell>
                 <span className="flex items-center gap-2.5">
                   <EventTile event={event.event} className="size-7 rounded-lg [&_svg]:size-3.5" />
-                  <span>{eventName(t, event.event)}</span>
+                  <span className="min-w-0">
+                    <span className="block">{eventName(t, event.event)}</span>
+                    {event.actor_name && (
+                      <bdi aria-hidden className="block truncate text-xs text-muted-foreground sm:hidden">
+                        {event.actor_name}
+                      </bdi>
+                    )}
+                  </span>
                 </span>
               </TableCell>
               <TableCell className="max-w-56 truncate max-md:hidden">

@@ -69,7 +69,7 @@ export function BranchTable({ branches, sort, onSort, stale, onEdit }: Props) {
             <SortableHead field="name" sort={sort} fallback={BRANCH_SORT} onSort={sortBy}>
               {t('branches.name')}
             </SortableHead>
-            <TableHead>{t('branches.phone')}</TableHead>
+            <TableHead className="max-sm:hidden">{t('branches.phone')}</TableHead>
             <TableHead className="max-md:hidden">{t('branches.address')}</TableHead>
             <TableHead>{t('branches.status')}</TableHead>
             {canManage && (
@@ -100,7 +100,7 @@ export function BranchTable({ branches, sort, onSort, stale, onEdit }: Props) {
                 </span>
               </TableCell>
               <TableCell className="font-semibold">{branch.name}</TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">
+              <TableCell className="text-muted-foreground tabular-nums max-sm:hidden">
                 <span dir="ltr">{branch.phone}</span>
               </TableCell>
               <TableCell className="max-w-64 truncate text-muted-foreground max-md:hidden">{branch.address}</TableCell>

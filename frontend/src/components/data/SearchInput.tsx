@@ -48,7 +48,7 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
   }
 
   return (
-    <search className={cn('relative min-w-0 flex-1 sm:max-w-80', className)}>
+    <search className={cn('relative min-w-0 basis-full sm:max-w-80 sm:flex-1 sm:basis-auto', className)}>
       <SearchIcon
         aria-hidden
         className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"

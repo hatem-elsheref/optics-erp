@@ -34,7 +34,16 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - An action that takes something away (deactivate) is confirmed in a dialog that names the item.
 - A list another feature also picks from (roles, branches) has its type and request in `src/lib/<name>.ts`,
   with a `useAll<Name>()` hook (every page) for pickers.
-- `<ListStatus list={…} />` (`src/components`) under an infinite list: loading, error with retry, load more.
+- `<ListStatus list={…} />` (`src/components`) under an infinite list: loading, error with retry, load more; pass `shown` for the count bar.
+- List toolbars (`src/components/data`): `useListParams(names)` (`@/lib/useListParams`) keeps search, filters and
+  `sort` in the URL (replace, not push) and gives `sent` for the request and the key; `SearchInput` (debounced 300 ms,
+  `q`), `FilterSelect`, `Segmented`, `Toolbar` (with "clear filters"; the sort is kept), `SortableHead` + `nextSort`
+  (`aria-sort`), `ListEmpty` (nothing yet vs no results), `ExportButton` (`apiDownload` + `saveFile`).
+- Row actions sit behind `RowActions` (⋮): an item gets the ⋮ button as its opener, and what it opens is opened after
+  the menu closes. Tests use `rowMenu` / `rowAction` from `@/test/rowMenu`.
+- Long add/edit forms are a `FormSheet` (inline-end sheet, `FormSection` headings, sticky footer); confirmations stay
+  dialogs. Lists keep the previous rows while a new search loads (`keepPreviousData`); a write patches every cached
+  page of its domain with `patchPages` (`@/lib/patchPages`).
 - `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
 - An infinite list adds `{ paged: true }` to its key.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
