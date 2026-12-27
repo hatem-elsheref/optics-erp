@@ -6,7 +6,9 @@ namespace App\Modules\Auth;
 
 use App\Modules\Auth\Middleware\EnsureUserIsActive;
 use App\Modules\Auth\Models\Role;
+use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Policies\RolePolicy;
+use App\Modules\Auth\Policies\UserPolicy;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,7 @@ final class Provider extends ServiceProvider
         Sanctum::getAccessTokenFromRequestUsing(static fn (): ?string => null);
 
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
 
         // Sessions live in the tenant database, so the tenant is chosen before one starts.
         Route::middleware(['web', 'tenant'])

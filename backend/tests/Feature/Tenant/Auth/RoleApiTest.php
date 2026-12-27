@@ -211,3 +211,18 @@ it('refuses deleting a role in use', function () {
     expect($role->fresh())->not->toBeNull()
         ->and(AuditEvent::query()->count())->toBe(0);
 });
+
+it('refuses an actor adding a permission to their own role', function () {
+    $actor = roleActor(['roles.manage', 'branches.all']);
+
+    $this->actingAs($actor, 'sanctum')
+        ->putJson($this->tenantUrl("/api/roles/{$actor->role_id}"), [
+            'name' => 'Actor',
+            'permissions' => ['roles.manage', 'branches.all', 'audit.view'],
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.permissions.0.code', 'beyond_own')
+        ->assertJsonPath('errors.permissions.0.params.permissions', ['audit.view']);
+
+    expect(Role::query()->findOrFail($actor->role_id)->permissions)->toBe(['roles.manage', 'branches.all']);
+});

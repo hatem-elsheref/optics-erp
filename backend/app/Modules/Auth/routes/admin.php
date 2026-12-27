@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Modules\Auth\Controllers\PermissionCatalogueController;
 use App\Modules\Auth\Controllers\RoleController;
+use App\Modules\Auth\Controllers\UserActivationController;
+use App\Modules\Auth\Controllers\UserController;
+use App\Modules\Auth\Controllers\UserPasswordController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,13 +17,39 @@ use Illuminate\Support\Facades\Route;
 | Base URL:    /api
 | Middleware:  api, tenant (see Auth\Provider), staff
 | Branch:      tenant-wide: no `branch` middleware
-| Path IDs:    ULID ({role})
+| Path IDs:    ULID ({role}, {user})
 |
-| Spec:        docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md §7.3, §8, §10
+| Spec:        docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md §7.3, §7.4, §8, §9, §10
 |
 */
 
 Route::middleware('staff')->group(function (): void {
+    /*
+    |----- Staff — START ----------------------------------------------------
+    |
+    | All take users.manage. Without branches.all: only people who work inside the actor's own branches
+    | (GET outside them is 404, a write is 422 beyond_own).
+    |
+    | GET    /users                      Cursor list (search, per_page, cursor)
+    | POST   /users                      Create
+    | GET    /users/{user}               Show
+    | PUT    /users/{user}               Full replace, password excepted
+    | POST   /users/{user}/activate      Switch on (counts against max_users)
+    | POST   /users/{user}/deactivate    Switch off and sign out
+    | PUT    /users/{user}/password      Set a password and sign out
+    |
+    */
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::post('users/{user}/activate', [UserActivationController::class, 'activate'])->name('users.activate');
+    Route::post('users/{user}/deactivate', [UserActivationController::class, 'deactivate'])->name('users.deactivate');
+    Route::put('users/{user}/password', UserPasswordController::class)->name('users.password');
+    /*
+    |----- Staff — END ------------------------------------------------------
+    */
+
     /*
     |----- Roles and permissions — START ------------------------------------
     |
