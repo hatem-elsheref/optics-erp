@@ -1,6 +1,6 @@
 ---
 name: Optics ERP (working title نظّارة)
-description: An Arabic-first optical-shop ERP on a calm dark ground where teal marks only what is live.
+description: An Arabic-first optical-shop ERP on a calm dark ground where one accent (teal by default) marks only what is live.
 colors:
   primary: "#2dd4bf"
   primary-foreground: "#04201d"
@@ -31,35 +31,35 @@ colors:
   destructive-light: "#c01048"
 typography:
   headline:
-    fontFamily: "Cairo, ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif"
+    fontFamily: "Tajawal, ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 800
     lineHeight: "2.25rem"
     letterSpacing: "-0.025em"
   title:
-    fontFamily: "Cairo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Tajawal, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 700
     lineHeight: "1.625rem"
   body:
-    fontFamily: "Cairo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Tajawal, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.6
     fontFeature: "tnum"
   ui:
-    fontFamily: "Cairo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Tajawal, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: "1.25rem"
     fontFeature: "tnum"
   label:
-    fontFamily: "Cairo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Tajawal, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.8125rem"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: "1.25rem"
   caption:
-    fontFamily: "Cairo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Tajawal, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1.125rem"
@@ -106,7 +106,7 @@ components:
     typography: "{typography.ui}"
     rounded: "{rounded.lg}"
     padding: "0 12px"
-    height: "40px"
+    height: "42px"
   badge-neutral:
     backgroundColor: "{colors.muted}"
     textColor: "{colors.muted-foreground}"
@@ -145,9 +145,10 @@ A working ERP for a shop counter and for an owner's phone. The screen is one cal
 Density is product density, not dashboard decoration: 13px UI text, 48px table rows, 36px controls, a fixed type scale with no fluid sizing. Arabic and right-to-left are the default and English mirrors it from the same markup. The system comes from the owner's Borshama product, refined; it rejects the grey-card-grid admin template and the pastel SaaS default.
 
 **Key Characteristics:**
+
 - Flat tonal layers (ground, card, muted) separated by 1px hairlines; shadows only on things that float.
 - One accent (teal) and three status colours, each with a fixed meaning.
-- Cairo 400 to 800 for both scripts; tabular numerals everywhere.
+- Tajawal 400 to 800 for both scripts (Cairo as a per-device choice); tabular numerals everywhere.
 - One recognisable screen recipe: header, toolbar, table, side sheet.
 - Short state-only motion (90 to 260ms) that respects reduced motion.
 
@@ -156,9 +157,11 @@ Density is product density, not dashboard decoration: 13px UI text, 48px table r
 Cool near-navy neutrals shared with the owner's product family, one teal, and three status hues. Dark values are the unsuffixed tokens; the `-light` tokens are the same roles for the light theme. In code always use the role (`bg-card`, `text-muted-foreground`), never a theme's hex.
 
 ### Primary
+
 - **Live Teal** (`primary`, `primary-light`): primary button, current navigation item, the active branch, focus ring, checked checkbox and switch, set filters, usage meters, inline "go fix it" links, and the signed-in person's own avatar. As a tint it runs at 6 to 15 percent behind teal text or icons.
 
 ### Neutral
+
 - **Night Ground** (`background`): the page.
 - **Surface** (`card`): cards, tables, header, sidebar, inputs, popovers, sheets, dialogs, bottom bar.
 - **Recess** (`muted`): table header, hover fill, neutral badges and icon tiles, skeletons, segmented track.
@@ -166,11 +169,23 @@ Cool near-navy neutrals shared with the owner's product family, one teal, and th
 - **Ink** (`foreground`) and **Quiet Ink** (`muted-foreground`): content, and everything secondary to it.
 
 ### Status
+
 - **Settled Green** (`success`): active records and the "nothing needs attention" mark.
 - **Amber** (`warning`): something a person should look at.
 - **Coral** (`destructive`): destructive actions, field errors, failed loads.
 
+### Themes and appearance (per device)
+
+Settings > Appearance lets each browser pick a **mode** (dark, the default; light; system, which follows the OS live), a **theme colour** and a **font**, plus sidebar style and width, **density** and **text size**. One store, `lib/appearance.ts`, keeps them in localStorage (`optics.appearance`) and applies them to `<html>` (class `light`, `data-density`, `data-font`, `--text-scale`, an accent `<style id="accent-css">`); `index.html` repeats this before the first paint.
+
+- **Theme colours** are curated pairs, bright for dark and deep for light: Teal (house default, `#2dd4bf` / `#0f766e`), Ocean blue, Indigo, Violet, Emerald, Amber, Rose, Graphite; or any colour, which `lib/accent.ts` (ported from Borshama) moves toward white or black until it reads at 4.5:1 on every surface of each theme. Each theme sets `--primary`, `--primary-foreground`, `--ring` and `--brand-deep` (the deep colour that carries white text: brand sidebar, sign-in panel). Neutrals and status colours never change. Tests check every preset in both modes.
+- The Live-Only Rule holds for every theme: the accent replaces teal, it does not add a second one. Amber as a theme sits close to the warning colour; warnings still always travel with words.
+- **Sidebar looks** (`.side[data-look]`): default (card surface), tint (a 4 to 9 percent wash of the accent), brand (solid deep accent, white text), dark (always dark, even in light mode). Each defines the same `--side-*` values, the branch card included.
+- **Density**: comfortable (48px rows, 44px heads, 42px fields, 42px nav) or compact (40, 36, 40, 36), through `--row-h`, `--head-h`, `--control-h`, `--nav-h`.
+- **Text size**: 90, 100, 110 or 125 percent through `--text-scale` on the root font size; everything in rem follows.
+
 ### Named Rules
+
 **The Live-Only Rule.** Teal is never decoration. If an element is not current, selected, actionable as the primary path, set, or yours, it is neutral. Other people's avatars, resting KPI icons and row text stay neutral.
 
 **The Amber Rule.** Warning colour appears only for a real condition with a stated cause: failed sign-ins (the event wherever listed, the KPI from 3 in 24 hours), a plan limit at 90 percent or full, a trial ending or ended, a suspended shop. It always travels with words (a badge, a sentence), never colour alone.
@@ -179,19 +194,21 @@ Cool near-navy neutrals shared with the owner's product family, one teal, and th
 
 ## Typography
 
-**Display, body and label font:** Cairo (self-hosted Arabic and Latin, 400/500/600/700/800), falling back to the system sans stack.
+**Display, body and label font:** Tajawal (self-hosted Arabic and Latin, 400/500/700/800; owner decision 2026-12-28), falling back to the system sans stack. Cairo stays installed as the alternative in Settings > Appearance (`data-font="cairo"` on `<html>`, set by the appearance store and the no-flash script). Tajawal has no 600: never use `font-semibold`; labels take 500 (`font-medium`), buttons and titles 700.
 
 **Character:** one family for both scripts, so Arabic and English screens weigh the same. Hierarchy comes from weight as much as size.
 
 ### Hierarchy
+
 - **Headline** (800, 28px, tight tracking; 24px below `sm`): the page title, one per screen. KPI figures use the same treatment.
 - **Title** (700, 17px): section, card, sheet and dialog titles.
 - **Body** (400, 15px/1.6): the document default.
 - **UI** (400, 13px): table cells, inputs, menus, descriptions. Most of the interface.
-- **Label** (600, 13px): field labels, buttons, navigation, names in lists.
-- **Caption** (400 or 600, 12px): table heads, hints, second lines, badges. 11px is reserved for bottom-bar labels and key caps.
+- **Label** (500, 13px): field labels, navigation, names in lists. Buttons are 700.
+- **Caption** (400 or 500, 12px): table heads, hints, second lines, badges. 11px is reserved for bottom-bar labels and key caps.
 
 ### Named Rules
+
 **The Aligned Figures Rule.** Numerals are tabular everywhere (set on `body` and on form controls), with Latin digits in Arabic too. Numeric columns are end-aligned (`numeric` on the cell and head).
 
 **The Cairo Time Rule.** Dates and times are shown in Africa/Cairo, in words or relative ("قبل ساعتين"), through the helpers in `lib/time.ts`.
@@ -200,7 +217,7 @@ Cool near-navy neutrals shared with the owner's product family, one teal, and th
 
 ## Layout
 
-**Shell.** From `lg` up: a sticky 256px sidebar on the inline-start edge (folds to a 72px icon rail, remembered per browser) with a 64px brand row, 42px icon links and the branch card pinned at the foot. A sticky 64px header carries breadcrumb (shop, then screen), a centred Ctrl/⌘+K search trigger (max 448px), then alerts, theme, language and the user menu. Below `lg`: no sidebar; a fixed bottom bar (main screens plus "more") and the active branch as a teal line under the header title.
+**Shell.** From `lg` up: a sticky 256px sidebar on the inline-start edge (width set in Settings: normal 256px, a 72px icon rail with tooltips, or a rail that opens over the page on hover without moving it; the fold button switches normal and rail) with a 64px brand row, 42px icon links and the branch card pinned at the foot. A sticky 64px header carries breadcrumb (shop, then screen), a centred Ctrl/⌘+K search trigger (max 448px), then alerts, theme, language and the user menu. Below `lg`: no sidebar; a fixed bottom bar (main screens plus "more") and the active branch as a teal line under the header title.
 
 **Page.** Content is centred at a 1440px maximum with 16px, 24px (`sm`) or 32px (`lg`) side padding and 24 to 28px above, plus clearance for the bottom bar. A screen is one column with 20px between blocks (24px on the dashboard).
 
@@ -213,6 +230,7 @@ Cool near-navy neutrals shared with the owner's product family, one teal, and th
 **Forms** are a single column: label above control, then hint, then error; 16px inside a titled section, 24px between sections.
 
 ### Named Rules
+
 **The Logical Sides Rule.** Use only logical classes: `ms/me`, `ps/pe`, `start/end`, `border-s/border-e`, `text-start/text-end`. No `left`/`right` utilities. Directional icons flip with `rtl:`/`ltr:rotate-180` or are chosen by direction; anything that slides takes its offset from the direction.
 
 **The Branch In Sight Rule.** The active branch is visible on every screen (sidebar card, or header line on small screens), and switching happens there or in the palette.
@@ -222,12 +240,14 @@ Cool near-navy neutrals shared with the owner's product family, one teal, and th
 Tonal layering with hairlines: ground, then card, then muted. Surfaces at rest do not lift. Cards and tables are flat; hover changes fill or border, not height. Shadows mark things that float above the page, and overlays dim it with a 60 percent black scrim (40 percent ink in light). No blur or glass.
 
 ### Shadow Vocabulary
-- **Pop** (`--shadow-pop`): menus, selects, popovers, tooltips, toasts, and the login card.
+
+- **Pop** (`--shadow-pop`): menus, selects, popovers, tooltips, toasts, and the hover rail while open.
 - **Dialog** (`--shadow-dialog`): dialogs, sheets, command palette.
 - A faint `shadow-xs` under outline buttons and form controls gives them an edge; it is not a level.
 
 ### Named Rules
-**The Flat-Until-Floating Rule.** If it does not overlap other content, it has a hairline and no drop shadow. (The login card is the one standing exception.)
+
+**The Flat-Until-Floating Rule.** If it does not overlap other content, it has a hairline and no drop shadow. (The sign-in form is no longer a card: it sits on the ground beside the brand panel.)
 
 ## Shapes
 
@@ -235,23 +255,28 @@ Gently rounded and consistent by nesting: 6 to 8px for chips, tooltips and small
 
 ## Components
 
-Quiet at rest, unmistakable when touched by the keyboard. Every focusable element shows a 2px teal ring. Build from `components/ui`, `components/data` and `components/layout`; do not restyle their equivalents inside a feature.
+Quiet at rest, unmistakable when touched by the keyboard. Focus is quiet but always visible: buttons, links and other controls get a 1px accent line (at least 3:1) with a soft 18 percent accent glow, set once, unlayered, in `index.css`; text fields only turn their border to the accent with a faint 2px glow. No thick outlines or offsets. Build from `components/ui`, `components/data` and `components/layout`; do not restyle their equivalents inside a feature.
 
 ### Buttons
+
 - **Shape:** 10px radius; heights 32 (`sm`), 36 (default), 40px (`lg`); icon buttons square.
 - **Variants:** primary (teal, one per view), outline (the standard secondary: Cancel, Export, Retry), secondary (muted fill), ghost, destructive, destructive-ghost, link.
 - **States:** hover softens the fill, press nudges down 1px, `loading` shows a spinner. A busy button stays focusable (`aria-disabled` plus a guard) rather than `disabled`.
 
 ### Badges
+
 24px pills, 12px semibold; tones neutral, primary, success, warning, danger, outline, with an optional dot. Record status is success dot "active" or neutral dot "inactive"; a role is an outline badge.
 
 ### Cards and tiles
+
 Card surface, hairline, 14px radius, 16 to 20px padding. A KPI tile is label, icon tile, large figure (with "/ max" and a 6px meter when there is a limit) and a context line; a tile that links to its screen shows it with a hover border. Panels with lists use a titled header and hairline-divided rows.
 
 ### Inputs and fields
-40px (36px in toolbars), card fill, control-edge border; focus turns the border teal with a soft 3px ring; invalid turns coral. Always wrap in `Field` for label, required mark, hint, error and ARIA wiring. On touch phones input text is 16px.
+
+42px (40px compact; 36px in toolbars), a soft `--field` fill a little recessed from the card, control-edge border, an optional leading icon (`icon` on `Input` / `PasswordInput`), and always a translated placeholder showing an example (a test enforces it); focus turns the border to the accent with a faint glow and the fill to the card; invalid turns coral. Always wrap in `Field` for label, required mark, hint, error and ARIA wiring. On touch phones input text is 16px.
 
 ### Data table
+
 - A card with a hairline and 12px radius; a sticky muted header (44px, caption semibold) and 48px rows with hairlines and a muted hover. A selected row has a faint teal fill.
 - People lead with an avatar and two lines (name, handle). Missing values are an em dash in quiet ink.
 - Sortable columns use `SortableHead` (arrow plus `aria-sort`).
@@ -259,29 +284,43 @@ Card surface, hairline, 14px radius, 16 to 20px padding. A KPI tile is label, ic
 - While new results load, the old rows stay at 60 percent opacity.
 
 ### Toolbar
+
 `SearchInput` (leading icon, 300ms pause, × and Escape clear, full width on phones), then `FilterSelect` ("Label: value"), `Segmented` for two or three states, `DateRangeFilter` for periods. A set filter is tinted teal. "Clear filters" appears only when something is set. Export sends the list's current filters. Search, filters and sort live in the URL (`useListParams`) and replace the history entry.
 
 ### Side sheet, dialog, detail
+
 - **Create and edit:** `FormSheet` from the inline-end edge (512px, or 608px wide): header, scrolling body of `FormSection`s, sticky footer with Cancel then Save. It cannot close mid-save and returns focus to its opener.
 - **Record details beside a list:** the same kind of end sheet, read only.
 - **Confirmations:** a centred dialog with Cancel first (focused), then the action.
 - **A record with its own page:** back link, header card, underlined tabs with the tab in the URL.
 
 ### Empty, no-results, error, loading
+
 - **Nothing yet** (`ListEmpty`, not filtered): dashed frame, the screen's icon, one line, a hint and the primary action.
 - **No results** (filtered): search-off icon and "clear filters". Never offer "add" as the answer to a failed search.
 - **Failed:** the same frame in coral tone with Retry (`ListStatus`).
 - **Loading:** skeletons shaped like what is coming (`TableSkeleton` with the real column count, `CardSkeleton`, `RowsSkeleton`), sweeping in the reading direction. The traced-lens `Loader` is for route and app loading.
 
+### Settings screen
+
+`/settings/:section`: `PageHeader` with "restore defaults", a section list (sticky, 240px) beside the open section; on a phone the sections are a stacked list of rows (icon tile, name, one line, chevron) and a section opens on its own with a back link. Choices are `ChoiceCards`: a radio group of cards, each with a small picture drawn with the real tokens and the real `.side` look (`MiniApp`), a name, a hint and a check; the chosen card has an accent border. Everything applies at once; no Save.
+
+### Sign-in
+
+Split from `lg`: the form on the start side (language and theme in the top corner, the shop address as a quiet pill, "welcome back", icon fields, remember-me switch, a 44px primary button) and, on the end side, the brand panel: one tonal surface in `--brand-deep` with a single soft light, the white mark and name, a kicker, a statement, and three capability lines between hairlines. Nothing drawn on it, no figures or quotes. Phone: the panel becomes a coloured band with the mark, name and the two toggles, and the form rises over it with rounded top corners.
+
 ### Navigation and command palette
-Nav links are 42px, quiet ink, muted hover; the current one is teal on a 12 percent teal tint. In the bottom bar the current item is teal icon and label. Ctrl/⌘+K lists screens, branches, theme, language and sign-out; a new screen registers in `components/layout/screens.ts` so sidebar, bottom bar and palette pick it up.
+
+Nav links are 42px (36px compact), quiet ink, muted hover; the current one is teal on a 12 percent teal tint. In the bottom bar the current item is teal icon and label. Ctrl/⌘+K lists screens, branches, theme, language and sign-out; a new screen registers in `components/layout/screens.ts` so sidebar, bottom bar and palette pick it up.
 
 ### The branch card (signature)
+
 Teal hairline and 6 percent teal fill, a store icon on a teal tile, the branch name and a caption. With several branches it is the switcher; with one it is a plain card.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** open every screen with `PageHeader`: one h1, one line of description, at most one primary button.
 - **Do** keep list search, filters and sort in the URL through `useListParams`.
 - **Do** create and edit in a `FormSheet` so the list stays in view.
@@ -290,9 +329,12 @@ Teal hairline and 6 percent teal fill, a store icon on a teal tile, the branch n
 - **Do** show only figures the system actually holds, each with its context line.
 
 ### Don't:
+
 - **Don't** use teal for decoration, resting icons or headings.
 - **Don't** use amber without a real condition and words that name it.
 - **Don't** use `left`/`right` utilities or hard-code a theme's hex in a component.
 - **Don't** put drop shadows on resting cards or tables, or use hard offset shadows.
 - **Don't** invent KPIs, unread counts or sample data.
-- **Don't** add fluid type sizes, a second accent hue or a second typeface for interface text.
+- **Don't** add fluid type sizes, a second accent hue at once, or a typeface other than Tajawal (or the Cairo choice) for interface text.
+- **Don't** use `font-semibold` (Tajawal has no 600) or a thick focus outline.
+- **Don't** ship a text field without a translated placeholder.

@@ -60,10 +60,19 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - Tokens are in `src/index.css`: dark on `:root`, light on `:root.light`. Use the token classes (`bg-card`,
   `text-muted-foreground`, `text-success`, `bg-warning/12`…), never raw colours; `light:` targets the light theme.
   Type scale is fixed (`text-xs`…`text-3xl`, ~1.125); numbers are tabular everywhere.
-- Theme: `useTheme()` / `toggleTheme()` from `@/lib/theme` (class on `<html>`, stored as `optics.theme`, applied
-  before paint by `index.html`). A per-browser yes/no: `useStoredFlag(key)` from `@/lib/storedFlag`.
+- Appearance (Settings, per browser): one store, `@/lib/appearance` (`useAppearance()`, `setAppearance()`,
+  `resetAppearance()`), stored as `optics.appearance`: mode (dark/light/system), theme colour (preset id or hex,
+  made readable by `@/lib/accent`), font (Tajawal default, Cairo), sidebar look and width, density, text size. It
+  sets `light`, `data-density`, `data-font`, `--text-scale` and an accent `<style>` on `<html>`; `index.html` repeats
+  that before paint (keep the two in step). `useTheme()` / `toggleTheme()` from `@/lib/theme` are the quick dark/light
+  toggle over it. Heights that follow density are `h-(--row-h)`, `h-(--head-h)`, `h-(--control-h)`, `h-(--nav-h)`.
+  A per-browser yes/no: `useStoredFlag(key)` from `@/lib/storedFlag`.
+- Type: Tajawal has no 600, so never `font-semibold`: labels `font-medium`, buttons and titles `font-bold`.
+- Focus is set once in `index.css` (1px accent line plus soft glow); do not add `outline`/`ring-offset` classes.
+- Every text field gets a translated `placeholder` (an example); `src/test/placeholders.test.tsx` enforces it. `Input`
+  and `PasswordInput` take a leading `icon`.
 - Shell (`src/components/layout`): `AppShell` (sidebar on `lg`+, sheet + `BottomNav` + `MoreSheet` below),
-  `Sidebar` (folds to a rail, `optics.sidebar.rail`), `BranchSwitcher` (the branch card), `Header`, `Breadcrumb`,
+  `DesktopSidebar` + `Sidebar` (normal, rail or hover rail from the appearance store; the fold button switches normal and rail), `BranchSwitcher` (the branch card), `Header`, `Breadcrumb`,
   `AlertsBell`, `CommandPalette` (Ctrl/⌘+K). A new screen is one entry in `screens.ts`: menu, breadcrumb, palette and
   bottom bar all read it through `useScreens()` (permission-gated).
 - A screen: `<PageHeader title description actions />` (its one h1), content in cards or `<Table>` (a card already;
