@@ -43,6 +43,28 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 
 - The owner is whoever holds the system role (slug `owner`); the SPA tells by the slug, the backend by `is_system`.
 
+## Look, shell and primitives
+
+- Direction: `../.impeccable/surfaces/frontend-src-components-layout-appshell-tsx.md` (Borshama dark, refined). Teal
+  (`primary`) only for what is live: the current page, the primary action, the number that matters. Hairline borders,
+  flat cards (`rounded-2xl border bg-card`), shadows (`shadow-[var(--shadow-pop)]`) only on things that float.
+- Tokens are in `src/index.css`: dark on `:root`, light on `:root.light`. Use the token classes (`bg-card`,
+  `text-muted-foreground`, `text-success`, `bg-warning/12`…), never raw colours; `light:` targets the light theme.
+  Type scale is fixed (`text-xs`…`text-3xl`, ~1.125); numbers are tabular everywhere.
+- Theme: `useTheme()` / `toggleTheme()` from `@/lib/theme` (class on `<html>`, stored as `optics.theme`, applied
+  before paint by `index.html`). A per-browser yes/no: `useStoredFlag(key)` from `@/lib/storedFlag`.
+- Shell (`src/components/layout`): `AppShell` (sidebar on `lg`+, sheet + `BottomNav` + `MoreSheet` below),
+  `Sidebar` (folds to a rail, `optics.sidebar.rail`), `BranchSwitcher` (the branch card), `Header`, `Breadcrumb`,
+  `AlertsBell`, `CommandPalette` (Ctrl/⌘+K). A new screen is one entry in `screens.ts`: menu, breadcrumb, palette and
+  bottom bar all read it through `useScreens()` (permission-gated).
+- A screen: `<PageHeader title description actions />` (its one h1), content in cards or `<Table>` (a card already;
+  `numeric` on figure columns), `<EmptyState>` for nothing / failure, `<ListStatus>` under paged lists, `<Loader>` or
+  the skeletons (`TableSkeleton`, `CardSkeleton`, `RowsSkeleton`) while loading.
+- Primitives (`src/components/ui`): button (`loading`, `ghost`, `outline`, `destructive`, `destructive-ghost`, icon
+  sizes), badge (`tone`), input/textarea, password-input, field, select, checkbox, switch, segmented, dialog, sheet
+  (`start` | `end` | `bottom`), popover, tooltip (`<Hint label>`), dropdown-menu, command, separator, skeleton,
+  empty-state, page-header, pager (`LoadMore`). Shared class strings live in `control.ts`.
+
 ## HTTP
 
 - Only `src/api/http.ts` calls `fetch`: `apiJson<T>` (returns the whole `{data, meta}`), `apiBlob`, `apiUpload`.
