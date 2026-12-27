@@ -9,10 +9,12 @@ use App\Modules\Auth\Support\UserRules;
 use App\Modules\Branches\Support\BranchRules;
 use App\Modules\Platform\Actions\OnboardTenant;
 use App\Modules\Platform\Data\OnboardingData;
+use App\Modules\Platform\Exceptions\OnboardingCleanupFailed;
 use App\Modules\Platform\Exceptions\OnboardingRefused;
 use Best\Blueprint\Tenancy\TenantDomains;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
@@ -22,6 +24,8 @@ final class OnboardCommand extends Command
         'phone_invalid' => 'is not an Egyptian mobile number (e.g. 01012345678)',
         'username_phone_like' => 'must not look like a phone number',
     ];
+
+    private const RESERVED = ['www', 'api', 'admin', 'app', 'mail', 'central', 'platform', 'static', 'assets'];
 
     protected $signature = 'platform:onboard
         {name : Tenant id, lowercase letters, numbers and dashes}
@@ -51,6 +55,12 @@ final class OnboardCommand extends Command
             $this->error($e->getMessage());
 
             return self::FAILURE;
+        } catch (OnboardingCleanupFailed $e) {
+            report($e);
+            $this->error("Onboarding failed: {$e->getPrevious()?->getMessage()}");
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
         } catch (Throwable $e) {
             report($e);
             $this->error("Onboarding failed: {$e->getMessage()}");
@@ -66,6 +76,11 @@ final class OnboardCommand extends Command
         }
 
         $this->info("Tenant \"{$data->name}\" is ready at {$result->url}");
+
+        if (! $result->created) {
+            $this->warn('The tenant existed: its name, status and limits were left as they were (platform:limits, platform:activate).');
+        }
+
         $this->line("Owner signs in with: {$data->ownerPhone}");
         // Raw: the console would read "<...>" in it as formatting.
         $this->output->writeln("Password (shown once): {$result->ownerPassword}", OutputInterface::OUTPUT_RAW);
@@ -73,19 +88,38 @@ final class OnboardCommand extends Command
         return self::SUCCESS;
     }
 
+    /** Hosts the platform keeps for itself, as a tenant name or anywhere in the subdomain. */
+    private function reservedError(string $name, ?string $domain, string $base): ?string
+    {
+        $labels = [$name];
+
+        if ($domain !== null) {
+            $subdomain = str_ends_with($domain, ".{$base}") ? substr($domain, 0, -strlen(".{$base}")) : Str::before($domain, '.');
+            $labels = [...$labels, ...explode('.', $subdomain)];
+        }
+
+        $reserved = array_values(array_intersect($labels, self::RESERVED));
+
+        return $reserved === [] ? null : "\"{$reserved[0]}\" is reserved for the platform: choose another name or domain.";
+    }
+
     /** Checked with the same rules as the API, before anything is created. */
     private function validatedData(TenantDomains $domains): ?OnboardingData
     {
-        $name = (string) $this->argument('name');
-        $domain = $this->option('domain');
+        // Trimmed, and empty taken as not given, as the API does with what is typed into a form.
+        $input = array_map(
+            static fn (mixed $value): mixed => is_string($value) ? (Str::trim($value) === '' ? null : Str::trim($value)) : $value,
+            $this->options(),
+        );
+        $name = Str::trim((string) $this->argument('name'));
+        $domain = $input['domain'];
         $errors = array_filter([
             $domains->nameError($name),
-            $domain === null ? null : $domains->domainError((string) $domain),
+            $domain === null ? null : $domains->domainError($domain),
+            $this->reservedError($name, $domain, $domains->base()),
         ]);
 
-        $input = $this->options();
         $input['owner-phone'] = PhoneNumber::normalise((string) $input['owner-phone']) ?? $input['owner-phone'];
-        $input['owner-username'] = $input['owner-username'] === '' ? null : $input['owner-username'];
         $input['branch-code'] = BranchRules::normaliseCode((string) $input['branch-code']);
 
         $rules = [
@@ -122,7 +156,7 @@ final class OnboardCommand extends Command
 
         return new OnboardingData(
             $name,
-            $domain === null ? null : (string) $domain,
+            $domain,
             $input['owner-name'],
             $input['owner-phone'],
             $input['owner-username'],

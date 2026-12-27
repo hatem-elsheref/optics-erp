@@ -8,6 +8,7 @@ use App\Modules\Platform\Data\OnboardingData;
 use App\Modules\Platform\Data\OnboardingResult;
 use App\Modules\Platform\Data\PlatformAuditEntry;
 use App\Modules\Platform\Enums\TenantStatus;
+use App\Modules\Platform\Exceptions\OnboardingCleanupFailed;
 use App\Modules\Platform\Exceptions\OnboardingRefused;
 use App\Modules\Platform\Models\Tenant;
 use App\Shared\Tenancy\TenantProfile;
@@ -20,8 +21,9 @@ use Throwable;
 
 /**
  * Record, domain, database, migrations, starter roles, first branch and owner. A shop this run created is removed
- * again if any of it fails, so the same name can be retried. A shop that existed before is never removed: run
- * again, it gets what it is missing, and nothing once it has an owner.
+ * again if any of it fails, so the same name can be retried. A shop that existed before is never removed and keeps
+ * its name, status and limits: run again, it gets what it is missing, and nothing once it has an owner. One run at
+ * a time per name, or one could remove what another is making.
  */
 final class OnboardTenant
 {
@@ -32,13 +34,43 @@ final class OnboardTenant
         private readonly RecordPlatformAudit $audit,
     ) {}
 
-    /** @throws OnboardingRefused */
+    /**
+     * The MySQL lock held while a name is onboarded. Lock names are server-wide and at most 64 characters.
+     */
+    public static function lockName(string $name): string
+    {
+        $central = DB::connection(config('tenancy.database.central_connection'))->getDatabaseName();
+
+        return 'onboard:'.md5("{$central}:{$name}");
+    }
+
+    /**
+     * @throws OnboardingRefused
+     * @throws OnboardingCleanupFailed
+     */
     public function handle(OnboardingData $data): OnboardingResult
+    {
+        // MySQL frees it by itself if this process dies.
+        $central = DB::connection(config('tenancy.database.central_connection'));
+        $lock = self::lockName($data->name);
+
+        if ((int) $central->scalar('select get_lock(?, 0)', [$lock]) !== 1) {
+            throw new OnboardingRefused("Tenant \"{$data->name}\" is already being onboarded by another run.");
+        }
+
+        try {
+            return $this->onboard($data);
+        } finally {
+            $central->scalar('select release_lock(?)', [$lock]);
+        }
+    }
+
+    private function onboard(OnboardingData $data): OnboardingResult
     {
         $tenant = Tenant::query()->find($data->name);
 
         if ($tenant !== null && $this->hasOwner($tenant)) {
-            return new OnboardingResult($this->url($tenant), null);
+            return new OnboardingResult($this->url($tenant), null, false);
         }
 
         $domain = $this->domain($data, $tenant);
@@ -50,32 +82,39 @@ final class OnboardTenant
             $this->setup->run($data->name, $domain, $database);
 
             $tenant = Tenant::query()->findOrFail($data->name);
-            $tenant->update([
-                'name' => $data->name,
-                'status' => TenantStatus::Trial,
-                'trial_ends_at' => now()->addDays($data->trialDays),
-                'max_branches' => $data->maxBranches,
-                'max_users' => $data->maxUsers,
-            ]);
+            $profile = [];
+
+            if ($created) {
+                $tenant->update([
+                    'name' => $data->name,
+                    'status' => TenantStatus::Trial,
+                    'trial_ends_at' => now()->addDays($data->trialDays),
+                    'max_branches' => $data->maxBranches,
+                    'max_users' => $data->maxUsers,
+                ]);
+                $profile = [
+                    'trial_days' => $data->trialDays,
+                    'max_branches' => $data->maxBranches,
+                    'max_users' => $data->maxUsers,
+                ];
+            }
 
             $this->inTenant($tenant, fn () => $this->seed->handle($data, $password));
 
-            $this->audit->handle(new PlatformAuditEntry('tenant.onboarded', $data->name, [
-                'domain' => $domain,
-                'branch_code' => $data->branchCode,
-                'trial_days' => $data->trialDays,
-                'max_branches' => $data->maxBranches,
-                'max_users' => $data->maxUsers,
-            ]));
+            $this->audit->handle(new PlatformAuditEntry(
+                'tenant.onboarded',
+                $data->name,
+                ['domain' => $domain, 'branch_code' => $data->branchCode, ...$profile],
+            ));
         } catch (Throwable $e) {
             if ($created) {
-                $this->discard($data->name);
+                $this->discard($data->name, $database, $domain, $e);
             }
 
             throw $e;
         }
 
-        return new OnboardingResult($this->domains->url($domain), $password);
+        return new OnboardingResult($this->domains->url($domain), $password, $created);
     }
 
     private function domain(OnboardingData $data, ?Tenant $tenant): string
@@ -147,8 +186,8 @@ final class OnboardTenant
         return $this->domains->url((string) ($tenant->domains()->value('domain') ?? $this->domains->forTenant($tenant->id)));
     }
 
-    /** Never hides the failure that led here: a problem cleaning up is only reported. */
-    private function discard(string $name): void
+    /** @throws OnboardingCleanupFailed carrying both failures, so the one that led here is not lost */
+    private function discard(string $name, string $database, string $domain, Throwable $cause): void
     {
         try {
             if (tenancy()->initialized) {
@@ -173,6 +212,12 @@ final class OnboardTenant
             TenantProfile::forget($name);
         } catch (Throwable $e) {
             report($e);
+
+            throw new OnboardingCleanupFailed(
+                "Cleaning up failed too ({$e->getMessage()}). Check what was left behind and remove it before running "
+                ."the command again: tenant \"{$name}\", database \"{$database}\", domain \"{$domain}\".",
+                previous: $cause,
+            );
         }
     }
 }

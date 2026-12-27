@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Auth\Models\User;
+use App\Modules\Platform\Actions\OnboardTenant;
 use App\Modules\Platform\Enums\TenantStatus;
 use App\Modules\Platform\Models\PlatformAuditEvent;
 use App\Modules\Platform\Models\Tenant;
@@ -23,6 +24,7 @@ uses(UsesTenant::class, WithoutTenantTransaction::class);
 // "zz-onb-" so a database made here can never be a developer's own shop.
 const SHOP = 'zz-onb-shop';
 const SHOP_DB = 'tenant_zz_onb_shop';
+const RESERVED = ['www', 'api', 'admin', 'app', 'mail', 'central', 'platform', 'static', 'assets'];
 
 beforeEach(function () {
     tenancy()->end();
@@ -32,7 +34,8 @@ afterEach(function () {
     tenancy()->end();
 
     // Only tenants the test database knows about: never a database found by name alone.
-    foreach (Tenant::query()->where('id', 'like', 'zz-onb-%')->get() as $tenant) {
+    // Reserved names too, should a run ever let one through.
+    foreach (Tenant::query()->where('id', 'like', 'zz-onb-%')->orWhereIn('id', RESERVED)->get() as $tenant) {
         if ($tenant->database()->manager()->databaseExists($tenant->database()->getName())) {
             $tenant->database()->manager()->deleteDatabase($tenant);
         }
@@ -170,14 +173,113 @@ it('is safe to run twice', function () {
         ->and(PlatformAuditEvent::query()->count())->toBe($events);
 });
 
-it('finishes a shop that exists without an owner', function () {
+it('finishes a shop that exists without an owner, leaving its profile as it was', function () {
     Artisan::call('tenant:create', ['name' => SHOP]);
+    Tenant::findOrFail(SHOP)->update(['name' => 'Kept', 'status' => TenantStatus::Suspended, 'max_branches' => 4, 'max_users' => 20]);
+    $before = Tenant::findOrFail(SHOP)->only(['name', 'status', 'trial_ends_at', 'max_branches', 'max_users']);
 
-    [$code, $output] = onboard();
+    [$code, $output] = onboard(['--max-users' => '2']);
 
     expect($code)->toBe(0)
         ->and(printedPassword($output))->not->toBe('')
-        ->and(shopRows()['users'])->toBe(['+201012345678']);
+        ->and($output)->toContain('left as they were')
+        ->and(shopRows()['users'])->toBe(['+201012345678'])
+        ->and(Tenant::findOrFail(SHOP)->only(array_keys($before)))->toBe($before)
+        ->and(PlatformAuditEvent::query()->sole()->data)->not->toHaveKeys(['max_users', 'trial_days']);
+});
+
+it('never removes a shop it did not create', function () {
+    Artisan::call('tenant:create', ['name' => SHOP]);
+    User::creating(fn () => throw new RuntimeException('boom'));
+
+    try {
+        [$code, $output] = onboard();
+    } finally {
+        User::flushEventListeners();
+    }
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('boom')
+        ->and(Tenant::find(SHOP))->not->toBeNull()
+        ->and(DB::table('domains')->where('tenant_id', SHOP)->exists())->toBeTrue()
+        ->and(databaseExists(SHOP_DB))->toBeTrue();
+});
+
+it('refuses while another run is onboarding the same name, touching nothing', function () {
+    // A second connection: MySQL lets the holder of a lock take it again.
+    config()->set('database.connections.other_run', config('database.connections.'.config('database.default')));
+    $other = DB::connection('other_run');
+    $lock = OnboardTenant::lockName(SHOP);
+
+    expect((int) $other->scalar('select get_lock(?, 0)', [$lock]))->toBe(1);
+
+    try {
+        [$code, $output] = onboard();
+
+        expect($code)->toBe(1)
+            ->and($output)->toContain('already being onboarded')
+            ->and(Tenant::find(SHOP))->toBeNull()
+            ->and(databaseExists(SHOP_DB))->toBeFalse();
+    } finally {
+        DB::purge('other_run');
+    }
+
+    expect(onboard()[0])->toBe(0)
+        // Released once done.
+        ->and((int) DB::scalar('select is_free_lock(?)', [$lock]))->toBe(1);
+});
+
+it('says what was left behind when cleaning up fails too', function () {
+    config()->set('blueprint.tenant_seeder', ExplodingSeeder::class);
+    $broken = true;
+    DB::connection()->beforeExecuting(function (string $query) use (&$broken): void {
+        if ($broken && str_starts_with(strtolower($query), 'drop database')) {
+            throw new RuntimeException('cannot drop');
+        }
+    });
+
+    try {
+        [$code, $output] = onboard();
+    } finally {
+        $broken = false;
+    }
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('boom', 'cannot drop', 'left behind', SHOP_DB, SHOP.'.optics.test');
+});
+
+it('refuses reserved names and domains', function (array $options, string $name = SHOP) {
+    [$code, $output] = onboard($options, $name);
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('reserved')
+        ->and(Tenant::query()->whereKey([$name, SHOP])->exists())->toBeFalse()
+        ->and(databaseExists('tenant_'.$name))->toBeFalse()
+        ->and(databaseExists(SHOP_DB))->toBeFalse();
+})->with([
+    ...collect(RESERVED)
+        ->mapWithKeys(fn (string $name): array => ["name {$name}" => [[], $name]])->all(),
+    'domain' => [['--domain' => 'api.optics.test']],
+    'a label deeper in the domain' => [['--domain' => 'www.zz-onb.optics.test']],
+]);
+
+it('trims what is typed, as the API does', function () {
+    [$code] = onboard([
+        '--owner-name' => '  Mona Adel  ',
+        '--owner-phone' => ' 01012345678 ',
+        '--owner-username' => ' mona ',
+        '--branch-name' => ' Nasr City ',
+        '--branch-code' => ' nsr ',
+    ], ' '.SHOP.' ');
+
+    expect($code)->toBe(0)
+        ->and(Tenant::findOrFail(SHOP)->run(fn (): array => [
+            DB::table('users')->value('name'),
+            DB::table('users')->value('phone'),
+            DB::table('users')->value('username'),
+            DB::table('branches')->value('name'),
+            DB::table('branches')->value('code'),
+        ]))->toBe(['Mona Adel', '+201012345678', 'mona', 'Nasr City', 'NSR']);
 });
 
 it('refuses invalid input and creates nothing', function (array $options, string $message, string $name = SHOP) {
@@ -191,6 +293,7 @@ it('refuses invalid input and creates nothing', function (array $options, string
     'bad tenant name' => [[], 'Invalid tenant name', 'ZZ_Shop'],
     'bad domain' => [['--domain' => 'shop.example.com'], 'Invalid domain'],
     'missing owner name' => [['--owner-name' => ''], '--owner-name'],
+    'blank owner name' => [['--owner-name' => '   '], '--owner-name'],
     'landline phone' => [['--owner-phone' => '0223456789'], '--owner-phone'],
     'missing branch name' => [['--branch-name' => ''], '--branch-name'],
     'branch code with a space' => [['--branch-code' => 'ns r'], '--branch-code'],
