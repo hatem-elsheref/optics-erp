@@ -7,6 +7,7 @@ namespace App\Modules\Platform;
 use App\Modules\Platform\Console\ActivateCommand;
 use App\Modules\Platform\Console\LimitsCommand;
 use App\Modules\Platform\Console\OnboardCommand;
+use App\Modules\Platform\Console\ResetPasswordCommand;
 use App\Modules\Platform\Console\SuspendCommand;
 use App\Modules\Platform\Console\TenantsCommand;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +24,7 @@ final class Provider extends ServiceProvider
                 SuspendCommand::class,
                 ActivateCommand::class,
                 LimitsCommand::class,
+                ResetPasswordCommand::class,
             ]);
         }
     }

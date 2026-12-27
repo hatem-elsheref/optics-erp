@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Auth\Models\User;
 use App\Modules\Platform\Actions\OnboardTenant;
 use App\Modules\Platform\Enums\TenantStatus;
@@ -10,6 +11,7 @@ use App\Modules\Platform\Models\Tenant;
 use App\Shared\Tenancy\TenantProfile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Support\ExplodingSeeder;
@@ -474,3 +476,52 @@ it('records platform audit events', function () {
 
     expect(fn () => $events->first()->delete())->toThrow(LogicException::class);
 });
+
+it('resets a password by phone or username, once printed, signing the person out', function (string $login) {
+    onboard(['--owner-username' => 'mona']);
+    $tenant = Tenant::findOrFail(SHOP);
+    $tenant->run(function () {
+        $owner = User::query()->sole();
+        DB::table('sessions')->insert(['id' => 'open', 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);
+    });
+    tenancy()->end();
+
+    [$code, $output] = platform('platform:reset-password', ['tenant' => SHOP, 'login' => $login]);
+
+    expect($code)->toBe(0)->and(tenancy()->initialized)->toBeFalse();
+    $password = printedPassword($output);
+
+    $tenant->run(function () use ($password) {
+        $owner = User::query()->sole();
+        $event = AuditEvent::query()->where('event', 'user.password_reset')->sole();
+
+        expect($password)->not->toBe('')
+            ->and(Hash::check($password, $owner->password))->toBeTrue()
+            ->and(DB::table('sessions')->count())->toBe(0)
+            ->and($event->actor_id)->toBeNull()
+            ->and($event->actor_name)->toBe('platform')
+            ->and($event->subject_id)->toBe($owner->id)
+            ->and($event->branch_ids)->toBe($owner->assignedBranchIds())
+            ->and(json_encode($event->getAttributes()))->not->toContain($password);
+    });
+    tenancy()->end();
+
+    $platform = PlatformAuditEvent::query()->where('event', 'tenant.password_reset')->sole();
+    expect($platform->tenant_id)->toBe(SHOP)
+        ->and(json_encode($platform->getAttributes()))->not->toContain($password);
+})->with(['010 1234-5678', '+201012345678', 'mona']);
+
+it('refuses to reset a password it cannot place', function (string $tenant, string $login, string $message) {
+    onboard();
+
+    [$code, $output] = platform('platform:reset-password', ['tenant' => $tenant, 'login' => $login]);
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain($message)
+        ->not->toContain('Password')
+        ->and(tenancy()->initialized)->toBeFalse()
+        ->and(PlatformAuditEvent::query()->where('event', 'tenant.password_reset')->exists())->toBeFalse();
+})->with([
+    'an unknown shop' => ['zz-onb-none', '01012345678', 'No tenant "zz-onb-none".'],
+    'an unknown person' => [SHOP, 'nobody', 'No one in "'.SHOP.'" signs in with that login.'],
+]);
