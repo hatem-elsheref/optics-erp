@@ -57,7 +57,7 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
           </span>
           {max !== undefined && <span className="text-base font-semibold text-muted-foreground">/ {max}</span>}
         </p>
-        <div className="flex min-h-6 items-center justify-between gap-2">
+        <div className="flex min-h-6 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
           <span className="line-clamp-2 text-xs text-muted-foreground">{hint}</span>
           {warning && (
             <Badge tone="warning" dot>

@@ -47,7 +47,7 @@ function Body({ data }: { data: Dashboard }) {
   return (
     <>
       <KpiTiles data={data} />
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {data.activity && <LatestActivity events={data.activity.latest} className="lg:col-span-2" />}
         {/* First on a phone: what needs doing before what happened. */}
         <NeedsAttention
