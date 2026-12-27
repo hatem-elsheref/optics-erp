@@ -26,7 +26,7 @@ export function KpiTiles({ data }: { data: Dashboard }) {
   const today = cairoToday()
 
   return (
-    <section aria-label={t('home.kpis')} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label={t('home.kpis')} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {staff && (
         <KpiTile
           label={t('home.kpi.staff')}

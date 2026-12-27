@@ -7,8 +7,9 @@ import { Hint } from '@/components/ui/tooltip'
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
+// Lit in teal: the active branch is the one live thing at the foot of the sidebar (the signature card).
 const card = cn(
-  'flex w-full items-center gap-3 rounded-xl border border-(--side-hair) p-2.5 text-start transition-colors',
+  'flex w-full items-center gap-3 rounded-xl border border-primary/30 bg-primary/6 p-2.5 text-start transition-colors',
   'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
 )
 
@@ -33,7 +34,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   if (me.branches.length < 2) {
     return (
       <Hint label={name} side={tipSide} disabled={!collapsed}>
-        <div className={cn(card, collapsed && 'justify-center border-transparent p-1.5')}>
+        <div className={cn(card, collapsed && 'justify-center border-transparent bg-transparent p-1.5')}>
           <Tile />
           <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
             <span className="block truncate text-sm font-bold">{name}</span>
@@ -51,8 +52,8 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
           aria-label={t('shell.branch')}
           className={cn(
             card,
-            'hover:border-primary/40 hover:bg-(--side-hover) data-[state=open]:border-primary/50 data-[state=open]:bg-(--side-hover)',
-            collapsed && 'justify-center border-transparent p-1.5',
+            'hover:border-primary/45 hover:bg-primary/10 data-[state=open]:border-primary/55 data-[state=open]:bg-primary/12',
+            collapsed && 'justify-center border-transparent bg-transparent p-1.5',
           )}
         >
           <Tile />
@@ -63,30 +64,41 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
           {!collapsed && <ChevronsUpDownIcon aria-hidden className="size-4 shrink-0 text-(--side-muted)" />}
         </SelectPrimitive.Trigger>
       </Hint>
-      <SelectPrimitive.Portal>
-        <SelectPrimitive.Content
-          position="popper"
-          side={collapsed ? (tipSide === 'left' ? 'left' : 'right') : 'top'}
-          sideOffset={8}
-          collisionPadding={12}
-          className={cn(panelClass, 'w-(--radix-select-trigger-width) min-w-56')}
-        >
-          <SelectPrimitive.Viewport className="max-h-72 p-1">
-            {me.branches.map((branch) => (
-              <SelectPrimitive.Item
-                key={branch.id}
-                value={branch.id}
-                className="relative flex min-h-10 cursor-default items-center rounded-lg ps-3 pe-9 text-sm font-medium outline-none select-none focus:bg-accent data-[state=checked]:font-bold data-[state=checked]:text-primary"
-              >
-                <SelectPrimitive.ItemText>{branch.name}</SelectPrimitive.ItemText>
-                <SelectPrimitive.ItemIndicator className="absolute end-3">
-                  <CheckIcon aria-hidden className="size-4" />
-                </SelectPrimitive.ItemIndicator>
-              </SelectPrimitive.Item>
-            ))}
-          </SelectPrimitive.Viewport>
-        </SelectPrimitive.Content>
-      </SelectPrimitive.Portal>
+      <BranchOptions side={collapsed ? (tipSide === 'left' ? 'left' : 'right') : 'top'} />
     </SelectPrimitive.Root>
+  )
+}
+
+type Side = 'top' | 'right' | 'bottom' | 'left'
+
+/** The branches to pick from, in a panel as wide as its trigger. Shared by the card and the phone header line. */
+export function BranchOptions({ side, align }: { side: Side; align?: 'start' | 'center' | 'end' }) {
+  const { me } = useAuth()
+  return (
+    <SelectPrimitive.Portal>
+      <SelectPrimitive.Content
+        position="popper"
+        side={side}
+        align={align}
+        sideOffset={8}
+        collisionPadding={12}
+        className={cn(panelClass, 'w-(--radix-select-trigger-width) min-w-56')}
+      >
+        <SelectPrimitive.Viewport className="max-h-72 p-1">
+          {me.branches.map((branch) => (
+            <SelectPrimitive.Item
+              key={branch.id}
+              value={branch.id}
+              className="relative flex min-h-10 cursor-default items-center rounded-lg ps-3 pe-9 text-sm font-medium outline-none select-none focus:bg-accent data-[state=checked]:font-bold data-[state=checked]:text-primary"
+            >
+              <SelectPrimitive.ItemText>{branch.name}</SelectPrimitive.ItemText>
+              <SelectPrimitive.ItemIndicator className="absolute end-3">
+                <CheckIcon aria-hidden className="size-4" />
+              </SelectPrimitive.ItemIndicator>
+            </SelectPrimitive.Item>
+          ))}
+        </SelectPrimitive.Viewport>
+      </SelectPrimitive.Content>
+    </SelectPrimitive.Portal>
   )
 }

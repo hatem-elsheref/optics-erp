@@ -48,7 +48,19 @@
       "viewAll": "View all",
       "empty": "No activity yet",
       "emptyHint": "Everything done in your shop shows here as it happens.",
-      "shop": "Shop"
+      "shop": "Shop",
+      "failedLogins_zero": "{{count}} failed sign-ins",
+      "failedLogins_one": "Failed sign-in",
+      "failedLogins_two": "{{count}} failed sign-ins",
+      "failedLogins_few": "{{count}} failed sign-ins",
+      "failedLogins_many": "{{count}} failed sign-ins",
+      "failedLogins_other": "{{count}} failed sign-ins",
+      "times_zero": "{{event}}",
+      "times_one": "{{event}}",
+      "times_two": "{{event}} ({{count}} times)",
+      "times_few": "{{event}} ({{count}} times)",
+      "times_many": "{{event}} ({{count}} times)",
+      "times_other": "{{event}} ({{count}} times)"
     },
     "attention": {
       "title": "Needs attention",
@@ -97,7 +109,6 @@
     "yourBranch": "Your branch",
     "collapse": "Collapse menu",
     "expand": "Expand menu",
-    "openMenu": "Open menu",
     "search": "Search or jump to…",
     "breadcrumb": "Breadcrumb",
     "toLight": "Light theme",
@@ -257,8 +268,6 @@
     "event": "Action",
     "subject": "Item",
     "branch": "Branch",
-    "from": "From date",
-    "to": "To date",
     "details": "Details",
     "field": "Field",
     "before": "Before",
@@ -311,8 +320,6 @@
     },
     "description": "Every change in the shop: who made it, where and when. Nothing here can be edited.",
     "emptyHint": "Events appear here as soon as someone works in the shop.",
-    "fromShort": "From",
-    "toShort": "To",
     "shop": "Shop",
     "ip": "IP address",
     "device": "Device",
@@ -422,6 +429,14 @@
     "noResultsHint": "Nothing matches this search or these filters.",
     "export": "Export CSV",
     "failedHint": "Check the connection and try again.",
-    "rowActions": "Actions for {{name}}"
+    "rowActions": "Actions for {{name}}",
+    "dates": "Dates",
+    "today": "Today",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "clearDates": "Clear",
+    "fromDay": "From {{date}}",
+    "untilDay": "Until {{date}}",
+    "dateRanges": "Quick ranges"
   }
 }

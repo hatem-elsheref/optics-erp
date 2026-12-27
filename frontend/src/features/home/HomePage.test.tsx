@@ -94,11 +94,27 @@ describe('home', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'مساء الخير، منى' })).toBeTruthy()
   })
 
-  it('shows the trial and its end', async () => {
-    serve({ ...minimal, tenant: { ...minimal.tenant, status: 'trial', trial_ends_at: '2027-01-03T10:00:00Z' } })
+  it('shows the trial in the greeting only in its last three days', async () => {
+    const trial = (trial_ends_at: string): Dashboard => ({
+      ...minimal,
+      tenant: { ...minimal.tenant, status: 'trial', trial_ends_at },
+    })
+    serve(trial('2026-12-29T10:00:00Z'))
+    const view = open()
+    expect(await screen.findByText(/فترة تجريبية حتى .*2026/)).toBeTruthy()
+    view.unmount()
+
+    serve(trial('2027-01-03T10:00:00Z'))
+    open()
+    expect(await screen.findByText('نظارات النور')).toBeTruthy()
+    expect(screen.queryByText(/فترة تجريبية حتى/)).toBeNull()
+  })
+
+  it('says in the greeting that the trial has ended', async () => {
+    serve({ ...minimal, tenant: { ...minimal.tenant, status: 'trial', trial_ends_at: '2026-12-20T10:00:00Z' } })
     open()
 
-    expect(await screen.findByText(/فترة تجريبية حتى .*2027/)).toBeTruthy()
+    expect(await screen.findByText(ar.home.trialEnded)).toBeTruthy()
   })
 
   it('shows a tile for each block, linking to its screen', async () => {
@@ -158,6 +174,38 @@ describe('home', () => {
     expect(rows[1]!.textContent).toContain(ar.audit.events.auth.login_failed)
     expect(rows[1]!.textContent).toContain(ar.home.activity.shop)
     expect(screen.getByRole('link', { name: ar.home.activity.viewAll }).getAttribute('href')).toBe('/audit')
+  })
+
+  it('tells back-to-back repeats once, with how many, in proper Arabic plurals', async () => {
+    const failed = (id: string) =>
+      event({ id, event: 'auth.login_failed', actor_name: null, branch_id: null, subject_label: 'admin' })
+    serve({
+      ...full,
+      activity: {
+        ...full.activity!,
+        latest: [
+          failed('f1'),
+          failed('f2'),
+          failed('f3'),
+          failed('f4'),
+          event({ id: 'u1' }),
+          event({ id: 'u2' }),
+          event({ id: 'u3' }),
+          failed('f5'),
+          failed('f6'),
+        ],
+      },
+    })
+    open()
+
+    const latest = await screen.findByRole('list', { name: ar.home.activity.title })
+    const rows = within(latest).getAllByRole('listitem')
+    expect(rows).toHaveLength(3)
+    expect(rows[0]!.textContent).toContain('4 محاولات دخول فاشلة · admin')
+    expect(rows[0]!.textContent).toContain(ar.home.activity.shop)
+    expect(rows[1]!.textContent).toContain(`${ar.audit.events.user.created} (3 مرات)`)
+    expect(rows[1]!.textContent).toContain(maadi.name)
+    expect(rows[2]!.textContent).toContain('محاولتا دخول فاشلتان')
   })
 
   it('lists what needs attention with its figures and the way to fix it', async () => {

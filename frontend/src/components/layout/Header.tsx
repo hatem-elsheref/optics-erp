@@ -1,10 +1,11 @@
-import { MenuIcon, SearchIcon } from 'lucide-react'
+import { SearchIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/command'
 
 import { AlertsBell } from './AlertsBell'
+import { BranchLine } from './BranchLine'
 import { Breadcrumb } from './Breadcrumb'
 import { LanguageToggle } from './LanguageToggle'
 import { ThemeToggle } from './ThemeToggle'
@@ -13,24 +14,19 @@ import { UserMenu } from './UserMenu'
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 type HeaderProps = {
-  /** The phone menu button; left out on desktop, where the sidebar is always there. */
-  onOpenMenu?: () => void
+  /** No sidebar (phone and tablet): the active branch goes on a line under the title. */
+  compact?: boolean
   onOpenPalette: () => void
 }
 
-export function Header({ onOpenMenu, onOpenPalette }: HeaderProps) {
+export function Header({ compact = false, onOpenPalette }: HeaderProps) {
   const { t } = useTranslation()
 
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-5 lg:px-7">
-      {onOpenMenu && (
-        <Button variant="ghost" size="icon" onClick={onOpenMenu} aria-label={t('shell.openMenu')}>
-          <MenuIcon aria-hidden />
-        </Button>
-      )}
-
-      <div className="min-w-0 flex-1 md:flex-none md:basis-56 xl:basis-72">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-none md:basis-56 xl:basis-72">
         <Breadcrumb />
+        {compact && <BranchLine />}
       </div>
 
       <div className="hidden min-w-0 flex-1 justify-center md:flex">

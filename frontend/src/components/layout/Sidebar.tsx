@@ -1,8 +1,7 @@
-import { PanelLeftCloseIcon, PanelLeftOpenIcon, PanelRightCloseIcon, PanelRightOpenIcon, XIcon } from 'lucide-react'
+import { PanelLeftCloseIcon, PanelLeftOpenIcon, PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
-import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/tooltip'
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -14,19 +13,15 @@ import { useScreens } from './useScreens'
 type SidebarProps = {
   /** The icon rail (desktop, folded). */
   collapsed?: boolean
-  /** Shows the fold button. Off inside the phone sheet. */
+  /** Shows the fold button. */
   onToggleCollapsed?: () => void
-  /** After a link is chosen, so the phone sheet can close. */
-  onNavigate?: () => void
-  /** A close button in the brand row: the phone sheet only. */
-  onClose?: () => void
 }
 
 /**
  * A 64px brand row, 42px links with their icon, and the branch card pinned at the foot. Colours come from the
  * .side look (index.css), so the markup never changes between looks.
  */
-export function Sidebar({ collapsed = false, onToggleCollapsed, onNavigate, onClose }: SidebarProps) {
+export function Sidebar({ collapsed = false, onToggleCollapsed }: SidebarProps) {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const screens = useScreens()
@@ -54,17 +49,6 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onNavigate, onCl
           <span className="block truncate text-lg font-extrabold tracking-tight">{t('app.name')}</span>
           <span className="block truncate text-xs text-(--side-muted)">{me.tenant.name}</span>
         </span>
-        {onClose && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            aria-label={t('common.close')}
-            className="text-(--side-muted)"
-          >
-            <XIcon aria-hidden />
-          </Button>
-        )}
       </div>
 
       <nav aria-label={t('nav.label')} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
@@ -75,7 +59,6 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, onNavigate, onCl
                 <NavLink
                   to={path}
                   end={path === '/'}
-                  onClick={onNavigate}
                   className={cn(
                     'group relative flex h-[42px] items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150',
                     'text-(--side-muted) hover:bg-(--side-hover) hover:text-(--side-ink)',

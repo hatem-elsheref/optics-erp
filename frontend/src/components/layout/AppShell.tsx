@@ -1,10 +1,8 @@
-import { VisuallyHidden } from 'radix-ui'
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 
 import { Loader } from '@/components/Loader'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useStoredFlag } from '@/lib/storedFlag'
 import { useDesktop } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -21,8 +19,9 @@ import { SuspendedBanner } from './SuspendedBanner'
 export const RAIL_KEY = 'optics.sidebar.rail'
 
 /**
- * Layout route around every signed-in screen. Desktop: the sidebar beside the page. Phone and tablet (< lg): the
- * sidebar is a sheet from the start edge, with a bottom bar and a "more" sheet. A screen renders into `<main>`.
+ * Layout route around every signed-in screen. Desktop: the sidebar beside the page. Phone and tablet (< lg): one way
+ * into the menu, the bottom bar and its "more" sheet; the header carries the active branch. A screen renders into
+ * `<main>`.
  */
 export function AppShell() {
   const { t } = useTranslation()
@@ -30,7 +29,6 @@ export function AppShell() {
   const desktop = useDesktop()
   const [rail, setRail] = useStoredFlag(RAIL_KEY)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
 
   // Ctrl+K or ⌘K. The physical key (code) makes it work on the Arabic layout, where `key` is another letter.
@@ -55,7 +53,7 @@ export function AppShell() {
         {t('shell.skip')}
       </a>
 
-      {desktop ? (
+      {desktop && (
         <aside
           className={cn(
             'sticky top-0 h-dvh shrink-0 overflow-hidden border-e bg-sidebar transition-[width] duration-200 ease-out print:hidden',
@@ -64,20 +62,11 @@ export function AppShell() {
         >
           <Sidebar collapsed={rail} onToggleCollapsed={() => setRail(!rail)} />
         </aside>
-      ) : (
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetContent side="start" aria-describedby={undefined} className="bg-sidebar">
-            <VisuallyHidden.Root>
-              <SheetTitle>{t('nav.label')}</SheetTitle>
-            </VisuallyHidden.Root>
-            <Sidebar onNavigate={() => setMenuOpen(false)} onClose={() => setMenuOpen(false)} />
-          </SheetContent>
-        </Sheet>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <SuspendedBanner />
-        <Header onOpenMenu={desktop ? undefined : () => setMenuOpen(true)} onOpenPalette={() => setPaletteOpen(true)} />
+        <Header compact={!desktop} onOpenPalette={() => setPaletteOpen(true)} />
         <main
           id="main"
           tabIndex={-1}

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/lib/session'
-import { cairoDay, isPast } from '@/lib/time'
+import { cairoDay, isPast, msUntil } from '@/lib/time'
 
 import type { Dashboard } from './api'
 import { DashboardSkeleton } from './DashboardSkeleton'
@@ -18,20 +18,25 @@ import { KpiTiles } from './KpiTiles'
 import { LatestActivity } from './LatestActivity'
 import { NeedsAttention } from './NeedsAttention'
 
-/** The shop's name, today in Cairo, and the trial when there is one. */
+/** Days before the trial's end from which the greeting says so too ("needs attention" always does). */
+export const TRIAL_BADGE_DAYS = 3
+
+const DAY = 86_400_000
+
+/** The shop's name, today in Cairo, and the trial when it is about to end or has ended. */
 function ShopLine({ tenant }: { tenant: Dashboard['tenant'] }) {
   const { t, i18n } = useTranslation()
-  const trialEnded = tenant.trial_ends_at !== null && isPast(tenant.trial_ends_at)
+  const ends = tenant.status === 'trial' ? tenant.trial_ends_at : null
+  const trialEnded = ends !== null && isPast(ends)
+  const trialSoon = ends !== null && msUntil(ends) <= TRIAL_BADGE_DAYS * DAY
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <bdi className="font-semibold text-foreground">{tenant.name}</bdi>
       <span aria-hidden>·</span>
       <span>{cairoDay(i18n.language)}</span>
-      {tenant.status === 'trial' && tenant.trial_ends_at && (
+      {ends !== null && trialSoon && (
         <Badge tone="warning" dot className="ms-1">
-          {trialEnded
-            ? t('home.trialEnded')
-            : t('home.trial', { date: cairoDay(i18n.language, tenant.trial_ends_at, true) })}
+          {trialEnded ? t('home.trialEnded') : t('home.trial', { date: cairoDay(i18n.language, ends, true) })}
         </Badge>
       )}
     </span>

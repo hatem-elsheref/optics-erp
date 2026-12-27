@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
@@ -142,5 +142,66 @@ describe('header', () => {
     await user.click(await screen.findByRole('button', { name: ar.alerts.title }))
 
     expect(await screen.findByText(ar.alerts.noAccess)).toBeTruthy()
+  })
+})
+
+describe('phone shell', () => {
+  const phone = () =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (media) =>
+        ({
+          matches: false,
+          media,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    )
+  afterEach(() => vi.restoreAllMocks())
+
+  it('has one way into the menu: the bar and its "more" sheet, which reaches everything', async () => {
+    phone()
+    signedIn()
+    const { user } = app()
+
+    const bar = within(await screen.findByRole('navigation', { name: ar.shell.quickNav }))
+    expect(screen.queryByRole('navigation', { name: ar.nav.label })).toBeNull()
+    expect(screen.queryByRole('button', { name: /فتح القائمة/ })).toBeNull()
+
+    const inBar = bar.getAllByRole('link').map((link) => link.textContent)
+
+    await user.click(bar.getByRole('button', { name: ar.shell.more }))
+    const sheet = within(await screen.findByRole('dialog'))
+    const reached = [...inBar, ...sheet.getAllByRole('link').map((link) => link.textContent)]
+    expect(reached.sort()).toEqual(
+      [ar.nav.home, ar.nav.branches, ar.nav.roles, ar.nav.users, ar.nav.audit, ar.nav.profile].sort(),
+    )
+    expect(sheet.getByRole('button', { name: ar.shell.toLight })).toBeTruthy()
+    expect(sheet.getByRole('button', { name: ar.common.language })).toBeTruthy()
+    expect(sheet.getByRole('button', { name: ar.auth.signOut })).toBeTruthy()
+  })
+
+  it('shows the active branch under the title and switches it there', async () => {
+    phone()
+    signedIn()
+    const { user } = app()
+
+    const header = within(await screen.findByRole('banner'))
+    await user.click(header.getByRole('combobox', { name: ar.shell.branch }))
+    await user.click(await screen.findByRole('option', { name: 'مدينة نصر' }))
+
+    await waitFor(() =>
+      expect(header.getByRole('combobox', { name: ar.shell.branch }).textContent).toContain('مدينة نصر'),
+    )
+    expect(localStorage.getItem('optics.branch.u1')).toBe('b2')
+  })
+
+  it('shows the one branch of a single-branch person as plain text', async () => {
+    phone()
+    signedIn(makeMe({ branches: [maadi] }))
+    app()
+
+    const header = within(await screen.findByRole('banner'))
+    expect(await header.findByText('المعادي')).toBeTruthy()
+    expect(header.queryByRole('combobox')).toBeNull()
   })
 })

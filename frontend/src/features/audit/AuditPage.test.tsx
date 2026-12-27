@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,6 +44,14 @@ function trail(answer: (query: URLSearchParams) => Response = () => page([event(
 const open = () => renderApp(<AppRoutes />, { route: '/audit' })
 const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
 
+/** The date filter's trigger, whatever range it shows. */
+const dates = () =>
+  within(screen.getByRole('group', { name: ar.audit.filters })).getByRole('button', {
+    name: new RegExp(`^${ar.list.dates}`),
+  })
+/** A day in the open calendar. */
+const day = (date: string) => document.querySelector<HTMLElement>(`[data-day="${date}"] button`)!
+
 async function choose(view: ReturnType<typeof open>, label: string, option: string) {
   // The header has a branch picker of the same name.
   const filters = within(await screen.findByRole('group', { name: ar.audit.filters }))
@@ -52,6 +60,9 @@ async function choose(view: ReturnType<typeof open>, label: string, option: stri
 }
 
 beforeEach(() => {
+  // 09:00 on 27 December in Cairo: "today" for the date filter.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-27T07:00:00Z'))
   signedIn(makeMe())
   const listed = [maadi, nasrCity].map((branch) => ({ ...branch, phone: null, address: null, is_active: true }))
   server.use(
@@ -59,6 +70,8 @@ beforeEach(() => {
     http.get(url('/api/users'), () => page([{ id: 'u9', name: 'سارة' }])),
   )
 })
+
+afterEach(() => void vi.useRealTimers())
 
 describe('activity log', () => {
   it('shows who did what, where, and when in Cairo', async () => {
@@ -102,8 +115,9 @@ describe('activity log', () => {
     await choose(view, ar.audit.branch, nasrCity.name)
     await choose(view, ar.audit.actor, 'سارة')
     await choose(view, ar.audit.event, ar.audit.events.auth.login)
-    fireEvent.change(screen.getByLabelText(ar.audit.from), { target: { value: '2026-12-01' } })
-    fireEvent.change(screen.getByLabelText(ar.audit.to), { target: { value: '2026-12-27' } })
+    await view.user.click(dates())
+    await view.user.click(day('2026-12-01'))
+    await view.user.click(day('2026-12-27'))
 
     await waitFor(() =>
       expect(reads.at(-1)).toEqual({
@@ -116,16 +130,12 @@ describe('activity log', () => {
     )
   })
 
-  it('does not send a half-typed year', async () => {
+  it('does not send a date from before the log began', async () => {
     const reads = trail()
-    open()
+    renderApp(<AppRoutes />, { route: '/audit?from=0002-12-01&to=2026-12-27' })
     await row('حاتم')
 
-    fireEvent.change(screen.getByLabelText(ar.audit.from), { target: { value: '0002-12-01' } })
-    fireEvent.change(screen.getByLabelText(ar.audit.to), { target: { value: '2026-12-27' } })
-
-    await waitFor(() => expect(reads.at(-1)).toEqual({ to: '2026-12-27' }))
-    expect(reads.some((read) => 'from' in read)).toBe(false)
+    expect(reads).toEqual([{ to: '2026-12-27' }])
   })
 
   it('appends the next page, and starts over when a filter changes', async () => {
@@ -220,6 +230,33 @@ describe('filters in the URL, details and export', () => {
     await view.user.click(screen.getByRole('button', { name: ar.list.clearFilters }))
     await waitFor(() => expect(searchOf(screen.getByTestId('path'))).toEqual({}))
     await waitFor(() => expect(reads.at(-1)).toEqual({}))
+  })
+
+  it('puts a quick date range in the URL as Cairo days, and clears it', async () => {
+    const reads = trail()
+    const view = openAt('/audit')
+    await row('حاتم')
+    const path = () => searchOf(screen.getByTestId('path'))
+
+    await view.user.click(dates())
+    await view.user.click(await screen.findByRole('button', { name: ar.list.last7 }))
+    await waitFor(() => expect(path()).toEqual({ from: '2026-12-21', to: '2026-12-27' }))
+    await waitFor(() => expect(reads.at(-1)).toEqual({ from: '2026-12-21', to: '2026-12-27' }))
+    expect(dates().textContent).toBe('21 ديسمبر – 27 ديسمبر')
+
+    await view.user.click(dates())
+    await view.user.click(await screen.findByRole('button', { name: ar.list.last30 }))
+    await waitFor(() => expect(path()).toEqual({ from: '2026-11-28', to: '2026-12-27' }))
+
+    await view.user.click(dates())
+    await view.user.click(await screen.findByRole('button', { name: ar.list.today }))
+    await waitFor(() => expect(path()).toEqual({ from: '2026-12-27', to: '2026-12-27' }))
+    expect(dates().textContent).toBe('27 ديسمبر')
+
+    await view.user.click(dates())
+    await view.user.click(await screen.findByRole('button', { name: ar.list.clearDates }))
+    // The unfiltered list was read first and is still cached, so only the URL changes.
+    await waitFor(() => expect(path()).toEqual({}))
   })
 
   it('tells "nothing yet" from "nothing for these filters"', async () => {

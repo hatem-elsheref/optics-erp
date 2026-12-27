@@ -48,7 +48,19 @@
       "viewAll": "عرض الكل",
       "empty": "لا يوجد نشاط بعد",
       "emptyHint": "كل عملية في المحل تظهر هنا فور حدوثها.",
-      "shop": "المحل"
+      "shop": "المحل",
+      "failedLogins_zero": "{{count}} محاولة دخول فاشلة",
+      "failedLogins_one": "محاولة دخول فاشلة",
+      "failedLogins_two": "محاولتا دخول فاشلتان",
+      "failedLogins_few": "{{count}} محاولات دخول فاشلة",
+      "failedLogins_many": "{{count}} محاولة دخول فاشلة",
+      "failedLogins_other": "{{count}} محاولة دخول فاشلة",
+      "times_zero": "{{event}}",
+      "times_one": "{{event}}",
+      "times_two": "{{event}} (مرتان)",
+      "times_few": "{{event}} ({{count}} مرات)",
+      "times_many": "{{event}} ({{count}} مرة)",
+      "times_other": "{{event}} ({{count}} مرة)"
     },
     "attention": {
       "title": "يحتاج انتباهك",
@@ -97,7 +109,6 @@
     "yourBranch": "فرعك",
     "collapse": "طيّ القائمة",
     "expand": "توسيع القائمة",
-    "openMenu": "فتح القائمة",
     "search": "ابحث أو انتقل إلى…",
     "breadcrumb": "مسار الصفحة",
     "toLight": "الوضع الفاتح",
@@ -257,8 +268,6 @@
     "event": "الحدث",
     "subject": "على",
     "branch": "الفرع",
-    "from": "من تاريخ",
-    "to": "إلى تاريخ",
     "details": "التفاصيل",
     "field": "البيان",
     "before": "قبل",
@@ -311,8 +320,6 @@
     },
     "description": "كل ما يجري في المحل: من فعله، وأين، ومتى. لا يمكن تعديل أي شيء هنا.",
     "emptyHint": "تظهر الأحداث هنا بمجرد أن يعمل أحد في المحل.",
-    "fromShort": "من",
-    "toShort": "إلى",
     "shop": "المحل",
     "ip": "عنوان IP",
     "device": "الجهاز",
@@ -422,6 +429,14 @@
     "noResultsHint": "لا شيء يطابق البحث أو التصفية الحالية.",
     "export": "تصدير CSV",
     "failedHint": "تأكد من الاتصال ثم أعد المحاولة.",
-    "rowActions": "إجراءات {{name}}"
+    "rowActions": "إجراءات {{name}}",
+    "dates": "التاريخ",
+    "today": "اليوم",
+    "last7": "آخر 7 أيام",
+    "last30": "آخر 30 يوم",
+    "clearDates": "مسح",
+    "fromDay": "من {{date}}",
+    "untilDay": "حتى {{date}}",
+    "dateRanges": "فترات جاهزة"
   }
 }

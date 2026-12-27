@@ -11,15 +11,29 @@ import { useAuth } from '@/lib/session'
 import { ago, occurredAtCairo } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
-function Row({ event, branches }: { event: AuditEvent; branches: Map<string, string> }) {
+import { runsOf, type Run } from './activityRuns'
+
+function useRunTitle() {
+  const { t } = useTranslation()
+  return ({ event, count }: Run) => {
+    if (count === 1) return eventName(t, event.event)
+    if (event.event === 'auth.login_failed') return t('home.activity.failedLogins', { count })
+    return t('home.activity.times', { count, event: eventName(t, event.event) })
+  }
+}
+
+// Icon, what happened (and who), where, when. The middle column keeps the time beside the row it belongs to.
+function Row({ run, branches }: { run: Run; branches: Map<string, string> }) {
   const { t, i18n } = useTranslation()
+  const title = useRunTitle()
+  const { event } = run
   const branch = event.branch_id ? (branches.get(event.branch_id) ?? '—') : t('home.activity.shop')
   return (
     <li className="flex items-center gap-3 px-5 py-3">
       <EventTile event={event.event} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">
-          {eventName(t, event.event)}
+          {title(run)}
           {event.subject_label && (
             <span className="font-normal text-muted-foreground">
               {' · '}
@@ -28,19 +42,19 @@ function Row({ event, branches }: { event: AuditEvent; branches: Map<string, str
           )}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {event.actor_name && (
-            <>
-              <bdi>{event.actor_name}</bdi>
-              {' · '}
-            </>
-          )}
-          {branch}
+          {event.actor_name && <bdi>{event.actor_name}</bdi>}
+          {/* On a phone there is no room for the middle column: the place joins this line. */}
+          <span className="sm:hidden">
+            {event.actor_name && ' · '}
+            {branch}
+          </span>
         </p>
       </div>
+      <span className="hidden w-32 shrink-0 truncate text-sm text-muted-foreground sm:block">{branch}</span>
       <time
         dateTime={event.occurred_at}
         title={occurredAtCairo(event.occurred_at, i18n.language)}
-        className="shrink-0 text-xs text-muted-foreground tabular-nums"
+        className="w-24 shrink-0 text-end text-xs text-muted-foreground tabular-nums"
       >
         {ago(event.occurred_at, i18n.language)}
       </time>
@@ -82,8 +96,8 @@ export function LatestActivity({ events, className }: { events: AuditEvent[]; cl
         />
       ) : (
         <ul aria-label={t('home.activity.title')} className="divide-y border-t">
-          {events.map((event) => (
-            <Row key={event.id} event={event} branches={branches} />
+          {runsOf(events).map((run) => (
+            <Row key={run.event.id} run={run} branches={branches} />
           ))}
         </ul>
       )}

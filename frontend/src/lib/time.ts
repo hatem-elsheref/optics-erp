@@ -51,3 +51,23 @@ export const occurredAtCairo = (iso: string, language: string) =>
 
 /** Whether a moment has passed. */
 export const isPast = (iso: string, now = Date.now()) => Date.parse(iso) <= now
+
+/** A bare date (`2026-12-27`) moved by whole days; calendar arithmetic, no time zone involved. */
+export function shiftDay(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
+/** "27 December" for a bare date, with the year only when it is not this year in Cairo. */
+export function dayLabel(language: string, date: string, now = new Date()): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  return new Intl.DateTimeFormat(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: String(year) === cairoToday(now).slice(0, 4) ? undefined : 'numeric',
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+/** Milliseconds until a moment; negative once it has passed. */
+export const msUntil = (iso: string, now = Date.now()) => Date.parse(iso) - now

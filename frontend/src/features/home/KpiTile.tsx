@@ -38,10 +38,10 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
   const body = (
     <>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-semibold text-muted-foreground">{label}</span>
+        <span className="min-w-0 text-sm font-semibold text-muted-foreground">{label}</span>
         <span
           className={cn(
-            'grid size-9 place-items-center rounded-xl transition-colors',
+            'hidden size-9 shrink-0 place-items-center rounded-xl transition-colors sm:grid',
             warning ? 'bg-warning/12 text-warning' : 'bg-muted text-muted-foreground group-hover:text-foreground',
           )}
         >
@@ -50,13 +50,15 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
       </div>
       <div className="flex flex-col gap-1">
         <p className="flex items-baseline gap-1.5 tabular-nums">
-          <span className={cn('text-3xl leading-none font-extrabold tracking-tight', warning && 'text-warning')}>
+          <span
+            className={cn('text-2xl leading-none font-extrabold tracking-tight sm:text-3xl', warning && 'text-warning')}
+          >
             {value}
           </span>
           {max !== undefined && <span className="text-base font-semibold text-muted-foreground">/ {max}</span>}
         </p>
         <div className="flex min-h-6 items-center justify-between gap-2">
-          <span className="truncate text-xs text-muted-foreground">{hint}</span>
+          <span className="line-clamp-2 text-xs text-muted-foreground">{hint}</span>
           {warning && (
             <Badge tone="warning" dot>
               {warning}
@@ -67,7 +69,7 @@ export function KpiTile({ label, icon: Icon, value, max, hint, warning, to }: Kp
       {max !== undefined && <Meter value={value} max={max} warning={Boolean(warning)} />}
     </>
   )
-  const frame = 'group flex flex-col gap-4 rounded-2xl border bg-card p-5'
+  const frame = 'group flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:gap-4 sm:p-5'
   if (!to) return <div className={frame}>{body}</div>
   return (
     <Link
