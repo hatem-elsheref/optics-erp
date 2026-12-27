@@ -6,6 +6,7 @@ namespace App\Modules\Auth\Requests;
 
 use App\Modules\Auth\Data\NewPassword;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Auth;
 
 final class ChangeOwnPasswordRequest extends FormRequest
 {
@@ -25,6 +26,10 @@ final class ChangeOwnPasswordRequest extends FormRequest
 
     public function newPassword(): NewPassword
     {
-        return new NewPassword($this->validated('password'), $this->hasSession() ? $this->session()->getId() : null);
+        return new NewPassword(
+            $this->validated('password'),
+            $this->hasSession() ? $this->session()->getId() : null,
+            $this->hasSession() && $this->cookie(Auth::guard('web')->getRecallerName()) !== null,
+        );
     }
 }

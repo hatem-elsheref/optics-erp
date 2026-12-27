@@ -42,7 +42,11 @@ final class SpaBrowser
         $response = $this->test->call($method, $this->origin.$path, [], $this->cookies, [], $server, $body);
 
         foreach ($response->headers->getCookies() as $cookie) {
-            $this->cookies[$cookie->getName()] = (string) $cookie->getValue();
+            if ($cookie->isCleared()) {
+                unset($this->cookies[$cookie->getName()]);
+            } else {
+                $this->cookies[$cookie->getName()] = (string) $cookie->getValue();
+            }
         }
 
         return $response;

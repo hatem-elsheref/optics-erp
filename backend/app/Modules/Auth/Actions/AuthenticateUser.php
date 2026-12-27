@@ -12,6 +12,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Support\PhoneNumber;
 use App\Shared\Http\ApiError;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -67,7 +68,13 @@ final class AuthenticateUser
             ));
         });
 
-        $guard->login($user);
+        $guard->login($user, $credentials->remember);
+
+        // A recaller left from an earlier sign-in on this browser would outlast the choice just made.
+        if (! $credentials->remember && request()->cookies->has($guard->getRecallerName())) {
+            Cookie::queue(Cookie::forget($guard->getRecallerName()));
+        }
+
         // A new session id and CSRF token. The guard does this itself today; said here so it does not rest on that.
         session()->regenerate();
 

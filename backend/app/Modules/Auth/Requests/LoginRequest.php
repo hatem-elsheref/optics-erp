@@ -22,11 +22,17 @@ final class LoginRequest extends FormRequest
             // A phone number in any local or international form, or a username.
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
+            'remember' => ['boolean'],
         ];
     }
 
     public function credentials(): Credentials
     {
-        return new Credentials($this->validated('login'), $this->validated('password'), (string) $this->ip());
+        return new Credentials(
+            $this->validated('login'),
+            $this->validated('password'),
+            (string) $this->ip(),
+            $this->boolean('remember'),
+        );
     }
 }

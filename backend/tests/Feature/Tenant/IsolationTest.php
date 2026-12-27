@@ -6,7 +6,9 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Platform\Enums\TenantStatus;
 use App\Modules\Platform\Models\Tenant;
 use Best\Blueprint\Tenancy\TenantDomains;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SpaBrowser;
 use Tests\Support\WithoutTenantTransaction;
@@ -103,6 +105,34 @@ it('cannot log into tenant B with a tenant A session cookie', function () {
         ->and($other->run(fn () => User::query()->findOrFail($id)->locale))->toBe('ar');
 
     shopRequest($mine, 'GET', '/api/auth/me')->assertOk()->assertJsonPath('data.id', $id);
+});
+
+it('rejects a remember cookie from tenant A on tenant B', function () {
+    $other = $this->secondTenant();
+    // The worst case: the same id, login and password hash in both shops.
+    $same = ['id' => (string) str()->ulid(), 'username' => 'sara', 'password' => Hash::make('secret-pass')];
+    shopOwner($this->tenant(), $same);
+    shopOwner($other, $same);
+
+    $mine = shopBrowser($this, $this->tenant());
+    $login = shopRequest($mine, 'POST', '/api/auth/login', ['login' => 'sara', 'password' => 'secret-pass', 'remember' => true])
+        ->assertOk();
+    $name = Auth::guard('web')->getRecallerName();
+
+    // Host-only: a browser never sends it to another shop.
+    expect($login->getCookie($name, false)?->getDomain())->toBeNull();
+
+    // And if it is carried there by hand, it signs nobody in.
+    $stolen = shopBrowser($this, $other);
+    $stolen->cookies[$name] = $mine->cookies[$name];
+    shopRequest($stolen, 'GET', '/api/auth/me')->assertUnauthorized();
+
+    expect($other->run(fn () => DB::table('sessions')->whereNotNull('user_id')->count()))->toBe(0);
+
+    // It does work at home, without the session cookie.
+    $returning = shopBrowser($this, $this->tenant());
+    $returning->cookies = [$name => $mine->cookies[$name]];
+    shopRequest($returning, 'GET', '/api/auth/me')->assertOk()->assertJsonPath('data.id', $same['id']);
 });
 
 it('does not list tenant A users from tenant B', function () {

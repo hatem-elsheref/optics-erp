@@ -8,6 +8,7 @@ use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\Data\AuditEntry;
 use App\Modules\Auth\Data\NewPassword;
 use App\Modules\Auth\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /** Sets the signed-in person's password and signs out their other devices. */
@@ -30,5 +31,10 @@ final class ChangeOwnPassword
                 branchIds: $user->assignedBranchIds(),
             ));
         });
+
+        // The old cookie on this device died with the others: give it a new one.
+        if ($data->keepRemembered) {
+            Auth::guard('web')->login($user, true);
+        }
     }
 }

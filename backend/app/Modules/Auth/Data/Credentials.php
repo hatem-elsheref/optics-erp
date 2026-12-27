@@ -10,5 +10,6 @@ final readonly class Credentials
         public string $login,
         public string $password,
         public string $ip,
+        public bool $remember = false,
     ) {}
 }

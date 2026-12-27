@@ -9,5 +9,6 @@ final readonly class NewPassword
     public function __construct(
         public string $password,
         public ?string $keepSessionId = null,
+        public bool $keepRemembered = false,
     ) {}
 }

@@ -30,6 +30,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
+- Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
+  cookie is host-only, so one shop's never reaches another (leave `SESSION_DOMAIN` null). One `remember_token` per person:
+  signing out, and anything that calls `RevokeUserSessions` (password change or reset, deactivation), ends it on every
+  device; after an own password change the device that made it gets a new cookie. A new way of ending sessions goes
+  through that Action.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
   `reports.all_branches`; `*` = all.
