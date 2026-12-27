@@ -1,6 +1,7 @@
 import { lazy } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 
+import { NotFoundPage } from '@/components/ErrorPages'
 import { AppShell } from '@/components/layout/AppShell'
 import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
@@ -42,7 +43,7 @@ export function AppRoutes() {
           <Route element={<RequirePermission permission={screens.audit.permission} />}>
             <Route path={screens.audit.path} element={<AuditPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
     </Routes>

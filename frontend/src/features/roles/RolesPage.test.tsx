@@ -417,7 +417,7 @@ describe('who may open the screen', () => {
     signedIn(makeMe({ permissions: ['audit.view'] }))
     open()
 
-    expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+    expect(await screen.findByText(ar.errorPages.forbidden.title)).toBeTruthy()
     expect(screen.queryByRole('link', { name: ar.nav.roles })).toBeNull()
   })
 })

@@ -215,7 +215,7 @@ describe('staff list', () => {
     signedIn(makeMe({ permissions: ['roles.manage', 'branches.all'] }))
     open()
 
-    expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+    expect(await screen.findByText(ar.errorPages.forbidden.title)).toBeTruthy()
   })
 })
 

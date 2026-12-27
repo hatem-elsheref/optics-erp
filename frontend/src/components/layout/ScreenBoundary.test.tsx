@@ -19,7 +19,7 @@ describe('a screen that fails to load', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { user } = renderApp(<AppRoutes />, { route: '/branches' })
 
-    expect((await screen.findByRole('alert')).textContent).toBe(ar.common.screenFailed)
+    expect(await screen.findByRole('heading', { level: 1, name: ar.errorPages.failed.title })).toBeTruthy()
     expect(document.body.textContent).not.toContain('dynamically imported')
 
     await user.click(screen.getByRole('button', { name: ar.common.reload }))
@@ -27,7 +27,7 @@ describe('a screen that fails to load', () => {
 
     await user.click(screen.getByRole('link', { name: ar.nav.home }))
     expect(await screen.findByRole('heading', { level: 1, name: greeting() })).toBeTruthy()
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('heading', { name: ar.errorPages.failed.title })).toBeNull()
     vi.restoreAllMocks()
   })
 })

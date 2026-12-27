@@ -202,7 +202,7 @@ describe('activity log', () => {
     signedIn(makeMe({ permissions: ['users.manage'] }))
     open()
 
-    expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+    expect(await screen.findByText(ar.errorPages.forbidden.title)).toBeTruthy()
   })
 })
 

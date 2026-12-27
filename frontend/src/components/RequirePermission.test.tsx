@@ -16,7 +16,7 @@ describe('permissions', () => {
     signedIn(makeMe({ permissions: ['users.manage'] }))
     renderApp(<AppRoutes />, { route: '/branches' })
 
-    expect(await screen.findByText(ar.errors.forbidden)).toBeTruthy()
+    expect(await screen.findByText(ar.errorPages.forbidden.title)).toBeTruthy()
     expect(screen.queryByRole('heading', { name: ar.nav.branches })).toBeNull()
     expect(link(ar.nav.branches)).toBeNull()
     // A staff manager reads the roles.

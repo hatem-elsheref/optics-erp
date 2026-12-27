@@ -660,5 +660,30 @@
       "roles": "What each role may do",
       "appearance": "Colours, sidebar and text size"
     }
+  },
+  "session": {
+    "expiredTitle": "Your session has ended",
+    "expiredHint": "It timed out or you signed out on another device. Sign in again to come back to this same page.",
+    "signInAgain": "Sign in again"
+  },
+  "errorPages": {
+    "home": "Home",
+    "back": "Back",
+    "notFound": {
+      "title": "This page does not exist",
+      "description": "The address may have changed or been mistyped. Go home or use the menu."
+    },
+    "forbidden": {
+      "title": "You cannot open this page",
+      "description": "Your role does not include this screen. Ask the shop owner if you need it."
+    },
+    "failed": {
+      "title": "Something went wrong showing this page",
+      "description": "Nothing you saved was lost. Reload the page; if it keeps happening, tell us."
+    },
+    "offline": {
+      "title": "You are offline",
+      "description": "This page could not load because the device is offline. Reload once you are back online."
+    }
   }
 }

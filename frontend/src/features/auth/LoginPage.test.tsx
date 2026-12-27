@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -223,13 +223,26 @@ describe('leaving', () => {
     expect(path()).toBe('/')
   })
 
-  it('goes to sign-in when the session has ended', async () => {
+  it('says calmly that the session has ended, then signs in again back to the same page', async () => {
     signedIn()
     server.use(http.put(url('/api/auth/preferences'), unauthenticated))
-    const { user, client } = app('/')
+    const { user, client } = app('/profile?tab=security')
 
-    await user.click(await screen.findByRole('button', { name: ar.common.language }))
+    await screen.findByRole('heading', { level: 1 })
+    // The header's language switch (the profile has its own too).
+    await user.click(screen.getAllByRole('button', { name: ar.common.language })[0]!)
+    // (The switch may already have turned the page to English: the dialog is found by its role.)
+    const dialog = await screen.findByRole('alertdialog')
+    // The page stays behind it.
+    expect(path()).toBe('/profile')
 
+    await user.click(within(dialog).getByRole('button'))
     await leftTheApp(client)
+
+    await act(() => i18n.changeLanguage('ar'))
+    server.use(http.post(url('/api/auth/login'), () => HttpResponse.json({ data: makeMe() })))
+    await signIn(user)
+    await waitFor(() => expect(path()).toBe('/profile'))
+    expect(screen.getByTestId('path').dataset.search).toBe('?tab=security')
   })
 })
