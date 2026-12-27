@@ -124,6 +124,27 @@ it('puts 401, 403 and 404 in the envelope', function (Closure $throw, int $statu
     'abort 404' => [fn () => abort(404), 404, 'resource', 'not_found'],
 ]);
 
+it('envelopes a throttled request as 429 and keeps Retry-After', function () {
+    Route::get('api/_probe/throttled', fn () => 'ok')->middleware('throttle:1,1');
+
+    $this->getJson('/api/_probe/throttled')->assertOk();
+    $response = $this->getJson('/api/_probe/throttled')
+        ->assertStatus(429)
+        ->assertJsonPath('errors.request.0.code', 'too_many_requests')
+        ->assertHeader('Retry-After');
+
+    expect((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0);
+});
+
+it('envelopes a wrong method as 405 and keeps Allow', function () {
+    Route::post('api/_probe/post-only', fn () => 'ok');
+
+    $this->getJson('/api/_probe/post-only')
+        ->assertStatus(405)
+        ->assertJsonPath('errors.request.0.code', 'method_not_allowed')
+        ->assertHeader('Allow', 'POST');
+});
+
 it('envelopes an unknown API path as 404', function () {
     $this->getJson('/api/_probe/missing')->assertStatus(404)->assertJsonPath('errors.resource.0.code', 'not_found');
 });

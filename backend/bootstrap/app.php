@@ -3,12 +3,14 @@
 use App\Modules\Auth\Middleware\EnsureUserIsActive;
 use App\Shared\Http\ApiError;
 use App\Shared\Http\ErrorEnvelope;
+use App\Shared\Http\Middleware\ResolveBranch;
 use Best\Blueprint\Http\Middleware\ScopeSessionToDomain;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', ScopeSessionToDomain::class);
         // Signed out before anything is looked up for them.
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureUserIsActive::class);
+        // The branch is chosen before route models are looked up, so the branch scope filters them.
+        $middleware->prependToPriorityList(SubstituteBindings::class, ResolveBranch::class);
         // There is no login page to redirect to: a guest gets 401.
         $middleware->redirectGuestsTo(fn () => null);
     })

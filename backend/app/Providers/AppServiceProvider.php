@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
+use App\Shared\Http\Middleware\ResolveBranch;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
         // Part of the "tenant" group, so every module's tenant routes get it.
         $router->aliasMiddleware('tenant.usable', EnsureTenantIsUsable::class);
         $router->pushMiddlewareToGroup('tenant', 'tenant.usable');
+
+        // For branch-scoped route groups, after authentication: ->middleware(['staff', 'branch']).
+        $router->aliasMiddleware('branch', ResolveBranch::class);
 
         // Replaces the blueprint's language switch, which needs a web session and would start one on central, where
         // there is no sessions table. The SPA sends Accept-Language instead.

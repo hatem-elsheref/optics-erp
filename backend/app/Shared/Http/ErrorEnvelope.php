@@ -45,6 +45,9 @@ final class ErrorEnvelope
         401 => ['auth', 'unauthenticated'],
         403 => ['auth', 'forbidden'],
         404 => ['resource', 'not_found'],
+        405 => ['request', 'method_not_allowed'],
+        419 => ['auth', 'csrf_mismatch'],
+        429 => ['request', 'too_many_requests'],
     ];
 
     public static function render(ApiError|ValidationException|AuthenticationException|HttpException $e, Request $request): ?JsonResponse
@@ -59,14 +62,20 @@ final class ErrorEnvelope
         }
 
         if (! $e instanceof ValidationException) {
-            return self::refusal($e instanceof HttpException ? $e->getStatusCode() : 401);
+            return $e instanceof HttpException
+                ? self::refusal($e->getStatusCode(), $e->getHeaders())
+                : self::refusal(401);
         }
 
         return self::response('The given data was invalid.', self::validationErrors($e), $e->status);
     }
 
-    /** Null for a status without a code, which leaves Laravel's own answer. */
-    private static function refusal(int $status): ?JsonResponse
+    /**
+     * Null for a status without a code, which leaves Laravel's own answer.
+     *
+     * @param  array<string, mixed>  $headers  such as Retry-After and Allow
+     */
+    private static function refusal(int $status, array $headers = []): ?JsonResponse
     {
         if (! isset(self::REFUSALS[$status])) {
             return null;
@@ -74,7 +83,8 @@ final class ErrorEnvelope
 
         [$field, $code] = self::REFUSALS[$status];
 
-        return self::response('The request could not be completed.', [$field => [self::entry($code, [])]], $status);
+        return self::response('The request could not be completed.', [$field => [self::entry($code, [])]], $status)
+            ->withHeaders($headers);
     }
 
     /**

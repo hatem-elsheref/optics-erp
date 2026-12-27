@@ -27,7 +27,9 @@ it('runs the whole SPA flow with CSRF enforced', function () {
     $this->app->instance('env', 'local');
     $credentials = ['login' => 'nour', 'password' => 'secret-pass'];
 
-    $this->browser->send('POST', '/api/auth/login', $credentials)->assertStatus(419);
+    $this->browser->send('POST', '/api/auth/login', $credentials)
+        ->assertStatus(419)
+        ->assertJsonPath('errors.auth.0.code', 'csrf_mismatch');
 
     $this->browser->send('GET', '/sanctum/csrf-cookie')->assertNoContent();
     $this->browser->send('POST', '/api/auth/login', $credentials)->assertOk();
