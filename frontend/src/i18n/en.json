@@ -10,7 +10,9 @@
     "loading": "Loading…",
     "retry": "Try again",
     "edit": "Edit",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "screenFailed": "This page could not be shown. Reload it.",
+    "reload": "Reload"
   },
   "home": {
     "title": "Welcome"
@@ -47,7 +49,10 @@
     "actions": "Actions",
     "activate": "Activate",
     "deactivate": "Deactivate",
-    "empty": "No branches."
+    "empty": "No branches.",
+    "deactivateTitle": "Deactivate {{name}}?",
+    "deactivateBody": "No one can work in this branch until it is activated again.",
+    "deactivateNoReopen": "You will not be able to reopen it yourself."
   },
   "errors": {
     "tenant_suspended": "The shop's subscription is suspended. You can only view data.",

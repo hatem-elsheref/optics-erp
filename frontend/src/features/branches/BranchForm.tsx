@@ -37,13 +37,16 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
     },
   })
   const save = useSaveBranch(branch?.id, (error) => {
-    if (branch && error instanceof ApiError && error.errors.code?.some(({ code }) => code === 'code_locked')) {
+    const locked = error instanceof ApiError && error.errors.code?.some(({ code }) => code === 'code_locked')
+    if (branch && locked) {
       // The old code is the only one the server will take now.
       form.setValue('code', branch.code)
       setCodeLocked(true)
     }
     const rest = applyServerErrors(form, error)
     if (rest) toast.error(rest)
+    // The code input is about to be disabled and cannot keep the focus.
+    if (locked) form.setFocus('name')
   })
   const { errors } = form.formState
   // Closing mid-save would lose the errors that may come back. A save paused for lack of a connection may wait long.

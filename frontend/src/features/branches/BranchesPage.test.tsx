@@ -1,6 +1,6 @@
 import { onlineManager } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
@@ -64,6 +64,27 @@ describe('branches list', () => {
     expect(await row(closed.name)).toBeTruthy()
     expect(await row(maadi.name)).toBeTruthy()
     expect(button(ar.common.loadMore)).toBeNull()
+  })
+
+  it('keeps the focus on "load more" while it loads, and asks once', async () => {
+    let asked = 0
+    server.use(
+      http.get(url('/api/branches'), async ({ request }) => {
+        if (!new URL(request.url).searchParams.has('cursor')) return page([maadi], 'abc')
+        asked += 1
+        await delay('infinite')
+      }),
+    )
+    const { user } = open()
+    const more = await screen.findByRole('button', { name: ar.common.loadMore })
+
+    await user.click(more)
+    await waitFor(() => expect(more.getAttribute('aria-disabled')).toBe('true'))
+    await user.click(more)
+
+    expect(more.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(more)
+    expect(asked).toBe(1)
   })
 
   it('says there are none', async () => {
@@ -146,6 +167,27 @@ describe('adding and editing', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(await screen.findByText(ar.common.saved)).toBeTruthy()
     await waitFor(() => expect(meReads).toBe(2))
+  })
+
+  it('closes once saved, without waiting for the list to be read again', async () => {
+    let saved = false
+    server.use(
+      http.get(url('/api/branches'), async () => {
+        if (saved) await delay('infinite')
+        return page([maadi])
+      }),
+      http.post(url('/api/branches'), () => {
+        saved = true
+        return HttpResponse.json({ data: closed }, { status: 201 })
+      }),
+    )
+    const { user } = await add()
+
+    await user.type(field(ar.branches.code), 'ZAM')
+    await user.type(field(ar.branches.name), closed.name)
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('checks the fields before sending', async () => {
@@ -243,6 +285,7 @@ describe('adding and editing', () => {
     expect(code.disabled).toBe(true)
     expect(code.value).toBe('MAA')
     expect(code.getAttribute('aria-describedby')).toBe(message.id)
+    await waitFor(() => expect(document.activeElement).toBe(field(ar.branches.name)))
 
     await user.click(screen.getByRole('button', { name: ar.common.save }))
 
@@ -268,9 +311,76 @@ describe('closing and reopening', () => {
 
     deactivate.focus()
     await user.keyboard('{Enter}')
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: ar.branches.deactivate }))
 
     expect(await screen.findByText(ar.branches.inactive)).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  const title = ar.branches.deactivateTitle.replace('{{name}}', maadi.name)
+
+  async function askToDeactivate() {
+    list(maadi)
+    let sent = 0
+    server.use(
+      http.post(url('/api/branches/b1/deactivate'), () => {
+        sent += 1
+        return HttpResponse.json({ data: { ...maadi, is_active: false } })
+      }),
+    )
+    const view = open()
+    const opener = within(await row(maadi.name)).getByRole('button', { name: ar.branches.deactivate })
+    await view.user.click(opener)
+    const dialog = await screen.findByRole('dialog', { name: title })
+    return { ...view, opener, dialog, sent: () => sent }
+  }
+
+  it('asks before deactivating, and cancel sends nothing', async () => {
+    const { user, opener, dialog, sent } = await askToDeactivate()
+    expect(within(dialog).queryByText(ar.branches.deactivateNoReopen, { exact: false })).toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: ar.common.cancel }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+    expect(sent()).toBe(0)
+  })
+
+  it('deactivates once confirmed', async () => {
+    const { user, dialog, sent } = await askToDeactivate()
+
+    await user.click(within(dialog).getByRole('button', { name: ar.branches.deactivate }))
+
+    await waitFor(() => expect(sent()).toBe(1))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('warns someone who could not reopen it', async () => {
+    signedIn(makeMe({ permissions: ['branches.manage'] }))
+    const { dialog } = await askToDeactivate()
+
+    expect(within(dialog).getByText(ar.branches.deactivateNoReopen, { exact: false })).toBeTruthy()
+  })
+
+  it('keeps the focus on a row button while it works, and sends once', async () => {
+    list(closed)
+    let sent = 0
+    server.use(
+      http.post(url('/api/branches/b3/activate'), async () => {
+        sent += 1
+        await delay('infinite')
+      }),
+    )
+    const { user } = open()
+    const activate = within(await row(closed.name)).getByRole('button', { name: ar.branches.activate })
+
+    await user.click(activate)
+    await waitFor(() => expect(activate.getAttribute('aria-disabled')).toBe('true'))
+    await user.click(activate)
+
+    expect(activate.hasAttribute('disabled')).toBe(false)
+    expect(document.activeElement).toBe(activate)
+    expect(sent).toBe(1)
   })
 
   it('says why a branch cannot be reopened', async () => {

@@ -56,8 +56,8 @@ export function BranchesPage() {
         <Button
           variant="outline"
           className="self-center"
-          disabled={list.isFetching}
-          onClick={() => void list.fetchNextPage()}
+          aria-disabled={list.isFetching || undefined}
+          onClick={() => void (list.isFetching || list.fetchNextPage())}
         >
           {t('common.loadMore')}
         </Button>

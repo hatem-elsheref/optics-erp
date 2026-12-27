@@ -16,27 +16,29 @@ export const useBranches = () =>
 /** After a write: the list, and the person, whose own branches (and switcher) may have changed with it. */
 function useRefresh() {
   const client = useQueryClient()
-  return () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: queryKeys.branches.all() }),
-      client.invalidateQueries({ queryKey: queryKeys.auth.me() }),
-    ])
+  // Not awaited: the write is done, and the screen should not wait for every page to be read again.
+  return () => {
+    void client.invalidateQueries({ queryKey: queryKeys.branches.all() })
+    void client.invalidateQueries({ queryKey: queryKeys.auth.me() })
+  }
 }
 
 /** The form shows the failure itself. */
 export function useSaveBranch(id: string | undefined, onError: (error: Error) => void) {
+  const refresh = useRefresh()
   return useMutation({
     mutationFn: (input: BranchInput) => saveBranch(input, id),
     meta: { done: 'common.saved', handlesError: true },
-    onSuccess: useRefresh(),
+    onSuccess: refresh,
     onError,
   })
 }
 
 export function useSetBranchActive() {
+  const refresh = useRefresh()
   return useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) => setBranchActive(id, active),
     meta: { done: 'common.saved' },
-    onSuccess: useRefresh(),
+    onSuccess: refresh,
   })
 }

@@ -28,7 +28,11 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   `<Name>Page.tsx` (heading, add button, loading/error/empty, load more, which dialog is open),
   `<Name>Table.tsx`, `<Name>Form.tsx` (dialog), `<Name>Page.test.tsx` (renders `<AppRoutes />`).
 - Rows are focusable and Enter edits; the dialog gets the opener and gives the focus back to it, stays open while
-  saving, and is mounted only while open.
+  saving (but can be closed when the save is paused because the browser is offline), and is mounted only while open.
+- A write closes the dialog on success; invalidate without awaiting.
+- A button that is busy takes `aria-disabled` and a guard, not `disabled`, so the keyboard keeps its place.
+- An action that takes something away (deactivate) is confirmed in a dialog that names the item.
+- `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
 - An infinite list adds `{ paged: true }` to its key.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
   from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`.
