@@ -1,5 +1,7 @@
 <?php
 
+use App\Shared\Http\ApiError;
+use App\Shared\Http\ErrorEnvelope;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,4 +20,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->dontReport(ApiError::class);
+        $exceptions->render(ErrorEnvelope::render(...));
     })->create();

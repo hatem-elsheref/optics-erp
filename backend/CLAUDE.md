@@ -25,6 +25,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - PHP 8.3 (Herd), MySQL 8+ and Redis (`brew services start mysql redis`).
 - Databases `optics_central` and `optics_central_test`; the MySQL user needs `CREATE DATABASE` (one per tenant).
 - Copy `.env.example` to `.env`, set DB credentials, `php artisan key:generate`. Tests run on MySQL only.
+- Test DB credentials go in `.env.testing` (gitignored).
 
 ## Checks
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.

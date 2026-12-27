@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace App\Shared\Features;
 
 /**
- * Every feature key lives here. Check them with Feature::enabled(Features::ORDERS);
+ * Every feature key lives here, as a constant. Check them with Feature::enabled();
  * change them only with the feature:* console commands (platform admins).
  */
 final class Features
 {
-    public const ORDERS = 'orders';
-
-    public const REPORTS = 'reports';
-
     /**
      * Every feature key and its default state (per tenant in tenant-saas, for the app in saas).
      *
@@ -21,9 +17,6 @@ final class Features
      */
     public static function defaults(): array
     {
-        return [
-            self::ORDERS => true,
-            self::REPORTS => false,
-        ];
+        return [];
     }
 }

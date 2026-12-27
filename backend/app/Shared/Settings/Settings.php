@@ -14,8 +14,6 @@ final class Settings
 
     public const APP_LANGUAGE = 'app.language';
 
-    public const ORDERS_AUTO_CONFIRM = 'orders.auto_confirm';
-
     /**
      * @return array<string, array{
      *     type: 'string'|'int'|'float'|'bool'|'array', default: mixed, editable_by: 'tenant'|'platform', ability?: string
@@ -33,7 +31,6 @@ final class Settings
                 'type' => 'string', 'default' => config('app.locale', 'en'),
                 'editable_by' => 'tenant', 'ability' => 'manage-settings',
             ],
-            self::ORDERS_AUTO_CONFIRM => ['type' => 'bool', 'default' => false, 'editable_by' => 'platform'],
         ];
     }
 }
