@@ -9,6 +9,7 @@ export const GO_TO: Record<
   { key: string; path: string; label: (typeof screens)[keyof typeof screens]['label'] }
 > = {
   KeyH: { key: 'H', path: screens.home.path, label: screens.home.label },
+  KeyC: { key: 'C', path: screens.customers.path, label: screens.customers.label },
   KeyU: { key: 'U', path: screens.users.path, label: screens.users.label },
   KeyB: { key: 'B', path: screens.branches.path, label: screens.branches.label },
   KeyA: { key: 'A', path: screens.audit.path, label: screens.audit.label },

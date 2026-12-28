@@ -25,6 +25,8 @@ export const queryKeys = {
   passwordRequests: domain('password-requests'),
   roles: domain('roles'),
   auditEvents: domain('audit-events'),
+  /** Customers are read shop-wide (writes carry the branch, reads do not); `lookup` is the duplicate guard's. */
+  customers: { ...domain('customers'), lookup: (phone: string) => [...root(), 'customers', 'lookup', phone] as const },
   /** The home screen's summary, always shop-wide (asked without a branch). */
   dashboard: () => [...root(), 'dashboard'] as const,
   /**

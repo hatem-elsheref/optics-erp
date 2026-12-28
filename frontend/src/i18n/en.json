@@ -443,6 +443,7 @@
   "nav": {
     "label": "Main menu",
     "home": "Home",
+    "customers": "Customers",
     "branches": "Branches",
     "roles": "Roles",
     "users": "Users",
@@ -601,7 +602,8 @@
     "staff": "Staff",
     "settings": "Settings",
     "audit": "Activity log",
-    "reports": "Reports"
+    "reports": "Reports",
+    "customers": "Customers"
   },
   "permissions": {
     "branches": {
@@ -622,6 +624,14 @@
     },
     "reports": {
       "all_branches": "Reports across all branches"
+    },
+    "customers": {
+      "view": "View customers and prescriptions",
+      "manage": "Add and edit customers and families"
+    },
+    "prescriptions": {
+      "create": "Record prescriptions",
+      "examine": "Examine (optometrist)"
     }
   },
   "audit": {
@@ -774,7 +784,18 @@
     "password_like_login": "The password cannot be the mobile number or the username.",
     "different": "Choose a password different from the current one.",
     "not_pending": "This request was already handled.",
-    "password_change_required": "Choose a new password first."
+    "password_change_required": "Choose a new password first.",
+    "contact_required": "Enter a mobile number, or add them to a family whose holder has one.",
+    "holder_change_required": "Make another member with a mobile number the holder first.",
+    "holder_needs_phone": "The family holder needs a mobile number.",
+    "member_needs_mobile": "Add a mobile number for this member first.",
+    "already_in_family": "This customer is in another family.",
+    "already_member": "This customer is already in this family.",
+    "not_member": "This customer is not a member of the family.",
+    "holder_archived": "An archived customer cannot hold the family.",
+    "customer_archived": "This customer is archived. Restore them first.",
+    "try_again": "The records changed while saving. Try again.",
+    "before_or_equal": "The date cannot be after today."
   },
   "alerts": {
     "title": "Alerts",
@@ -796,7 +817,10 @@
     "select": "select",
     "move": "navigate",
     "close": "close",
-    "current": "current"
+    "current": "current",
+    "customers": "Customers",
+    "newCustomer": "New customer",
+    "searching": "Searching customers…"
   },
   "list": {
     "filters": "Filters",
@@ -975,7 +999,14 @@
     "address": "e.g. 12 Street 9, Maadi",
     "hex": "#2563EB",
     "branches": "Choose branches",
-    "temporaryPassword": "The password your manager gave you"
+    "temporaryPassword": "The password your manager gave you",
+    "customerName": "e.g. Ahmed Mahmoud",
+    "customerPhone": "01012345678",
+    "customerAltPhone": "e.g. 0227501234",
+    "age": "e.g. 35",
+    "birthDate": "Pick a date",
+    "customerNotes": "e.g. prefers thin lenses",
+    "customerSearch": "Name, mobile or code"
   },
   "select": {
     "clear": "Clear choice",
@@ -1128,5 +1159,77 @@
     "branchesHint": "Each branch as a storefront",
     "classic": "Classic dashboard",
     "classicHint": "Figures and latest activity"
+  },
+  "customers": {
+    "description": "The shop's customers, their families and exam dates.",
+    "add": "New customer",
+    "addHint": "Search first so nobody is registered twice.",
+    "edit": "Edit customer",
+    "search": "Search by name, mobile or code",
+    "name": "Name",
+    "code": "Code",
+    "mobile": "Mobile",
+    "mobileAlt": "Other mobile",
+    "gender": "Gender",
+    "male": "Male",
+    "female": "Female",
+    "genderNone": "Not set",
+    "birthBy": "Age or date of birth",
+    "byAge": "Age",
+    "byDate": "Date of birth",
+    "age": "Age in years",
+    "birthDate": "Date of birth",
+    "ageHint": "An approximate birth date is saved.",
+    "notes": "Notes",
+    "whatsapp": "Agrees to WhatsApp messages",
+    "identity": "Customer details",
+    "contact": "Contact",
+    "more": "More",
+    "unverified": "Unverified",
+    "family": "Family",
+    "familySize": "Family of {{count}}",
+    "lastExam": "Last exam",
+    "nextExam": "Next exam",
+    "overdue": "Overdue",
+    "createdBranch": "Registered at",
+    "archived": "Archived",
+    "actions": "Actions",
+    "due": "Exam due",
+    "dueOverdue": "Overdue",
+    "dueThisMonth": "This month",
+    "withFamily": "In a family",
+    "withoutFamily": "No family",
+    "status": "Status",
+    "activeOnly": "Active",
+    "archivedOnly": "Archived",
+    "empty": "No customers yet.",
+    "emptyHint": "Add the first customer to see them here.",
+    "open": "Open file",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archiveTitle": "Archive {{name}}?",
+    "archiveBody": "They leave the list; nothing of theirs is deleted and they can be restored later.",
+    "archivedToast": "{{name}} archived",
+    "restoredToast": "{{name}} restored",
+    "relationship": "Relationship to the holder",
+    "chooseRelationship": "Choose the relationship",
+    "relationships": {
+      "spouse": "Spouse",
+      "child": "Child",
+      "parent": "Parent",
+      "sibling": "Sibling",
+      "other": "Other relative"
+    },
+    "duplicate": {
+      "title": "This number belongs to:",
+      "hint": "Open their file, add the new customer to their family, or save them separately.",
+      "open": "Open",
+      "addToFamily": "Add to {{name}}'s family",
+      "joining": "Will be added to {{name}}'s family.",
+      "separate": "Save as a separate customer"
+    },
+    "detailLoading": "Loading the customer…",
+    "detailSoon": "The full customer page is coming soon.",
+    "backToList": "Back to customers"
   }
 }

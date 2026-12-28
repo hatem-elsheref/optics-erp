@@ -9,6 +9,7 @@ import {
   SunIcon,
 } from 'lucide-react'
 import { Dialog as DialogPrimitive, VisuallyHidden } from 'radix-ui'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
@@ -27,6 +28,7 @@ import { toggleTheme, useTheme } from '@/lib/theme'
 import { useLanguageSwitch } from '@/lib/useLanguageSwitch'
 import { useLogout } from '@/lib/useSignOut'
 
+import { PaletteCustomers } from './PaletteCustomers'
 import { chordFor } from './shortcuts'
 import { useScreens } from './useScreens'
 
@@ -41,14 +43,22 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
   const light = useTheme() === 'light'
   const language = useLanguageSwitch()
   const logout = useLogout()
+  const [search, setSearch] = useState('')
 
   const run = (action: () => void) => {
+    setSearch('')
     onOpenChange(false)
     action()
   }
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setSearch('')
+        onOpenChange(next)
+      }}
+    >
       <DialogPrimitive.Portal>
         <DialogOverlay />
         <DialogPrimitive.Content
@@ -59,7 +69,12 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
             <DialogPrimitive.Title>{t('command.title')}</DialogPrimitive.Title>
           </VisuallyHidden.Root>
           <Command loop>
-            <CommandInput placeholder={t('command.placeholder')} aria-label={t('command.placeholder')} />
+            <CommandInput
+              value={search}
+              onValueChange={setSearch}
+              placeholder={t('command.placeholder')}
+              aria-label={t('command.placeholder')}
+            />
             <CommandList>
               <CommandEmpty>{t('command.empty')}</CommandEmpty>
 
@@ -82,6 +97,8 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
                   </CommandItem>
                 ))}
               </CommandGroup>
+
+              <PaletteCustomers search={search} run={run} />
 
               {me.branches.length > 1 && (
                 <CommandGroup heading={t('command.branches')}>

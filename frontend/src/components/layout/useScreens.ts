@@ -19,6 +19,7 @@ export const screenOf = (pathname: string): Screen | undefined =>
 /** What a phone shows in the bar: home, then the busiest screens this person can open. The rest is in "more". */
 const ORDER: string[] = [
   screens.home.path,
+  screens.customers.path,
   screens.users.path,
   screens.branches.path,
   screens.audit.path,

@@ -19,6 +19,8 @@ const CODES = [
   ...['required', 'present', 'string', 'integer', 'array', 'distinct', 'in', 'ulid', 'max', 'min', 'unique', 'exists'],
   ...['confirmed', 'current_password', 'date_format', 'after', 'alpha_dash'],
   ...['password_like_login', 'different', 'not_pending', 'password_change_required'],
+  ...['contact_required', 'holder_change_required', 'holder_needs_phone', 'member_needs_mobile', 'already_in_family'],
+  ...['already_member', 'not_member', 'holder_archived', 'customer_archived', 'try_again', 'before_or_equal'],
   ...['unknown', 'network'],
 ]
 

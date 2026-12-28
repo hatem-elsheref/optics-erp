@@ -14,6 +14,12 @@ import { HomePage } from '@/features/home/HomePage'
 
 // Admin screens load on first visit. `AppShell` holds the Suspense.
 const BranchesPage = lazy(async () => ({ default: (await import('@/features/branches/BranchesPage')).BranchesPage }))
+const CustomersPage = lazy(async () => ({
+  default: (await import('@/features/customers/CustomersPage')).CustomersPage,
+}))
+const CustomerDetailPage = lazy(async () => ({
+  default: (await import('@/features/customers/CustomerDetailPage')).CustomerDetailPage,
+}))
 const RolesPage = lazy(async () => ({ default: (await import('@/features/roles/RolesPage')).RolesPage }))
 const UsersPage = lazy(async () => ({ default: (await import('@/features/users/UsersPage')).UsersPage }))
 const UserDetailPage = lazy(async () => ({
@@ -36,6 +42,10 @@ export function AppRoutes() {
           <Route path={screens.profile.path} element={<ProfilePage />} />
           <Route path={screens.settings.path} element={<SettingsPage />} />
           <Route path={`${screens.settings.path}/:section`} element={<SettingsPage />} />
+          <Route element={<RequirePermission permission={screens.customers.permission} />}>
+            <Route path={screens.customers.path} element={<CustomersPage />} />
+            <Route path={`${screens.customers.path}/:id`} element={<CustomerDetailPage />} />
+          </Route>
           <Route element={<RequirePermission permission={screens.branches.permission} />}>
             <Route path={screens.branches.path} element={<BranchesPage />} />
           </Route>

@@ -57,7 +57,7 @@ describe('placeholders', () => {
     expect(bare()).toEqual([])
   })
 
-  it('show on the profile, the branch form and the custom theme colour', async () => {
+  it('show on the profile, the branch and customer forms and the custom theme colour', async () => {
     signedIn(makeMe())
     server.use(http.get(url('/api/branches'), () => paged([])))
     const profile = renderApp(<AppRoutes />, { route: '/profile' })
@@ -69,6 +69,13 @@ describe('placeholders', () => {
     await branches.user.click(await screen.findByRole('button', { name: ar.branches.add }))
     expect(bare(await screen.findByRole('dialog'))).toEqual([])
     branches.unmount()
+
+    server.use(http.get(url('/api/customers'), () => paged([])))
+    signedIn(makeMe({ permissions: ['customers.view', 'customers.manage'] }))
+    const customers = renderApp(<AppRoutes />, { route: '/customers' })
+    await customers.user.click(await screen.findByRole('button', { name: ar.customers.add }))
+    expect(bare(await screen.findByRole('dialog'))).toEqual([])
+    customers.unmount()
 
     setAppearance({ theme: '#123456' })
     renderApp(<AppRoutes />, { route: '/settings' })

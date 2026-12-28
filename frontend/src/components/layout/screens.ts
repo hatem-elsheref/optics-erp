@@ -1,8 +1,18 @@
-import { BuildingIcon, HistoryIcon, HomeIcon, SettingsIcon, ShieldIcon, UserIcon, UsersIcon } from 'lucide-react'
+import {
+  BuildingIcon,
+  ContactRoundIcon,
+  HistoryIcon,
+  HomeIcon,
+  SettingsIcon,
+  ShieldIcon,
+  UserIcon,
+  UsersIcon,
+} from 'lucide-react'
 
 /** The screens in the sidebar. The routes (`AppRoutes`) take their path and permission from here. */
 export const screens = {
   home: { path: '/', label: 'nav.home', icon: HomeIcon, permission: null },
+  customers: { path: '/customers', label: 'nav.customers', icon: ContactRoundIcon, permission: 'customers.view' },
   branches: { path: '/branches', label: 'nav.branches', icon: BuildingIcon, permission: 'branches.manage' },
   roles: { path: '/roles', label: 'nav.roles', icon: ShieldIcon, permission: ['roles.manage', 'users.manage'] },
   users: { path: '/users', label: 'nav.users', icon: UsersIcon, permission: 'users.manage' },
