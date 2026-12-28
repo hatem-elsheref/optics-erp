@@ -10,6 +10,12 @@ use App\Modules\Prescriptions\Models\Prescription;
 /** Prescriptions belong to the whole shop, like their customers. */
 final class PrescriptionPolicy
 {
+    /** Whoever sees customers sees their prescriptions. */
+    public function view(User $user, Prescription $prescription): bool
+    {
+        return $user->hasPermission('customers.view');
+    }
+
     /** Both sources; also listing who may be named examiner. */
     public function create(User $user): bool
     {

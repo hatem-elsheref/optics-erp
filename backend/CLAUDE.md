@@ -95,7 +95,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Prescriptions (tenant-wide, `branch_id` = where recorded; `X-Branch-Id`; `prescriptions.create`): `POST /api/customers/
   {customer}/prescriptions` and `POST /api/prescriptions/{prescription}/correct` (same body; a new row with `corrects_id`,
   at most once: `already_corrected`) → 201. Number `RX-<BRANCH>-<Cairo year of recording>-000001`. Rows and lines use
-  `App\Shared\Database\Immutable` (update/delete throw `LogicException('immutable')`; no PUT/PATCH/DELETE routes).
+  `App\Shared\Database\Immutable` (update/delete throw `LogicException('immutable')`; no PUT/PATCH/DELETE routes: 405).
   Optical ranges/steps in `OpticalRules` (spec §7.4); values stored DECIMAL, returned as fixed-decimal strings. `in_shop`
   needs an `examiner_id` from `GET /api/examiners` (active, `prescriptions.examine`, in the branch or `branches.all`);
   `external` needs `doctor_name`; `examined_on` defaults to `issued_on`, else today (Cairo), never future nor before
@@ -106,16 +106,18 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `next_exam_due_on` = latest + `recall_months` (default 12) under the customer row lock. Audit `prescription.created|
   corrected` (subject the prescription). Customer page: `latest_prescription {id, number, examined_on, source, purpose,
   lines}`; list/CSV `last_exam_on`.
-- History and compare (`customers.view`, no branch): `GET /api/customers/{customer}/prescriptions` (paged, newest
+- History and compare (`customers.view`, no branch): `GET /api/prescriptions/{prescription}` → `PrescriptionResource`
+  (lines, branch, examiner, recorded_by, `customer {id, code, name}`, `corrects_id`, `corrected_by {id, number}`,
+  standing `attachments[]` oldest first; also the 201 answer of record/correct). `GET /api/customers/{customer}/prescriptions` (paged, newest
   `examined_on`, then `created_at`, then id; corrected ones included) → `PrescriptionListResource` (lines, `corrects_id`,
   `corrected_by` id|null, `attachments_count` standing). `GET /api/prescriptions/compare?a=&b=` → `{a, b, deltas: {od|os:
   {spectacle|contact: {sph, cyl, axis, add}}}}`: b minus a as fixed-decimal strings, AXIS the short way round 180°
   (`"20"` from 170 to 10), null when either side lacks it; `exists`, `different`, `different_customers` (field `b`).
 - Attachments (`prescription_attachments`): `POST /api/customers/{customer}/attachments` (multipart, `X-Branch-Id`,
-  `prescriptions.create`): `file` ≤ 8 MB, JPEG/PNG/WebP/HEIC/PDF by content (`mimetypes`, `max`); `prescription_id` (one
+  `prescriptions.create`, `throttle:attachments` 30/min per shop and person → 429): `file` ≤ 8 MB, JPEG/PNG/WebP/HEIC/PDF by content (`mimetypes`, `max`); `prescription_id` (one
   of this customer's, `exists`; ≤ 5 standing: `too_many_attachments`) or `pending: true` (from the prescription form;
   `prohibited_if_accepted`) or neither (a customer document); archived customer `customer_archived`. Images are
-  re-encoded by Imagick (upright, stripped: no EXIF/GPS; one frame; ≤ 50 MP `dimensions`; undecodable
+  read as the detected type (`setFormat`) and re-encoded by Imagick (upright, stripped: no EXIF/GPS; one frame; ≤ 50 MP `dimensions`; undecodable
   `file_unreadable`); HEIC → JPEG, or `heic_unsupported` if Imagick cannot read it; PDFs stored as sent. Stored on the
   tenant's private `local` disk as `attachments/<customer>/<ulid>.<ext>`; the path is never returned nor audited.
   Recording or correcting a prescription links `attachment_ids` (the customer's, pending, unlinked, standing:
@@ -123,7 +125,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   paged, newest first, `?prescription_id=`; no pending, no removed). `DELETE /api/attachments/{attachment}` → `{data:
   null}`, sets `removed_at` (a removed one is 404 everywhere). `GET /api/attachments/{attachment}/url` (`customers.view`)
   → `{url, expires_at}`: `files.attachment` signed for 5 minutes; `GET /files/attachments/{id}` (`tenant` + `signed`, no
-  session; the signature covers host, id and expiry) streams it inline with its mime, `nosniff`. Audit
+  session; the signature covers host, id and expiry) streams it inline with its mime, `nosniff`,
+  `Cache-Control: private, no-store`, `Content-Security-Policy: sandbox; default-src 'none'`. The shown name loses
+  folders, control and Unicode format characters (U+202E). The `local` disk has `serve` off. Audit
   `attachment.uploaded|removed` (subject the attachment). `prescriptions:sweep-attachments` (hourly, every shop) deletes
   pending uploads never linked after 24 h and removed ones after 30 days (row by a re-checking delete, then the file).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and

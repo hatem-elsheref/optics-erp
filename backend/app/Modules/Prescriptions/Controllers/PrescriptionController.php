@@ -13,6 +13,7 @@ use App\Modules\Prescriptions\Queries\CustomerPrescriptions;
 use App\Modules\Prescriptions\Queries\ShowPrescription;
 use App\Modules\Prescriptions\Requests\ListPrescriptionsRequest;
 use App\Modules\Prescriptions\Requests\StorePrescriptionRequest;
+use App\Modules\Prescriptions\Requests\ViewPrescriptionRequest;
 use App\Modules\Prescriptions\Resources\PrescriptionListResource;
 use App\Modules\Prescriptions\Resources\PrescriptionResource;
 use App\Shared\Http\PageList;
@@ -25,6 +26,11 @@ final class PrescriptionController extends Controller
         $page = $prescriptions->handle($customer, (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
 
         return PageList::response($page, PrescriptionListResource::class);
+    }
+
+    public function show(ViewPrescriptionRequest $request, Prescription $prescription, ShowPrescription $showPrescription): JsonResponse
+    {
+        return response()->json(['data' => new PrescriptionResource($showPrescription->handle($prescription))]);
     }
 
     public function store(

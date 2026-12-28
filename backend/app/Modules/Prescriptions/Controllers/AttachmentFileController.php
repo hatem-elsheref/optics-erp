@@ -29,7 +29,9 @@ final class AttachmentFileController extends Controller
         return $disk->response($attachment->path, $attachment->original_name, [
             'Content-Type' => $attachment->mime,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, max-age='.(AttachmentController::URL_MINUTES * 60),
+            'Cache-Control' => 'private, no-store',
+            // Never a page: nothing in the file may run or load anything as this shop.
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
         ], 'inline');
     }
 }

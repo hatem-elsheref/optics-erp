@@ -165,3 +165,42 @@ it('compares only two different prescriptions of the same customer', function ()
         ->and($this->getJson($this->tenantUrl('/api/prescriptions/compare'))->assertUnprocessable()->json('errors.a.0.code'))
         ->toBe('required');
 });
+
+it('shows one prescription with its customer, lines, correction and standing attachments', function () {
+    $original = histRx([['eye' => 'od', 'kind' => 'spectacle', 'sph' => '-2.25', 'cyl' => '-0.50', 'axis' => 90]]);
+    $correction = histRx(attributes: ['corrects_id' => $original->id]);
+    $attachments = [];
+    foreach ([null, now()] as $removedAt) {
+        $attachment = new PrescriptionAttachment;
+        $attachment->forceFill([
+            'customer_id' => $this->customer->id, 'prescription_id' => $original->id, 'path' => 'attachments/secret-path.jpg',
+            'original_name' => 'rx.jpg', 'mime' => 'image/jpeg', 'size' => 3, 'uploaded_by' => $this->viewer->id,
+            'removed_at' => $removedAt,
+        ])->save();
+        $attachments[] = $attachment;
+    }
+
+    $response = $this->getJson($this->tenantUrl("/api/prescriptions/{$original->id}"))->assertOk()
+        ->assertJsonPath('data.id', $original->id)
+        ->assertJsonPath('data.customer', ['id' => $this->customer->id, 'code' => $this->customer->code, 'name' => $this->customer->name])
+        ->assertJsonPath('data.recorded_by', ['id' => $this->viewer->id, 'name' => 'Viewer'])
+        ->assertJsonPath('data.examiner', null)
+        ->assertJsonPath('data.corrects_id', null)
+        ->assertJsonPath('data.corrected_by', ['id' => $correction->id, 'number' => $correction->number])
+        ->assertJsonPath('data.lines.0.sph', '-2.25')
+        ->assertJsonPath('data.lines.0.cyl', '-0.50')
+        ->assertJsonCount(1, 'data.attachments')
+        ->assertJsonPath('data.attachments.0', [
+            'id' => $attachments[0]->id, 'customer_id' => $this->customer->id, 'prescription_id' => $original->id,
+            'pending' => false, 'original_name' => 'rx.jpg', 'mime' => 'image/jpeg', 'size' => 3,
+            'uploaded_by' => ['id' => $this->viewer->id, 'name' => 'Viewer'], 'created_at' => '2026-12-28T10:00:00+00:00',
+        ]);
+
+    expect($response->getContent())->not->toContain('secret-path');
+    $this->getJson($this->tenantUrl("/api/prescriptions/{$correction->id}"))->assertOk()->assertJsonPath('data.corrects_id', $original->id);
+    $this->getJson($this->tenantUrl('/api/prescriptions/'.str()->ulid()))->assertNotFound();
+
+    $role = Role::factory()->create(['permissions' => ['prescriptions.create']]);
+    $this->actingAs(User::factory()->create(['role_id' => $role->id]), 'sanctum');
+    $this->getJson($this->tenantUrl("/api/prescriptions/{$original->id}"))->assertForbidden();
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Prescriptions\Resources;
 
 use App\Modules\Prescriptions\Models\Prescription;
+use App\Modules\Prescriptions\Models\PrescriptionAttachment;
 use App\Modules\Prescriptions\Models\PrescriptionLine;
 use App\Modules\Prescriptions\Support\OpticalRules;
 use Illuminate\Http\Request;
@@ -26,6 +27,9 @@ final class PrescriptionResource extends JsonResource
             'id' => $prescription->id,
             'number' => $prescription->number,
             'customer_id' => $prescription->customer_id,
+            'customer' => [
+                'id' => $prescription->customer->id, 'code' => $prescription->customer->code, 'name' => $prescription->customer->name,
+            ],
             'branch' => [
                 'id' => $prescription->branch->id, 'code' => $prescription->branch->code, 'name' => $prescription->branch->name,
             ],
@@ -47,6 +51,10 @@ final class PrescriptionResource extends JsonResource
                 ? null
                 : ['id' => $prescription->correction->id, 'number' => $prescription->correction->number],
             'lines' => self::lines($prescription, $request),
+            'attachments' => $prescription->attachments
+                ->map(fn (PrescriptionAttachment $attachment): array => (new AttachmentResource($attachment))->toArray($request))
+                ->values()
+                ->all(),
             'created_at' => $prescription->created_at?->toIso8601String(),
         ];
     }

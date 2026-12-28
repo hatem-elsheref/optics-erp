@@ -398,7 +398,8 @@ it('never changes or removes a saved prescription', function () {
     foreach (['PUT', 'PATCH', 'DELETE'] as $method) {
         $response = $this->withHeader('X-Branch-Id', $this->branch->id)
             ->json($method, $this->tenantUrl("/api/prescriptions/{$id}"), rxBody());
-        expect($response->status())->toBe(404);
+        // GET reads it; nothing else is allowed on it.
+        expect($response->status())->toBe(405);
     }
 
     expect(PrescriptionLine::query()->where('prescription_id', $id)->pluck('sph')->all())->toEqualCanonicalizing(['-2.25', '0.00'])

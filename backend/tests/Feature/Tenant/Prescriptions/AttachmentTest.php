@@ -291,6 +291,8 @@ it('opens an attachment through a signed URL that works for 5 minutes and for th
     expect($file->headers->get('Content-Type'))->toBe('application/pdf')
         ->and($file->headers->get('Content-Disposition'))->toStartWith('inline;')->toContain('insurance.pdf')
         ->and($file->headers->get('X-Content-Type-Options'))->toBe('nosniff')
+        ->and($file->headers->get('Content-Security-Policy'))->toBe("sandbox; default-src 'none'")
+        ->and($file->headers->get('Cache-Control'))->toContain('no-store')->toContain('private')
         ->and($file->streamedContent())->toStartWith('%PDF-1.4');
 
     // The signature of one attachment does not open another.
@@ -369,4 +371,23 @@ it('links pending uploads of the same customer when a prescription is recorded',
     $correction = $this->withHeader('X-Branch-Id', $this->branch->id)
         ->postJson($this->tenantUrl("/api/prescriptions/{$id}/correct"), $body([$third->id]))->assertCreated()->json('data.id');
     expect($third->refresh()->prescription_id)->toBe($correction);
+});
+
+it('drops folders, control and direction-flipping characters from the shown name', function () {
+    $name = "../x/IMG\u{202E}gpj.exe\u{0007}.jpg";
+    $file = new UploadedFile(base_path('tests/Support/Fixtures/files/gps.jpg'), $name, 'image/jpeg', null, true);
+
+    attUpload(['file' => $file])->assertCreated()->assertJsonPath('data.original_name', 'IMGgpj.exe.jpg');
+});
+
+it('takes at most 30 uploads a minute from one person', function () {
+    foreach (range(1, 30) as $i) {
+        attUpload(['file' => null])->assertUnprocessable();
+    }
+
+    attUpload(['file' => null])->assertTooManyRequests()->assertJsonPath('errors.request.0.code', 'too_many_requests');
+
+    // Someone else is not held up.
+    $this->actingAs(attUser(), 'sanctum');
+    attUpload(['file' => null])->assertUnprocessable();
 });

@@ -25,6 +25,10 @@ final class AttachmentFiles
     /** Pixels an image may decode to (about 50 megapixels): a small file cannot blow up the server. */
     public const MAX_PIXELS = 50_000_000;
 
+    private const READ_FORMATS = [
+        'image/jpeg' => 'JPEG', 'image/png' => 'PNG', 'image/webp' => 'WEBP', 'image/heic' => 'HEIC', 'image/heif' => 'HEIF',
+    ];
+
     private const IMAGE_FORMATS = [
         'image/jpeg' => ['JPEG', 'image/jpeg', 'jpg'],
         'image/png' => ['PNG', 'image/png', 'png'],
@@ -49,13 +53,17 @@ final class AttachmentFiles
 
         [$format, $storedMime, $extension] = self::IMAGE_FORMATS[$mime] ?? ApiError::make('file', 'mimetypes');
 
-        return new PreparedFile(self::reencode($contents, $format), $storedMime, $extension, self::withExtension($name, $extension, $mime));
+        $reencoded = self::reencode($contents, self::READ_FORMATS[$mime], $format);
+
+        return new PreparedFile($reencoded, $storedMime, $extension, self::withExtension($name, $extension, $mime));
     }
 
-    private static function reencode(string $contents, string $format): string
+    /** Read as the type its bytes were detected as, never as whatever Imagick guesses (no coder switching). */
+    private static function reencode(string $contents, string $readFormat, string $format): string
     {
         try {
             $probe = new Imagick;
+            $probe->setFormat($readFormat);
             $probe->pingImageBlob($contents);
             if ($probe->getImageWidth() * $probe->getImageHeight() > self::MAX_PIXELS) {
                 ApiError::make('file', 'dimensions', ['max_pixels' => self::MAX_PIXELS]);
@@ -63,6 +71,7 @@ final class AttachmentFiles
             $probe->clear();
 
             $source = new Imagick;
+            $source->setFormat($readFormat);
             $source->readImageBlob($contents);
             // One frame: an animated image keeps its first.
             $source->setFirstIterator();
@@ -85,10 +94,10 @@ final class AttachmentFiles
         return $output !== '' ? $output : ApiError::make('file', 'file_unreadable');
     }
 
-    /** The name as sent, without folders or control characters, at most 255 characters. */
+    /** The name as sent, without folders, control or format characters (U+202E would flip it), at most 255. */
     private static function displayName(string $name): string
     {
-        $name = (string) preg_replace('/[\x00-\x1F\x7F]/u', '', basename(str_replace('\\', '/', $name)));
+        $name = (string) preg_replace('/[\x00-\x1F\x7F\p{Cc}\p{Cf}]/u', '', basename(str_replace('\\', '/', $name)));
 
         return mb_substr(trim($name) === '' ? 'file' : trim($name), -255);
     }
