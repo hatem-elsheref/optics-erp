@@ -66,14 +66,16 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   (assigned), `status`, `sort` = `name` (default)|`created_at`|`last_login_at` (never signed in sorts as oldest).
 - `GET /api/branches`: `q` (name, code), `status`, `sort` = `code` (default)|`name`|`created_at`. `GET /api/roles`: `q` (name).
 - `GET /api/customers` (`customers.view`, tenant-wide): `q` (≥2 characters: code prefix, `name_search` contains the
-  `ArabicSearch` form, and with ≥4 digits after `Phone::searchDigits` those digits in `mobile_search`/`mobile_alt_search`, bringing the rest of a
-  matching family; exact code/phone first), `due` = `overdue` (before today) | `this_month` (today to month end; Cairo), `has_family`, `archived` (1/0,
-  true/false; default only active), `sort` = `-created_at` (default)|`name`|`code`|`last_exam`. `GET /api/customers/lookup?phone=`
-  (exact number, own or alternative, archived too with `archived_at`, ≤10). Customer writes need `X-Branch-Id`; phones go through `Phone::parse` in the
-  request (`phone_invalid`) and the model hook (blank = null; a leading `00` is stored as `+`).
+  `ArabicSearch` form, and with ≥4 digits after `Phone::searchDigits` those digits in `mobile_search`/
+  `mobile_alt_search`, bringing the rest of a matching family; exact code/phone first), `due` = `overdue` (before
+  today) | `this_month` (today to month end; Cairo), `has_family`, `archived` (1/0, true/false; default only active),
+  `sort` = `-created_at` (default)|`name`|`code`|`last_exam`. `GET /api/customers/lookup?phone=` (exact number, own or
+  alternative, archived too with `archived_at`, ≤10). Customer writes need `X-Branch-Id`; phones go through
+  `Phone::parse` in the request (`phone_invalid`) and the model hook (blank = null; a leading `00` is stored as `+`).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
-  reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000 rows (cut off silently), text starting
-  `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting writes **no** audit event.
+  reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
+  rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting
+  writes **no** audit event.
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
