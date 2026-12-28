@@ -1,6 +1,7 @@
-import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react'
+import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CopyButton } from '@/components/CopyButton'
@@ -10,6 +11,7 @@ import { useAuth } from '@/lib/session'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import type { Product } from './api'
+import { productPath } from './format'
 import { useSetProductArchived } from './hooks'
 
 /** Which product this is (name, code, kind, brand), and archive or restore with `products.manage`. */
@@ -41,6 +43,14 @@ export function ProductHeader({ product }: { product: Product }) {
           {archived && <Badge tone="neutral">{t('catalog.archived')}</Badge>}
         </div>
       </div>
+      {can('products.manage') && (
+        <Button asChild variant="outline">
+          <Link to={`${productPath(product)}/edit`}>
+            <PencilIcon aria-hidden />
+            {t('common.edit')}
+          </Link>
+        </Button>
+      )}
       {can('products.manage') && (
         <Button
           variant={archived ? 'outline' : 'destructive-ghost'}

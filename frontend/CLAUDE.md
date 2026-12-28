@@ -153,8 +153,16 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   `stock_status`; holdings; movements) under `branchDomain('stock')`, so a stock write invalidates
   `stock.all(branchId)`. Cost keys are absent without
   `costs.view`: draw those columns only with `can('costs.view')`. Ticked variants go to `/labels?variants=a,b&qty=1,1`.
+- Product form (`/products/new`, `/products/:id/edit`, `products.manage`): a full page like the prescription one
+  (sticky footer, `LeaveGuard` from `@/components`), kind cards first (read-only once there are variants).
+  `useProductForm` saves the product, then its new variants (frame rows, `VariantsEditor`; or a `PowerGridDialog` grid
+  for stocked lenses, counted by `powerGrid.ts` with the server's rules) or a solution's size on its one variant; after
+  a partial failure a retry PATCHes the saved product, and `variants.<i>` errors land on their row (`row` key). Existing
+  variants are changed on the product page's Variants tab (⋮ → `VariantSheet`, `PATCH /api/variants/{id}`). Every
+  product write calls `invalidateProducts` (catalog, and `stock` keys of every branch: `queryKeys.inEveryBranch`).
 - Money is text: `formatMoney` / `addMoney` / `mulMoney` (`@/lib/money`, whole piasters). `normaliseScan`
-  (`@/lib/barcode`) mirrors `Ean13::normalise`. `@/lib/optical` (`formatDiopter`, `withMinus`, `signed`, units) is
+  (`@/lib/barcode`) mirrors `Ean13::normalise`. `@/lib/optical` (`FIELDS`, `normalize`, `exact`, `formatDiopter`,
+  `withMinus`, `signed`, units) is
   shared by prescriptions and the catalog. `ConfirmDialog` is in `src/components`.
 
 ## HTTP

@@ -2,25 +2,21 @@
  * Optical values as the backend keeps them: fixed-decimal text ("-2.25"), never JS floats. Arithmetic is done on whole
  * units of the last decimal place (hundredths for diopters), so −0.25 + 0.25 is exactly "0.00".
  */
-import { formatDiopter, fromUnits, MINUS, placesOf, toUnits } from '@/lib/optical'
+import {
+  canonical,
+  exact,
+  FIELDS,
+  formatDiopter,
+  fromUnits,
+  MINUS,
+  normalize,
+  onStep,
+  placesOf,
+  toUnits,
+  type OpticalField,
+} from '@/lib/optical'
 
-/** Spec §7.4: range, step and places of each value. `signed` values show "+" (diopters). */
-export const FIELDS = {
-  sph: { min: '-30.00', max: '30.00', step: '0.25', places: 2, signed: true },
-  cyl: { min: '-10.00', max: '10.00', step: '0.25', places: 2, signed: true },
-  axis: { min: '1', max: '180', step: '1', places: 0, signed: false },
-  add: { min: '0.50', max: '4.00', step: '0.25', places: 2, signed: true },
-  prism: { min: '0.25', max: '10.00', step: '0.25', places: 2, signed: false },
-  pd: { min: '20.0', max: '40.0', step: '0.5', places: 1, signed: false },
-  pd_binocular: { min: '40.0', max: '80.0', step: '0.5', places: 1, signed: false },
-  height: { min: '10.0', max: '40.0', step: '0.5', places: 1, signed: false },
-  bc: { min: '7.00', max: '10.00', step: '0.05', places: 2, signed: false },
-  dia: { min: '12.0', max: '16.0', step: '0.1', places: 1, signed: false },
-} as const
-
-export type OpticalField = keyof typeof FIELDS
-
-export { formatDiopter, fromUnits, toUnits }
+export { canonical, exact, FIELDS, formatDiopter, fromUnits, normalize, onStep, toUnits, type OpticalField }
 
 /** A change: "+0.25", "−1.00", "0.00". */
 export function formatChange(value: string): string {
@@ -72,46 +68,6 @@ export function transpose<Line extends Cylinder>(line: Line): Line {
     cyl: fromUnits(-(toUnits(line.cyl, placesOf(line.cyl)) ?? 0), placesOf(line.cyl)),
     axis: line.axis > 90 ? line.axis - 90 : line.axis + 90,
   }
-}
-
-/** Arabic-Indic digits, the real minus and the comma decimal, as ASCII. */
-function asAscii(text: string): string {
-  return text
-    .trim()
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[\u2212\u2013]/g, '-')
-    .replace(/[,٫]/g, '.')
-}
-
-/**
- * What was typed, written to the field's places ("-2.5" → "-2.50", "2" → "+2.00", "pl" → "0.00"). Text that is not a
- * number, or off the field's places ("-2.333"), stays as typed for the schema to refuse.
- */
-export function normalize(field: OpticalField, typed: string): string {
-  const text = asAscii(typed)
-  if (text === '') return ''
-  if (/^pl(ano)?$/i.test(text)) return fromUnits(0, FIELDS[field].places)
-  const { places, signed } = FIELDS[field]
-  const units = toUnits(text, places)
-  if (units === null) return text
-  const written = fromUnits(units, places)
-  return signed && units > 0 ? `+${written}` : written
-}
-
-/** What is sent: the text without a leading plus, or null for nothing. */
-export function canonical(value: string): string | null {
-  const text = value.trim()
-  return text === '' ? null : text.replace(/^\+/, '')
-}
-
-/** What is sent for what was typed: written to the field's places, without a plus ("٢٫٢٥" → "2.25"); null for nothing. */
-export const exact = (field: OpticalField, typed: string): string | null => canonical(normalize(field, typed))
-
-/** Typed text that is a number on the field's step ("" is not). */
-export function onStep(field: OpticalField, typed: string): boolean {
-  const { places, step: size } = FIELDS[field]
-  const units = toUnits(normalize(field, typed), places)
-  return units !== null && units % toUnits(size, places)! === 0
 }
 
 /** A bare date plus whole months, the last day of a shorter month when the day does not exist (as the server). */

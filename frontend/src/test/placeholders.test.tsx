@@ -6,10 +6,13 @@ import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { setAppearance } from '@/lib/appearance'
 
+import { listBrandsAnswer, productOf, showProduct, stockMe } from './catalog'
+
 import { customerOf, showCustomer } from './customers'
 import { csrf, makeMe, signedIn } from './me'
 import { examinersAre, recorderMe } from './prescriptions'
 import { renderApp } from './render'
+import { rowAction } from './rowMenu'
 import { paged } from './paged'
 import { server, url } from './server'
 
@@ -83,6 +86,25 @@ describe('placeholders', () => {
     renderApp(<AppRoutes />, { route: '/settings' })
     within(await screen.findByRole('radiogroup', { name: ar.settings.theme.title }))
     expect(bare()).toEqual([])
+  })
+
+  it('show on the product form, the power grid and a variant’s sheet', async () => {
+    signedIn(stockMe(['products.view', 'products.manage']))
+    listBrandsAnswer()
+    showProduct(productOf())
+    const form = renderApp(<AppRoutes />, { route: '/products/new' })
+    for (const kind of ['frame', 'solution', 'contact_lens'] as const) {
+      await form.user.click(await screen.findByRole('radio', { name: ar.catalog.kinds[kind] }))
+      expect(bare()).toEqual([])
+    }
+    await form.user.click(screen.getByRole('button', { name: ar.catalog.grid.open }))
+    expect(bare(await screen.findByRole('dialog'))).toEqual([])
+    form.unmount()
+
+    const page = renderApp(<AppRoutes />, { route: '/products/p1?tab=variants' })
+    const table = await screen.findByRole('table', { name: ar.catalog.tabs.variants })
+    await rowAction(page.user, within(table).getByText(/Black/).closest('tr')!, ar.common.edit)
+    expect(bare(await screen.findByRole('dialog'))).toEqual([])
   })
 
   it('show on the prescription form, glasses and contact lenses', async () => {

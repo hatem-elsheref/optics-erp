@@ -21,6 +21,12 @@ const CustomersPage = lazy(async () => ({
 const ProductsPage = lazy(async () => ({
   default: (await import('@/features/catalog/ProductsPage')).ProductsPage,
 }))
+const NewProductPage = lazy(async () => ({
+  default: (await import('@/features/catalog/ProductFormPage')).NewProductPage,
+}))
+const EditProductPage = lazy(async () => ({
+  default: (await import('@/features/catalog/ProductFormPage')).EditProductPage,
+}))
 const ProductPage = lazy(async () => ({ default: (await import('@/features/catalog/ProductPage')).ProductPage }))
 // The customer page shows the prescriptions feature's timeline in its tab: put together here.
 const CustomerPage = lazy(async () => {
@@ -78,6 +84,10 @@ export function AppRoutes() {
           </Route>
           <Route element={<RequirePermission permission={screens.products.permission} />}>
             <Route path={screens.products.path} element={<ProductsPage />} />
+            <Route element={<RequirePermission permission="products.manage" />}>
+              <Route path={`${screens.products.path}/new`} element={<NewProductPage />} />
+              <Route path={`${screens.products.path}/:id/edit`} element={<EditProductPage />} />
+            </Route>
             <Route path={`${screens.products.path}/:id`} element={<ProductPage />} />
           </Route>
           <Route element={<RequirePermission permission="customers.view" />}>

@@ -35,6 +35,13 @@ export const queryKeys = {
   catalog: domain('catalog'),
   /** The home screen's summary, always shop-wide (asked without a branch). */
   dashboard: () => [...root(), 'dashboard'] as const,
+  /** Matches a branch domain's keys in every branch, for a write that changes all of them (a product's). */
+  inEveryBranch:
+    (name: string) =>
+    ({ queryKey }: { queryKey: readonly unknown[] }) => {
+      const [t, tenant] = root()
+      return queryKey[0] === t && queryKey[1] === tenant && queryKey[2] === 'b' && queryKey[4] === name
+    },
   /**
    * For data fetched with a `branchId`: give the key and the request the same one (see `useActiveBranch`).
    */

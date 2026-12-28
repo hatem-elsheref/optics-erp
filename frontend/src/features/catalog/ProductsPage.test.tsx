@@ -54,6 +54,9 @@ describe('the products list', () => {
     expect(rows.getByText(ar.catalog.stockStatus.low)).toBeTruthy()
     expect(rows.getByText(ar.catalog.stockStatus.out)).toBeTruthy()
     expect(rows.getByText(ar.catalog.ordered)).toBeTruthy()
+    // Low is said in words, not by the colour of a dot alone.
+    expect(rows.getByText(ar.catalog.stockStatus.low).className).not.toContain('sr-only')
+    expect(rows.getByText(ar.catalog.stockStatus.in).className).toContain('sr-only')
   })
 
   it('keeps "clear filters" off until a filter is set, and offers "add" only to those who may', async () => {

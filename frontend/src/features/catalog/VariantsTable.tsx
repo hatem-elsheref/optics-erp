@@ -1,4 +1,4 @@
-import { LayersIcon, PrinterIcon } from 'lucide-react'
+import { BarcodeIcon, LayersIcon, PrinterIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -10,8 +10,12 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
 import { usePageSize } from '@/lib/pageSize'
+import { useAuth } from '@/lib/session'
+import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import type { Product, Variant } from './api'
+import { useGenerateBarcodes } from './hooks'
+import { useVariantActions } from './useVariantActions'
 import { useVariantColumns } from './useVariantColumns'
 
 const rowId = (variant: Variant) => variant.id
@@ -27,7 +31,17 @@ export function VariantsTable({ product }: { product: Product }) {
   const [perPage, setPerPage] = usePageSize()
   const [asked, setPage] = useState(1)
 
+  const { can } = useAuth()
+  const manage = can('products.manage')
+  const branchId = useActiveBranch()
+  const generate = useGenerateBarcodes()
+  const row = useVariantActions(product)
+
   const total = product.variants.length
+  // "Select all" leaves archived variants out: they are not on the shelf to be labelled.
+  const active = product.variants.filter((variant) => !variant.archived_at)
+  const allActive = active.length > 0 && active.every((variant) => selected.has(variant.id))
+  const unlabelled = !product.archived_at && active.some((variant) => !variant.barcode)
   const last = Math.max(1, Math.ceil(total / perPage))
   const page = Math.min(asked, last)
   const from = (page - 1) * perPage
@@ -41,7 +55,12 @@ export function VariantsTable({ product }: { product: Product }) {
     })
   const columns = useColumns(
     'product-variants',
-    useVariantColumns({ product, selected, onSelect: (id, on) => select([id], on) }),
+    useVariantColumns({
+      product,
+      selected,
+      onSelect: (id, on) => select([id], on),
+      actions: manage ? row.actions : undefined,
+    }),
     rows,
     rowId,
   )
@@ -61,18 +80,35 @@ export function VariantsTable({ product }: { product: Product }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm">
           <Checkbox
-            checked={selected.size === total ? true : selected.size > 0 ? 'indeterminate' : false}
-            onCheckedChange={() => select(product.variants.map(rowId), selected.size < total)}
+            checked={allActive ? true : selected.size > 0 ? 'indeterminate' : false}
+            onCheckedChange={() =>
+              allActive ? select(product.variants.map(rowId), false) : select(active.map(rowId), true)
+            }
           />
           {t('catalog.variants.selectAll')}
           {selected.size > 0 && (
             <span className="text-muted-foreground">{t('catalog.variants.selected', { count: selected.size })}</span>
           )}
         </label>
-        <Button variant="outline" onClick={print} disabled={selected.size === 0}>
-          <PrinterIcon aria-hidden />
-          {t('catalog.variants.print')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {manage && unlabelled && (
+            <Button
+              variant="outline"
+              loading={generate.isPending}
+              aria-disabled={generate.isPending || undefined}
+              onClick={() => {
+                if (branchId !== null && !generate.isPending) generate.mutate({ productId: product.id, branchId })
+              }}
+            >
+              <BarcodeIcon aria-hidden />
+              {t('catalog.variants.generate')}
+            </Button>
+          )}
+          <Button variant="outline" onClick={print} disabled={selected.size === 0}>
+            <PrinterIcon aria-hidden />
+            {t('catalog.variants.print')}
+          </Button>
+        </div>
       </div>
       <DataTable
         columns={columns}
@@ -97,6 +133,7 @@ export function VariantsTable({ product }: { product: Product }) {
           />
         }
       />
+      {row.dialog}
     </div>
   )
 }

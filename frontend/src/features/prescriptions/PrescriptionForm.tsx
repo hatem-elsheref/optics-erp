@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { dayLabel } from '@/lib/time'
 
 import type { CustomerBrief, Prescription } from './api'
-import { LeaveGuard } from './LeaveGuard'
+import { LeaveGuard } from '@/components/LeaveGuard'
 import { LinesSection, PurposeField } from './LinesSection'
 import { PhotoDrop } from './PhotoDrop'
 import { SourceFields } from './SourceFields'

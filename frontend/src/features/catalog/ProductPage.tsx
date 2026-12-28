@@ -79,7 +79,19 @@ export function ProductPage() {
       <ProductHeader product={product} />
       <Tabs
         value={tab}
-        onValueChange={(next) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true })}
+        // The picked variant and branch stay; the page number belongs to one tab's list.
+        onValueChange={(next) =>
+          setParams(
+            (current) => {
+              const out = new URLSearchParams(current)
+              if (next === 'overview') out.delete('tab')
+              else out.set('tab', next)
+              out.delete('page')
+              return out
+            },
+            { replace: true },
+          )
+        }
         className="flex flex-col gap-5"
       >
         <TabsList className="overflow-x-auto overflow-y-hidden [scrollbar-width:none]">

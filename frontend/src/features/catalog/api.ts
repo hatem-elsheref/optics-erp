@@ -103,6 +103,75 @@ export const listProducts = (query: ProductQuery, branchId: string | null, signa
 export const getProduct = (id: string, branchId: string | null, signal: AbortSignal) =>
   apiJson<{ data: Product }>(`/api/products/${id}`, { branchId: at(branchId), signal })
 
+/** What `POST /api/products` and `PATCH /api/products/{id}` take; another kind's fields are left out. */
+export type ProductBody = {
+  kind: ProductKind
+  brand_id: string | null
+  name: string
+  description: string | null
+  stock_mode: 'stocked' | 'ordered'
+  price: string
+  vat_rate: string
+  eta_item_code: string | null
+  reorder_point: number | null
+  material?: string | null
+  rim?: string | null
+  gender?: string | null
+  lens_design?: string | null
+  lens_index?: string | null
+  coatings?: string[] | null
+  replacement?: string | null
+  pack_size?: number | null
+}
+
+/** One variant to add: only what was given. */
+export type NewVariant = {
+  color_name?: string
+  color_code?: string
+  eye_size?: string
+  bridge?: string
+  temple?: string
+  barcode?: string
+  price?: string
+}
+export type GridBody = Partial<
+  Record<'sph_from' | 'sph_to' | 'cyl_from' | 'cyl_to' | 'axis' | 'add' | 'bc' | 'dia', string>
+>
+export type NewVariants = { variants: NewVariant[] } | { grid: GridBody }
+
+export type VariantChange = {
+  price?: string | null
+  reorder_point?: number | null
+  barcode?: string | null
+  archived?: boolean
+  variant_label?: string | null
+}
+
+export const saveProduct = (id: string | null, body: ProductBody, branchId: string) =>
+  apiJson<{ data: Product }>(id === null ? '/api/products' : `/api/products/${id}`, {
+    method: id === null ? 'POST' : 'PATCH',
+    body,
+    branchId,
+  })
+
+export const addVariants = (productId: string, body: NewVariants, branchId: string) =>
+  apiJson<{ data: Variant[]; meta: { created: number; skipped: number } }>(`/api/products/${productId}/variants`, {
+    body,
+    branchId,
+  })
+
+export const updateVariant = (id: string, body: VariantChange, branchId: string) =>
+  apiJson<{ data: Variant }>(`/api/variants/${id}`, { method: 'PATCH', body, branchId })
+
+export const generateBarcodes = (productId: string, branchId: string) =>
+  apiJson<{ data: unknown[]; meta: { generated: number } }>('/api/variants/barcodes', {
+    body: { product_id: productId },
+    branchId,
+  })
+
+export const createBrand = (name: string, branchId: string) =>
+  apiJson<{ data: Brand }>('/api/brands', { body: { name }, branchId })
+
 export const listBrands = (signal: AbortSignal) => apiJson<{ data: Brand[] }>('/api/brands', { signal })
 
 export const setProductArchived = (id: string, archived: boolean, branchId: string) =>

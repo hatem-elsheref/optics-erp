@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import type { Column } from '@/components/data/columns'
+import { RowActions, type RowAction } from '@/components/data/RowActions'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyValue } from '@/components/ui/empty-value'
@@ -14,14 +15,16 @@ type Options = {
   product: Product
   selected: ReadonlySet<string>
   onSelect: (id: string, on: boolean) => void
+  /** The ⋮ menu; absent for someone who may not change products. */
+  actions?: (variant: Variant) => RowAction[]
 }
 
 /** A variant row: pick it, what it is, barcode, price, and what this branch holds against its reorder point. */
-export function useVariantColumns({ product, selected, onSelect }: Options): Column<Variant>[] {
+export function useVariantColumns({ product, selected, onSelect, actions }: Options): Column<Variant>[] {
   const { t, i18n } = useTranslation()
   const name = (variant: Variant) => variantName(variant, product.kind, t('catalog.variants.default'))
 
-  return [
+  const columns: Column<Variant>[] = [
     {
       id: 'select',
       header: t('catalog.variants.select'),
@@ -90,4 +93,17 @@ export function useVariantColumns({ product, selected, onSelect }: Options): Col
       cell: (variant) => variant.reorder_point ?? product.reorder_point ?? <EmptyValue />,
     },
   ]
+  if (actions) {
+    columns.push({
+      id: 'actions',
+      header: t('catalog.variants.actions'),
+      srHeader: true,
+      card: 'end',
+      className: 'w-12 px-2 text-end',
+      cell: (variant) => (
+        <RowActions label={t('list.rowActions', { name: name(variant) })} actions={actions(variant)} />
+      ),
+    })
+  }
+  return columns
 }

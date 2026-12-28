@@ -69,7 +69,11 @@ export function useProductColumns(): Column<ProductRow>[] {
         product.stock_status === null ? (
           <span className="text-muted-foreground">{t('catalog.ordered')}</span>
         ) : (
-          <StockDot status={product.stock_status} quantity={product.quantity_here} />
+          <StockDot
+            status={product.stock_status}
+            quantity={product.quantity_here}
+            words={product.stock_status === 'low'}
+          />
         ),
     },
     {

@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { queryKeys } from '@/api/queryKeys'
@@ -6,17 +6,32 @@ import i18n from '@/i18n'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import {
+  addVariants,
+  createBrand,
+  generateBarcodes,
   getProduct,
   getVariantStock,
   listBrands,
   listMovements,
   listProducts,
+  saveProduct,
   setProductArchived,
+  updateVariant,
+  type Brand,
+  type NewVariants,
+  type ProductBody,
   type ProductQuery,
+  type VariantChange,
 } from './api'
 
 /** Everything that changes with the branch's stock: invalidated by stock writes (`stock.all(branchId)`). */
 const stock = queryKeys.branchDomain('stock')
+
+/** After any write to a product or its variants: the catalog, and what every branch's stock screens show of it. */
+export function invalidateProducts(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: queryKeys.catalog.all() })
+  void client.invalidateQueries({ predicate: queryKeys.inEveryBranch('stock') })
+}
 
 /** One page of products, with the active branch's quantity on each row. */
 export function useProducts(query: ProductQuery) {
@@ -38,9 +53,11 @@ export function useProduct(id: string) {
   })
 }
 
+const brandsKey = () => queryKeys.catalog.list({ brands: true })
+
 export const useBrands = () =>
   useQuery({
-    queryKey: queryKeys.catalog.list({ brands: true }),
+    queryKey: brandsKey(),
     queryFn: async ({ signal }) => (await listBrands(signal)).data,
   })
 
@@ -71,8 +88,7 @@ export function useSetProductArchived() {
   const mutation = useMutation({
     mutationFn: ({ id, archived, branchId }: ProductArchiveChange) => setProductArchived(id, archived, branchId),
     onSuccess: (_data, change) => {
-      void client.invalidateQueries({ queryKey: queryKeys.catalog.all() })
-      void client.invalidateQueries({ queryKey: stock.all(change.branchId) })
+      invalidateProducts(client)
       if (!change.archived) {
         toast.success(change.undo ? i18n.t('common.undone') : i18n.t('catalog.restoredToast', { name: change.name }))
         return
@@ -87,4 +103,98 @@ export function useSetProductArchived() {
     },
   })
   return mutation
+}
+
+/** A new brand, put in the picker's list at once so the form can show it chosen. Failures toast by themselves. */
+export function useCreateBrand() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ name, branchId }: { name: string; branchId: string }) =>
+      (await createBrand(name, branchId)).data,
+    onSuccess: (brand) => {
+      client.setQueryData<Brand[]>(brandsKey(), (brands) => [...(brands ?? []), brand])
+      void client.invalidateQueries({ queryKey: brandsKey() })
+    },
+  })
+}
+
+/** Price, reorder point, barcode, archived. With `handlesError` the caller puts the errors on its form. */
+export function useUpdateVariant({ handlesError = false } = {}) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, change, branchId }: { id: string; change: VariantChange; branchId: string }) =>
+      updateVariant(id, change, branchId),
+    meta: { done: 'common.saved', handlesError },
+    onSuccess: () => invalidateProducts(client),
+  })
+}
+
+export function useGenerateBarcodes() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ productId, branchId }: { productId: string; branchId: string }) =>
+      generateBarcodes(productId, branchId),
+    onSuccess: ({ meta }) => {
+      invalidateProducts(client)
+      toast.success(i18n.t('catalog.variants.generated', { n: meta.generated }))
+    },
+  })
+}
+
+export type SavePlan = {
+  /** Null to create it. */
+  id: string | null
+  body: ProductBody
+  variants: NewVariants | null
+  /** For each variant sent, its row on the form: where its errors go. */
+  rows: number[]
+  /** A solution's or accessory's size, to put on its one variant; undefined to leave it. */
+  sizeLabel?: string | null
+  branchId: string
+  /** The product is in: a later step that fails must not add it again. */
+  onSaved: (id: string) => void
+}
+
+/** Which of the requests a save is made of failed. */
+export class SaveFailure {
+  readonly stage: 'product' | 'variants' | 'label'
+  readonly error: unknown
+
+  constructor(stage: SaveFailure['stage'], error: unknown) {
+    this.stage = stage
+    this.error = error
+  }
+}
+
+/** The product, then its new variants or its size. The caller puts the errors on its form. */
+export function useSaveProduct(onError: (failure: SaveFailure, plan: SavePlan) => void) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (plan: SavePlan) => {
+      let stage: SaveFailure['stage'] = 'product'
+      try {
+        const product = (await saveProduct(plan.id, plan.body, plan.branchId)).data
+        plan.onSaved(product.id)
+        let added: { created: number; skipped: number } | null = null
+        if (plan.variants) {
+          stage = 'variants'
+          added = (await addVariants(product.id, plan.variants, plan.branchId)).meta
+        }
+        const only = product.variants[0]
+        if (plan.sizeLabel !== undefined && only) {
+          stage = 'label'
+          await updateVariant(only.id, { variant_label: plan.sizeLabel }, plan.branchId)
+        }
+        return { id: product.id, added }
+      } catch (error) {
+        throw new SaveFailure(stage, error)
+      }
+    },
+    meta: { handlesError: true },
+    onSuccess: ({ added }) =>
+      toast.success(added ? i18n.t('catalog.form.savedVariants', added) : i18n.t('common.saved')),
+    // Failed or not: the product may be in.
+    onSettled: () => invalidateProducts(client),
+    onError: (failure, plan) => onError(failure as unknown as SaveFailure, plan),
+  })
 }
