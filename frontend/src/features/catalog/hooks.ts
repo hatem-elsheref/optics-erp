@@ -30,6 +30,8 @@ const stock = queryKeys.branchDomain('stock')
 export function invalidateProducts(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.catalog.all() })
   void client.invalidateQueries({ predicate: queryKeys.inEveryBranch('stock') })
+  // Home's low-stock counts: a reorder point or an archive changes them.
+  void client.invalidateQueries({ queryKey: queryKeys.dashboard() })
 }
 
 /** One page of products, with the active branch's quantity on each row. */

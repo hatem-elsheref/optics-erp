@@ -35,6 +35,9 @@ final class BranchStock
 
     private const ARCHIVED = '(product_variants.archived_at is not null or p.archived_at is not null)';
 
+    /** Running low: some left of something still sold, at or under its reorder point (none: never low). */
+    private const LOW = 'l.quantity > 0 and not '.self::ARCHIVED.' and l.quantity <= '.self::REORDER_POINT;
+
     public function __construct(private readonly CurrentBranch $branch) {}
 
     /** @return LengthAwarePaginator<int, ProductVariant> */
@@ -48,19 +51,7 @@ final class BranchStock
             ->selectRaw(self::ARCHIVED.' as is_archived')
             ->with('product.brand:id,name');
 
-        if ($filters->kind !== null) {
-            $rows->where('p.kind', $filters->kind->value);
-        }
-
-        if ($filters->brandId !== null) {
-            $rows->where('p.brand_id', $filters->brandId);
-        }
-
-        $search = trim($filters->search ?? '');
-
-        if ($search !== '') {
-            $this->search($rows, $search);
-        }
+        $this->narrow($rows, $filters);
 
         $column = $filters->sort->column === 'quantity' ? 'quantity' : 'p.name';
 
@@ -74,11 +65,67 @@ final class BranchStock
     }
 
     /**
+     * `lowCount()` of each of these branches, in one read; every branch asked for is there.
+     *
+     * @param  list<string>  $branchIds
+     * @return array<string, int>
+     */
+    public function lowCountByBranch(array $branchIds): array
+    {
+        // Raw joins across the branches asked for: the caller says which the reader may see.
+        $counts = ProductVariant::query()
+            ->join('products as p', 'p.id', '=', 'product_variants.product_id')
+            ->join('stock_levels as l', 'l.variant_id', '=', 'product_variants.id')
+            ->whereIn('l.branch_id', $branchIds)
+            ->whereRaw(self::LOW)
+            ->groupBy('l.branch_id')
+            ->selectRaw('l.branch_id, count(*) as total')
+            ->toBase()
+            ->pluck('total', 'branch_id');
+
+        $result = [];
+
+        foreach ($branchIds as $id) {
+            $result[$id] = (int) ($counts[$id] ?? 0);
+        }
+
+        return $result;
+    }
+
+    /**
+     * How many rows each status lists under the other filters (the status asked for is ignored), in one read.
+     *
+     * @return array{in: int, low: int, out: int}
+     */
+    public function counts(StockFilters $filters): array
+    {
+        // Every row any status may list: `out` alone takes in what never moved here.
+        $rows = $this->rows(StockStatus::Out, anyQuantity: true);
+        $this->narrow($rows, $filters);
+
+        $counts = $rows->toBase()
+            ->selectRaw('coalesce(sum(l.quantity > 0), 0) as in_count')
+            ->selectRaw('coalesce(sum('.self::LOW.'), 0) as low_count')
+            ->selectRaw(
+                'coalesce(sum('.self::QUANTITY.' = 0 and (l.variant_id is not null'
+                .' or (p.stock_mode = ? and '.self::REORDER_POINT.' is not null))), 0) as out_count',
+                [StockMode::Stocked->value],
+            )
+            ->first();
+
+        return [
+            'in' => (int) ($counts->in_count ?? 0),
+            'low' => (int) ($counts->low_count ?? 0),
+            'out' => (int) ($counts->out_count ?? 0),
+        ];
+    }
+
+    /**
      * The variants of one status (null: all that have moved here).
      *
      * @return Builder<ProductVariant>
      */
-    private function rows(?StockStatus $status): Builder
+    private function rows(?StockStatus $status, bool $anyQuantity = false): Builder
     {
         $rows = ProductVariant::query()
             ->join('products as p', 'p.id', '=', 'product_variants.product_id')
@@ -92,11 +139,13 @@ final class BranchStock
             $rows->whereNotNull('l.variant_id');
         }
 
+        if ($anyQuantity) {
+            return $rows;
+        }
+
         match ($status) {
             StockStatus::In => $rows->where('l.quantity', '>', 0),
-            StockStatus::Low => $rows->where('l.quantity', '>', 0)
-                ->whereRaw('not '.self::ARCHIVED)
-                ->whereRaw('l.quantity <= '.self::REORDER_POINT),
+            StockStatus::Low => $rows->whereRaw(self::LOW),
             StockStatus::Out => $rows->whereRaw(self::QUANTITY.' = 0')
                 ->where(fn (Builder $query) => $query->whereNotNull('l.variant_id')->orWhere(fn (Builder $never) => $never
                     ->where('p.stock_mode', StockMode::Stocked->value)
@@ -105,6 +154,24 @@ final class BranchStock
         };
 
         return $rows;
+    }
+
+    /** @param  Builder<ProductVariant>  $rows */
+    private function narrow(Builder $rows, StockFilters $filters): void
+    {
+        if ($filters->kind !== null) {
+            $rows->where('p.kind', $filters->kind->value);
+        }
+
+        if ($filters->brandId !== null) {
+            $rows->where('p.brand_id', $filters->brandId);
+        }
+
+        $search = trim($filters->search ?? '');
+
+        if ($search !== '') {
+            $this->search($rows, $search);
+        }
     }
 
     /** @param  Builder<ProductVariant>  $rows */

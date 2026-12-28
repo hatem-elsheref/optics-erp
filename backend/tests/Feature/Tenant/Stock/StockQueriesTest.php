@@ -93,8 +93,8 @@ describe('GET /api/stock', function () {
             ->assertJsonPath('data.2.reorder_point', 0);
         $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'stock_levels'));
 
-        // The count and the page, however many rows.
-        expect($reads)->toHaveCount(2)->and($response->json('data'))->toHaveCount(3);
+        // The page's count, the page and the status counts, however many rows.
+        expect($reads)->toHaveCount(3)->and($response->json('data'))->toHaveCount(3);
 
         foreach (['', '?status=in', '?status=low'] as $query) {
             $skus = array_column(array_column(stockGet('/stock'.$query)->json('data'), 'variant'), 'sku');
@@ -106,6 +106,36 @@ describe('GET /api/stock', function () {
         $this->getJson($this->tenantUrl('/api/stock'))->assertUnprocessable();
         $this->actingAs(stockClerk(['stock.adjust']), 'sanctum');
         stockGet('/stock')->assertForbidden();
+    });
+});
+
+describe('GET /api/stock meta.counts', function () {
+    it('counts each status under the other filters, whatever status is asked for', function () {
+        shelfVariant('V-4', ['name' => 'Never', 'reorder_point' => 1]);
+        shelfVariant('V-5', ['name' => 'Unwanted']);
+
+        foreach (['', '?status=low', '?status=out&per_page=10&page=2'] as $query) {
+            stockGet('/stock'.$query)->assertOk()->assertJsonPath('meta.counts', ['in' => 2, 'low' => 1, 'out' => 2]);
+        }
+
+        // Each count is what its own list holds.
+        foreach (['in' => 2, 'low' => 1, 'out' => 2] as $status => $count) {
+            stockGet('/stock?status='.$status)->assertJsonPath('meta.total', $count);
+        }
+
+        stockGet("/stock?brand_id={$this->brand->id}")->assertJsonPath('meta.counts', ['in' => 1, 'low' => 1, 'out' => 0]);
+        stockGet('/stock?kind=accessory')->assertJsonPath('meta.counts', ['in' => 1, 'low' => 0, 'out' => 0]);
+        stockGet('/stock?q=never')->assertJsonPath('meta.counts', ['in' => 0, 'low' => 0, 'out' => 1]);
+        stockGet('/stock?q=nothing')->assertJsonPath('meta.counts', ['in' => 0, 'low' => 0, 'out' => 0]);
+    });
+
+    it('counts in one read', function () {
+        DB::connection('tenant')->enableQueryLog();
+        stockGet('/stock?status=low')->assertOk();
+        $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'stock_levels'));
+
+        // The page's count, the page and the counts.
+        expect($reads)->toHaveCount(3);
     });
 });
 
@@ -188,6 +218,22 @@ describe('valuation', function () {
 });
 
 describe('the home page\'s low-stock count', function () {
+    it('counts each branch the reader may work in, with or without a branch header', function () {
+        stockGet('/dashboard')->assertOk()->assertJsonPath('data.low_stock_by_branch', [$this->branch->id => 1]);
+
+        $this->actingAs(stockClerk(['products.view', 'branches.all']), 'sanctum');
+        $expected = [$this->branch->id => 1, $this->other->id => 0];
+        ksort($expected);
+        DB::connection('tenant')->enableQueryLog();
+        $response = $this->flushHeaders()->getJson($this->tenantUrl('/api/dashboard'))->assertOk()
+            ->assertJsonMissingPath('data.low_stock');
+        $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'stock_levels'));
+
+        $counts = $response->json('data.low_stock_by_branch');
+        ksort($counts);
+        expect($counts)->toBe($expected)->and($reads)->toHaveCount(1);
+    });
+
     it('counts exactly what the low list shows: some left, at or under the reorder point', function () {
         // One low (Zed, 2 of 3) and one at zero with a reorder point (Mid), which is out, not low.
         $this->mid->update(['reorder_point' => 2]);
@@ -203,6 +249,6 @@ describe('the home page\'s low-stock count', function () {
     it('is left out without a branch or products.view', function () {
         $this->getJson($this->tenantUrl('/api/dashboard'))->assertOk()->assertJsonMissingPath('data.low_stock');
         $this->actingAs(stockClerk([]), 'sanctum');
-        stockGet('/dashboard')->assertJsonMissingPath('data.low_stock');
+        stockGet('/dashboard')->assertJsonMissingPath('data.low_stock')->assertJsonMissingPath('data.low_stock_by_branch');
     });
 });

@@ -24,9 +24,10 @@ final class StockController extends Controller
 {
     public function index(ListStockRequest $request, BranchStock $stock): JsonResponse
     {
-        $page = $stock->handle($request->filters(), (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
+        $filters = $request->filters();
+        $page = $stock->handle($filters, (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
 
-        return PageList::response($page, StockLevelResource::class);
+        return PageList::response($page, StockLevelResource::class, ['counts' => $stock->counts($filters)]);
     }
 
     public function variant(ViewStockRequest $request, ProductVariant $variant, VariantStock $stock): JsonResponse

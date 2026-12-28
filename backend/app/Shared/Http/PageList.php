@@ -39,8 +39,9 @@ final class PageList
      *
      * @param  LengthAwarePaginator<int, TModel>  $page
      * @param  class-string<JsonResource>  $resource
+     * @param  array<string, mixed>  $meta  what the list says beside its paging
      */
-    public static function response(LengthAwarePaginator $page, string $resource): JsonResponse
+    public static function response(LengthAwarePaginator $page, string $resource, array $meta = []): JsonResponse
     {
         return response()->json([
             'data' => $resource::collection($page->items())->resolve(request()),
@@ -51,6 +52,7 @@ final class PageList
                 'last_page' => $page->lastPage(),
                 'from' => $page->firstItem(),
                 'to' => $page->lastItem(),
+                ...$meta,
             ],
         ]);
     }

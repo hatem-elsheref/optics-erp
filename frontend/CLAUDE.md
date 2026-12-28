@@ -142,8 +142,9 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 - Home (`src/features/home`): `HomePage` picks `layouts/<Name>/` from `homeLayout`; shared pieces in `shared/`
   (`facts.ts` gathers the dashboard, `sentences.ts` builds lines from i18n templates rendered by `<Say>`, `lanes.ts`
   is the timeline's pure lanes/clusters, `LayoutSwitch`, `PlanMeters`, `AttentionChips`). Never word a block the server
-  left out. `low_stock` is per branch and the summary is shop-wide, so `useDashboard` asks it on its own (with
-  `X-Branch-Id`, under the `stock` keys) and adds it to `attention` as `low_stock`; a new layout gets it from there. Tests: fixtures in `@/test/dashboard`.
+  left out. The summary is shop-wide and carries `low_stock_by_branch`: `useDashboard` adds the active branch's
+  to `attention` as `low_stock` (one request; a new layout gets it from there). Stock and product writes invalidate
+  `queryKeys.dashboard()`. Tests: fixtures in `@/test/dashboard`.
 - PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
   `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
 
@@ -169,11 +170,12 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   What both catalog and stock use is in `@/lib/variants` (kinds, `variantName`, `productPath`, `lookupBarcode`),
   `@/lib/brands` (`useAllBrands`) and `components/StockDot`.
 
-- Stock (`src/features/stock`, `products.view`): `/stock` (the active branch's levels; status `Segmented` with counts,
-  each the `meta.total` of a smallest page; value column and branch total with `costs.view`),
-  `/stock/adjustments/new` (`stock.adjust`) and `/stock/adjustments/:id` (read only). `schema.ts` mirrors
+- Stock (`src/features/stock`, `products.view`): `/stock` (the active branch's levels; status `Segmented` with the list's
+  own `meta.counts`; value column and branch total with `costs.view`),
+  `/stock/adjustments` (the branch's, paged;
+  linked from `/stock`), `/stock/adjustments/new` (`stock.adjust`) and `/stock/adjustments/:id` (read only). `schema.ts` mirrors
   `StoreAdjustmentRequest` (which reasons are positive or signed; `asksCost`: a unit cost only on a line coming in and
-  with `costs.view`, without which `opening`/`found` are not offered). A save invalidates `stock.all(branchId)`.
+  with `costs.view`, without which `opening`/`found` are not offered). A save invalidates `stock.all(branchId)` and the dashboard.
 - `ScanLineEntry` (`src/components`) is how a document takes lines: barcode + Enter adds at once (scans are applied in
   order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
   scan, so the parent adds a line or one more to it. Supplier receipts reuse it.

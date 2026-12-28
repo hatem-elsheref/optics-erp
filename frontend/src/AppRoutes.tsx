@@ -35,6 +35,9 @@ const NewAdjustmentPage = lazy(async () => ({
 const AdjustmentPage = lazy(async () => ({
   default: (await import('@/features/stock/AdjustmentPage')).AdjustmentPage,
 }))
+const AdjustmentsPage = lazy(async () => ({
+  default: (await import('@/features/stock/AdjustmentsPage')).AdjustmentsPage,
+}))
 // The customer page shows the prescriptions feature's timeline in its tab: put together here.
 const CustomerPage = lazy(async () => {
   const [{ CustomerPage: Page }, { PrescriptionTimeline }] = await Promise.all([
@@ -99,6 +102,7 @@ export function AppRoutes() {
           </Route>
           <Route element={<RequirePermission permission={screens.stock.permission} />}>
             <Route path={screens.stock.path} element={<StockPage />} />
+            <Route path={`${screens.stock.path}/adjustments`} element={<AdjustmentsPage />} />
             <Route element={<RequirePermission permission="stock.adjust" />}>
               <Route path={`${screens.stock.path}/adjustments/new`} element={<NewAdjustmentPage />} />
             </Route>

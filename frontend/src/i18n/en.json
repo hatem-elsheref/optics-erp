@@ -1910,7 +1910,8 @@
     "value": "Value",
     "totalValue": "Stock value in this branch",
     "empty": "This branch has no stock yet.",
-    "emptyHint": "Record opening stock or an adjustment and it shows here."
+    "emptyHint": "Record opening stock or an adjustment and it shows here.",
+    "adjustments": "Adjustments"
   },
   "adjustment": {
     "title": "Stock adjustment",
@@ -1944,6 +1945,13 @@
       "lost": "Enter how many are missing.",
       "found": "What turned up after a count, with each unit’s cost.",
       "other": "Enter the difference: 2 for more, -2 for less."
-    }
+    },
+    "list": "Stock adjustments",
+    "listDescription": "Recorded in {{branch}}, newest first.",
+    "listEmpty": "This branch has no adjustments yet.",
+    "listEmptyHint": "Every adjustment you save shows here.",
+    "number": "Number",
+    "user": "Recorded by",
+    "linesCount": "Lines"
   }
 }

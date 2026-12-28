@@ -10,20 +10,20 @@ import { useAllBrands } from '@/lib/brands'
 import type { useListParams } from '@/lib/useListParams'
 import { KINDS } from '@/lib/variants'
 
-import { STATUSES, STOCK_FILTERS, type StockRow } from './api'
-import { useStockCounts } from './hooks'
+import { STATUSES, STOCK_FILTERS, type StockList, type StockRow } from './api'
 
 type Props = {
   params: ReturnType<typeof useListParams<(typeof STOCK_FILTERS)[number]>>
   columns: ColumnsState<StockRow>
+  /** From the list's answer; undefined until it comes. */
+  counts?: StockList['meta']['counts']
 }
 
 /** Search (a scanner's barcode too), status with its counts, kind, brand; "clear filters" last. */
-export function StockToolbar({ params, columns }: Props) {
+export function StockToolbar({ params, columns, counts }: Props) {
   const { t } = useTranslation()
   const { values, update } = params
   const brands = useAllBrands()
-  const counts = useStockCounts(params.sent)
   const active = [values.status, values.kind, values.brand_id].filter(Boolean).length
 
   return (
@@ -55,7 +55,7 @@ export function StockToolbar({ params, columns }: Props) {
                 label: (
                   <>
                     {t(`catalog.stockStatus.${status}`)}{' '}
-                    {counts[status] !== undefined && <span className="tabular-nums">{counts[status]}</span>}
+                    {counts && <span className="tabular-nums">{counts[status]}</span>}
                   </>
                 ),
               })),

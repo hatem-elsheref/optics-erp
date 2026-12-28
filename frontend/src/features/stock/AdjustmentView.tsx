@@ -29,9 +29,9 @@ export function AdjustmentView({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-5">
       <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={screens.stock.path}>
+        <Link to={`${screens.stock.path}/adjustments`}>
           <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('nav.stock')}
+          {t('adjustment.list')}
         </Link>
       </Button>
       {!adjustment && query.isError && (

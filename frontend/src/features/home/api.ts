@@ -66,8 +66,8 @@ export type Dashboard = {
   branches?: Usage
   activity?: { today: number; failed_logins_24h: number; latest: AuditEvent[] }
   attention: Attention[]
-  /** How many variants run low in the branch asked for; only with `products.view` and `X-Branch-Id`. */
-  low_stock?: number
+  /** How many variants run low in each branch the viewer may work in; only with `products.view`. */
+  low_stock_by_branch?: Record<string, number>
   today?: Today
   branches_today?: BranchToday[]
   unassigned_users?: (PersonRef & { created_at: string | null })[]
@@ -77,7 +77,3 @@ export type Dashboard = {
 /** Asked without `X-Branch-Id`, so the view is the whole shop (a bounded admin is limited by the server). */
 export const getDashboard = (signal: AbortSignal) =>
   apiJson<{ data: Dashboard }>('/api/dashboard', { signal }).then((body) => body.data)
-
-/** The current branch's low-stock count: the summary is shop-wide, so this is asked on its own, for one branch. */
-export const getLowStock = (branchId: string, signal: AbortSignal) =>
-  apiJson<{ data: Dashboard }>('/api/dashboard', { branchId, signal }).then((body) => body.data.low_stock ?? 0)

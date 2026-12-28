@@ -1,10 +1,11 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { setAppearance, type HomeLayout } from '@/lib/appearance'
+import { branchStore } from '@/lib/branchStore'
 import { emptyDashboard } from '@/test/dashboard'
 import { makeMe, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
@@ -13,14 +14,13 @@ import { server, url } from '@/test/server'
 const open = () => renderApp(<AppRoutes />)
 const chip = ar.home.attention.low_stock.replace('{{n}}', '3')
 
-/** As the server does: `low_stock` only for a request that names a branch. */
-function serve(low: number) {
+/** As the server does: every allowed branch's count, asked without a branch. */
+function serve(low: Record<string, number>) {
   const branches: (string | null)[] = []
   server.use(
     http.get(url('/api/dashboard'), ({ request }) => {
-      const branch = request.headers.get('X-Branch-Id')
-      branches.push(branch)
-      return HttpResponse.json({ data: { ...emptyDashboard(), ...(branch ? { low_stock: low } : {}) } })
+      branches.push(request.headers.get('X-Branch-Id'))
+      return HttpResponse.json({ data: { ...emptyDashboard(), low_stock_by_branch: low } })
     }),
   )
   return branches
@@ -41,7 +41,7 @@ describe('low stock on Home', () => {
     'is said on the %s layout, leading to the low list',
     async (homeLayout) => {
       setAppearance({ homeLayout })
-      const branches = serve(3)
+      const branches = serve({ b1: 3, b2: 9 })
       open()
 
       if (homeLayout === 'launcher') {
@@ -50,15 +50,14 @@ describe('low stock on Home', () => {
       } else {
         await expect.poll(() => hrefs().length).toBeGreaterThan(0)
       }
-      // The shop-wide summary stays shop-wide; only the count is asked of the branch.
-      expect(branches).toContain(null)
-      expect(branches).toContain('b1')
+      // One request, shop-wide: the branch's count comes with it.
+      expect(branches).toEqual([null])
     },
   )
 
   it('words the chip with the count', async () => {
     setAppearance({ homeLayout: 'timeline' })
-    serve(3)
+    serve({ b1: 3, b2: 9 })
     open()
 
     const link = await screen.findByRole('link', { name: chip })
@@ -67,21 +66,23 @@ describe('low stock on Home', () => {
 
   it('says nothing when nothing is low', async () => {
     setAppearance({ homeLayout: 'classic' })
-    const branches = serve(0)
+    const branches = serve({ b1: 0, b2: 9 })
     open()
 
     await screen.findByText(ar.home.attention.clearTitle)
-    await expect.poll(() => branches).toContain('b1')
+    expect(branches).toEqual([null])
     expect(hrefs()).toEqual([])
   })
 
-  it('does not ask for someone without products.view', async () => {
-    signedIn(makeMe())
-    setAppearance({ homeLayout: 'classic' })
-    const branches = serve(3)
+  it('follows the active branch from the same answer', async () => {
+    setAppearance({ homeLayout: 'timeline' })
+    const branches = serve({ b1: 3, b2: 9 })
     open()
+    await screen.findByRole('link', { name: chip })
 
-    await screen.findByText(ar.home.attention.clearTitle)
+    act(() => branchStore.set('b2'))
+
+    await screen.findByRole('link', { name: ar.home.attention.low_stock.replace('{{n}}', '9') })
     expect(branches).toEqual([null])
   })
 })

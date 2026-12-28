@@ -3,7 +3,7 @@
  * without `costs.view`.
  */
 import { apiJson } from '@/api/http'
-import { withQuery, type Paged } from '@/lib/paging'
+import { withQuery, type PageMeta, type Paged } from '@/lib/paging'
 import type { ProductKind, StockStatus } from '@/lib/variants'
 
 export const STATUSES = ['in', 'low', 'out'] as const
@@ -28,6 +28,9 @@ export type StockRow = {
   avg_cost?: string
   value?: string
 }
+
+/** A page of levels, with what each status holds under the same search, kind and brand. */
+export type StockList = { data: StockRow[]; meta: PageMeta & { counts: Record<StockStatus, number> } }
 
 export const REASONS = ['opening', 'count_correction', 'damaged', 'lost', 'found', 'other'] as const
 export type Reason = (typeof REASONS)[number]
@@ -60,7 +63,23 @@ export type Adjustment = {
 }
 
 export const listStock = (query: StockQuery, branchId: string, signal: AbortSignal) =>
-  apiJson<Paged<StockRow>>(withQuery('/api/stock', query), { branchId, signal })
+  apiJson<StockList>(withQuery('/api/stock', query), { branchId, signal })
+
+/** Backend `AdjustmentListResource`. */
+export type AdjustmentRow = {
+  id: string
+  number: string
+  reason: Reason
+  adjusted_on: string
+  note: string | null
+  user: { id: string; name: string }
+  lines_count: number
+  created_at: string
+}
+
+/** The branch's adjustments, newest first. */
+export const listAdjustments = (query: { page: string; per_page: string }, branchId: string, signal: AbortSignal) =>
+  apiJson<Paged<AdjustmentRow>>(withQuery('/api/stock/adjustments', query), { branchId, signal })
 
 export const getValuation = (signal: AbortSignal) =>
   apiJson<{ data: { branch: { id: string }; quantity: number; value: string }[] }>('/api/stock/valuation', { signal })

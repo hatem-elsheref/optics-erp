@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
 import { useActiveBranch } from '@/lib/useActiveBranch'
@@ -6,11 +6,10 @@ import { useActiveBranch } from '@/lib/useActiveBranch'
 import {
   getAdjustment,
   getValuation,
+  listAdjustments,
   listStock,
   recordAdjustment,
-  STATUSES,
   type AdjustmentBody,
-  type StockFilters,
   type StockQuery,
 } from './api'
 
@@ -28,24 +27,6 @@ export function useStock(query: StockQuery) {
   })
 }
 
-/** How many variants each status holds under the other filters; undefined while unknown. */
-export function useStockCounts({ q, kind, brand_id }: StockFilters) {
-  const branchId = useActiveBranch()
-  return useQueries({
-    queries: STATUSES.map((status) => {
-      // The smallest page: only `meta.total` is wanted.
-      const query: StockQuery = { q, kind, brand_id, status, page: '1', per_page: '10' }
-      return {
-        queryKey: stock.list(branchId ?? '', { count: true, ...query }),
-        queryFn: ({ signal }: { signal: AbortSignal }) => listStock(query, branchId!, signal),
-        enabled: branchId !== null,
-      }
-    }),
-    combine: (results) =>
-      Object.fromEntries(STATUSES.map((status, index) => [status, results[index]?.data?.meta.total])),
-  })
-}
-
 /** What the active branch's stock is worth; ask only with `costs.view`. */
 export function useStockValue(enabled: boolean) {
   const branchId = useActiveBranch()
@@ -54,6 +35,16 @@ export function useStockValue(enabled: boolean) {
     queryFn: async ({ signal }) =>
       (await getValuation(signal)).data.find((row) => row.branch.id === branchId)?.value ?? null,
     enabled: enabled && branchId !== null,
+  })
+}
+
+export function useAdjustments(query: { page: string; per_page: string }) {
+  const branchId = useActiveBranch()
+  return useQuery({
+    queryKey: stock.list(branchId ?? '', { adjustments: true, ...query }),
+    queryFn: ({ signal }) => listAdjustments(query, branchId!, signal),
+    enabled: branchId !== null,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -71,6 +62,9 @@ export function useRecordAdjustment() {
   return useMutation({
     mutationFn: ({ body, branchId }: { body: AdjustmentBody; branchId: string }) => recordAdjustment(body, branchId),
     meta: { done: 'common.saved', handlesError: true },
-    onSuccess: (_data, { branchId }) => void client.invalidateQueries({ queryKey: stock.all(branchId) }),
+    onSuccess: (_data, { branchId }) => {
+      void client.invalidateQueries({ queryKey: stock.all(branchId) })
+      void client.invalidateQueries({ queryKey: queryKeys.dashboard() })
+    },
   })
 }

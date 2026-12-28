@@ -1,4 +1,4 @@
-import { BoxesIcon, PlusIcon } from 'lucide-react'
+import { BoxesIcon, HistoryIcon, PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
@@ -45,7 +45,17 @@ export function StockPage() {
       <PageHeader
         title={t('nav.stock')}
         description={t('stock.description', { branch: activeBranch?.name ?? '' })}
-        actions={adjust}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/stock/adjustments">
+                <HistoryIcon aria-hidden />
+                {t('stock.adjustments')}
+              </Link>
+            </Button>
+            {adjust}
+          </>
+        }
       />
       {total.data != null && (
         <p className="flex items-baseline gap-2 self-start rounded-2xl border bg-card px-4 py-3">
@@ -53,7 +63,7 @@ export function StockPage() {
           <span className="text-xl font-extrabold tabular-nums">{formatMoney(total.data, i18n.language)}</span>
         </p>
       )}
-      <StockToolbar params={params} columns={columns} />
+      <StockToolbar params={params} columns={columns} counts={list.data?.meta.counts} />
 
       {rows && rows.length > 0 && (
         <DataTable

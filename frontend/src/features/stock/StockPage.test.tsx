@@ -6,14 +6,20 @@ import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { listBrandsAnswer, stockMe } from '@/test/catalog'
 import { maadi, signedIn } from '@/test/me'
-import { listQuery, paged } from '@/test/paged'
+import { listQuery, meta } from '@/test/paged'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 import { stockRow } from '@/test/stock'
 
+import type { StockRow } from './api'
+
 const open = (route = '/stock') => renderApp(<AppRoutes />, { route })
 const table = () => screen.findByRole('table', { name: ar.nav.stock })
-const TOTALS: Record<string, number> = { in: 7, low: 2, out: 4 }
+const COUNTS = { in: 7, low: 2, out: 4 }
+
+/** A page of the list, with the status counts the server sends beside it. */
+const levels = (rows: StockRow[]) =>
+  HttpResponse.json({ data: rows, meta: { ...meta({ total: rows.length }), counts: COUNTS } })
 
 describe('the stock page', () => {
   let asked: Record<string, string>[]
@@ -25,10 +31,8 @@ describe('the stock page', () => {
     server.use(
       http.get(url('/api/stock'), ({ request }) => {
         expect(request.headers.get('X-Branch-Id')).toBe('b1')
-        const query = listQuery(request)
-        if (query.per_page === '10') return paged([], { total: TOTALS[query.status!] ?? 0, perPage: 10 })
-        asked.push(query)
-        return paged([stockRow()])
+        asked.push(listQuery(request))
+        return levels([stockRow()])
       }),
     )
   })
@@ -45,6 +49,9 @@ describe('the stock page', () => {
     expect(await screen.findByRole('radio', { name: `${ar.catalog.stockStatus.low} 2` })).toBeTruthy()
     expect(screen.getByRole('radio', { name: `${ar.catalog.stockStatus.in} 7` })).toBeTruthy()
     expect(screen.getByRole('radio', { name: `${ar.catalog.stockStatus.out} 4` })).toBeTruthy()
+    // One request says the rows and the counts.
+    expect(asked).toEqual([{}])
+    expect(screen.getByRole('link', { name: ar.stock.adjustments }).getAttribute('href')).toBe('/stock/adjustments')
   })
 
   it('filters by status, and clears it', async () => {
@@ -73,7 +80,7 @@ describe('the stock page', () => {
   it('shows values and the branch total with costs.view, and "new adjustment" with stock.adjust', async () => {
     signedIn(stockMe(['products.view', 'costs.view', 'stock.adjust']))
     server.use(
-      http.get(url('/api/stock'), () => paged([stockRow({ avg_cost: '100.0000', value: '200.00' })])),
+      http.get(url('/api/stock'), () => levels([stockRow({ avg_cost: '100.0000', value: '200.00' })])),
       http.get(url('/api/stock/valuation'), () =>
         HttpResponse.json({
           data: [{ branch: maadi, quantity: 12, value: '5400.50' }],

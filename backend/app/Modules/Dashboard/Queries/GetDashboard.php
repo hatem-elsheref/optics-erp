@@ -103,9 +103,15 @@ final class GetDashboard
             }
         }
 
-        // Of the current branch, so there is none without one.
-        if ($this->currentBranch->has() && $viewer->can('viewAny', StockLevel::class)) {
-            $dashboard['low_stock'] = $this->branchStock->lowCount();
+        if ($viewer->can('viewAny', StockLevel::class)) {
+            $byBranch = $this->branchStock->lowCountByBranch($viewer->allowedBranchIds());
+            // An object in JSON even with no branch at all.
+            $dashboard['low_stock_by_branch'] = (object) $byBranch;
+
+            // Of the current branch, so there is none without one; a branch the header may name is an allowed one.
+            if ($this->currentBranch->has()) {
+                $dashboard['low_stock'] = $byBranch[$this->currentBranch->id()] ?? 0;
+            }
         }
 
         $dashboard['attention'] = $this->attention($viewer, $tenant, $now, $dashboard);
