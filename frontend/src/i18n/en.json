@@ -85,7 +85,10 @@
       "limit_branches_reachedAction": "Manage branches",
       "password_reset_requests": "New password requests: {{n}}",
       "password_reset_requestsHint": "Staff who forgot their password are waiting for a temporary one.",
-      "password_reset_requestsAction": "Review requests"
+      "password_reset_requestsAction": "Review requests",
+      "low_stock": "Items running low ({{n}})",
+      "low_stockHint": "Order them before they run out.",
+      "low_stockAction": "Show the items"
     },
     "error": "Could not load the home screen",
     "plan": {
@@ -175,7 +178,8 @@
       "admin_other": "There were <b>{{count}} admin changes</b>, the latest “{{event}}” at {{time}}.",
       "last": "The latest was “{{event}}” by <b>{{name}}</b> at {{time}}.",
       "lastAnon": "The latest was “{{event}}” at {{time}}.",
-      "readLog": "Read the whole log"
+      "readLog": "Read the whole log",
+      "lowStock": "<w>Items running low ({{n}})</w> in this branch."
     },
     "brief": {
       "kicker": "Today's brief",
@@ -332,7 +336,8 @@
         "morning": "Good morning, {{name}}",
         "afternoon": "Good afternoon, {{name}}",
         "evening": "Good evening, {{name}}"
-      }
+      },
+      "lowStock": "Check the items running low"
     },
     "branches": {
       "title": "Your branches",
@@ -451,7 +456,8 @@
     "users": "Users",
     "audit": "Activity log",
     "profile": "My account",
-    "settings": "Settings"
+    "settings": "Settings",
+    "stock": "Stock"
   },
   "shell": {
     "branch": "Branch",
@@ -1196,7 +1202,10 @@
     "axis": "90",
     "addPower": "+2.00",
     "bc": "8.60",
-    "dia": "14.2"
+    "dia": "14.2",
+    "scan": "Scan a barcode or type a product name",
+    "note": "e.g. end-of-month count",
+    "unitCost": "e.g. 350.00"
   },
   "select": {
     "clear": "Clear choice",
@@ -1886,6 +1895,55 @@
       "addPower": "ADD",
       "bc": "BC",
       "dia": "DIA"
+    }
+  },
+  "scan": {
+    "label": "Add an item",
+    "results": "Results",
+    "notFound": "Not found",
+    "noVariants": "This product has no variants yet."
+  },
+  "stock": {
+    "description": "What {{branch}} holds now.",
+    "adjust": "New adjustment",
+    "search": "Search stock",
+    "value": "Value",
+    "totalValue": "Stock value in this branch",
+    "empty": "This branch has no stock yet.",
+    "emptyHint": "Record opening stock or an adjustment and it shows here."
+  },
+  "adjustment": {
+    "title": "Stock adjustment",
+    "newHint": "Recorded in {{branch}}; stock changes as soon as it is saved.",
+    "details": "Details",
+    "reason": "Reason",
+    "date": "Date",
+    "note": "Note",
+    "lines": "Items",
+    "empty": "Scan an item’s barcode, or search by name, to add it.",
+    "noLines": "Add at least one item.",
+    "quantityOf": "Quantity of {{name}}",
+    "costOf": "Unit cost of {{name}}",
+    "averageCost": "Branch average",
+    "remove": "Remove {{name}}",
+    "total": "Total cost",
+    "save": "Save adjustment",
+    "notFound": "We did not find this adjustment.",
+    "reasons": {
+      "opening": "Opening stock",
+      "count_correction": "Count correction",
+      "damaged": "Damaged",
+      "lost": "Lost",
+      "found": "Found",
+      "other": "Other"
+    },
+    "hints": {
+      "opening": "What was there when you started using the system, with each unit’s cost.",
+      "count_correction": "Enter the difference: 2 for more, -2 for less.",
+      "damaged": "Enter how many are damaged.",
+      "lost": "Enter how many are missing.",
+      "found": "What turned up after a count, with each unit’s cost.",
+      "other": "Enter the difference: 2 for more, -2 for less."
     }
   }
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import type { Column } from '@/components/data/columns'
 import { EmptyValue } from '@/components/ui/empty-value'
@@ -61,10 +62,14 @@ export function useMovementColumns(): Column<Movement>[] {
       cell: (m) =>
         m.source.number || m.note ? (
           <>
-            {m.source.number && (
-              <span dir="ltr" className="block font-mono text-xs whitespace-nowrap">
+            {m.source.number && m.source.type === 'stock_adjustment' && (
+              <Link
+                to={`/stock/adjustments/${m.source.id}`}
+                dir="ltr"
+                className="block font-mono text-xs whitespace-nowrap underline underline-offset-4 hover:text-primary"
+              >
                 {m.source.number}
-              </span>
+              </Link>
             )}
             {m.note && <bdi className="block max-w-56 text-xs text-muted-foreground">{m.note}</bdi>}
           </>

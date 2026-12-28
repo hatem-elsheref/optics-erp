@@ -11,6 +11,8 @@ export type AttentionCode =
   | 'limit_users_near'
   | 'limit_branches_reached'
   | 'password_reset_requests'
+  /** Not the server's: made here from `low_stock`, so every layout says it as it says the rest. */
+  | 'low_stock'
 
 /** Something the shop should look at. A code added to the backend later still arrives; the screen skips it. */
 export type Attention = { code: AttentionCode | (string & {}); params: Record<string, number> }
@@ -64,6 +66,8 @@ export type Dashboard = {
   branches?: Usage
   activity?: { today: number; failed_logins_24h: number; latest: AuditEvent[] }
   attention: Attention[]
+  /** How many variants run low in the branch asked for; only with `products.view` and `X-Branch-Id`. */
+  low_stock?: number
   today?: Today
   branches_today?: BranchToday[]
   unassigned_users?: (PersonRef & { created_at: string | null })[]
@@ -73,3 +77,7 @@ export type Dashboard = {
 /** Asked without `X-Branch-Id`, so the view is the whole shop (a bounded admin is limited by the server). */
 export const getDashboard = (signal: AbortSignal) =>
   apiJson<{ data: Dashboard }>('/api/dashboard', { signal }).then((body) => body.data)
+
+/** The current branch's low-stock count: the summary is shop-wide, so this is asked on its own, for one branch. */
+export const getLowStock = (branchId: string, signal: AbortSignal) =>
+  apiJson<{ data: Dashboard }>('/api/dashboard', { branchId, signal }).then((body) => body.data.low_stock ?? 0)

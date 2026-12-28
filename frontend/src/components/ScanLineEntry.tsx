@@ -1,0 +1,67 @@
+/* oxlint-disable jsx-a11y/prefer-tag-over-role -- a combobox over our own list, not a <select>. */
+import { ScanBarcodeIcon } from 'lucide-react'
+import { useId } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Input } from '@/components/ui/input'
+import type { VariantLookup } from '@/lib/variants'
+
+import { ScanResults } from './ScanResults'
+import { useScanEntry } from './useScanEntry'
+
+type Props = {
+  /** Called once for each scan or pick; the parent adds a line, or one more to the line it already has. */
+  onAdd: (variant: VariantLookup) => void
+  placeholder: string
+  disabled?: boolean
+}
+
+/**
+ * The scanner-first way to add a line to a document. A barcode followed by Enter adds its variant at once; typed words
+ * open a list of products to pick by name. The focus stays in the field, so the next scan needs no click.
+ */
+export function ScanLineEntry({ onAdd, placeholder, disabled }: Props) {
+  const { t } = useTranslation()
+  const list = useId()
+  const scan = useScanEntry(onAdd)
+  const open = scan.results !== null
+  const current = scan.results?.length ? `${list}-${scan.active}` : undefined
+
+  return (
+    <div className="relative">
+      <Input
+        ref={scan.input}
+        icon={ScanBarcodeIcon}
+        role="combobox"
+        aria-label={t('scan.label')}
+        aria-expanded={open}
+        aria-controls={open ? list : undefined}
+        aria-activedescendant={current}
+        aria-autocomplete="list"
+        autoComplete="off"
+        enterKeyHint="search"
+        placeholder={placeholder}
+        disabled={disabled}
+        value={scan.text}
+        onChange={(event) => scan.type(event.target.value)}
+        onKeyDown={scan.keyDown}
+        onBlur={scan.close}
+      />
+      {open && (
+        <ScanResults
+          id={list}
+          rows={scan.results!}
+          active={scan.active}
+          loading={scan.loading}
+          onHover={scan.setActive}
+          onPick={scan.pick}
+        />
+      )}
+      {scan.problem && (
+        <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">
+          {scan.problem}
+        </p>
+      )}
+    </div>
+  )
+}

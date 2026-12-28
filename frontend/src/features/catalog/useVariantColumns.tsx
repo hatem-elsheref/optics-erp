@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { StockDot } from '@/components/StockDot'
 import type { Column } from '@/components/data/columns'
 import { RowActions, type RowAction } from '@/components/data/RowActions'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +10,6 @@ import { formatMoney } from '@/lib/money'
 
 import type { Product, Variant } from './api'
 import { variantName } from './format'
-import { StockDot } from './StockDot'
 
 type Options = {
   product: Product

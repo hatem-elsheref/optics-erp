@@ -2,6 +2,7 @@ import {
   BuildingIcon,
   HourglassIcon,
   KeyRoundIcon,
+  PackageMinusIcon,
   ShieldAlertIcon,
   UsersIcon,
   UserXIcon,
@@ -30,6 +31,7 @@ export const ATTENTION_KINDS: Record<AttentionCode, AttentionKind> = {
     fix: { to: '/users?view=requests', permission: 'users.manage' },
   },
   users_without_branch: { icon: UserXIcon, warning: false, fix: { to: '/users', permission: 'users.manage' } },
+  low_stock: { icon: PackageMinusIcon, warning: true, fix: { to: '/stock?status=low', permission: 'products.view' } },
   trial_ending: { icon: HourglassIcon, warning: true },
   limit_users_near: { icon: UsersIcon, warning: true, fix: { to: '/users', permission: 'users.manage' } },
   limit_branches_reached: {

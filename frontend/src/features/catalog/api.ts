@@ -3,17 +3,16 @@
  * as X-Branch-Id), a write the one it is made in. Cost keys are absent without `costs.view`.
  */
 import { apiJson } from '@/api/http'
+import type { Brand } from '@/lib/brands'
 import { withQuery, type Paged } from '@/lib/paging'
+import type { ProductKind, StockStatus, Variant } from '@/lib/variants'
 
-export const KINDS = ['frame', 'sunglasses', 'spectacle_lens', 'contact_lens', 'solution', 'accessory'] as const
-export type ProductKind = (typeof KINDS)[number]
-export type StockStatus = 'in' | 'low' | 'out'
+export { KINDS, type ProductKind, type StockStatus, type Variant } from '@/lib/variants'
+export type { Brand }
 
 export const PRODUCT_FILTERS = ['q', 'kind', 'brand_id', 'stock', 'archived'] as const
 export type ProductFilters = Partial<Record<(typeof PRODUCT_FILTERS)[number], string>>
 export type ProductQuery = ProductFilters & { page: string; per_page: string }
-
-export type Brand = { id: string; name: string }
 
 /** Backend `ProductListResource`. */
 export type ProductRow = {
@@ -29,22 +28,6 @@ export type ProductRow = {
   /** The branch's; null for a lens ordered from the lab. */
   stock_status: StockStatus | null
   archived_at: string | null
-}
-
-/** Backend `VariantResource`: `price` is what it sells for; optical values are fixed-decimal strings. */
-export type Variant = {
-  id: string
-  sku: string
-  barcode: string | null
-  barcode_source: 'supplier' | 'generated' | null
-  label: string | null
-  price: string
-  price_override: string | null
-  reorder_point: number | null
-  archived_at: string | null
-  /** The branch asked for; both absent when the product was read without one. */
-  quantity_here?: number
-  stock_status?: StockStatus
 }
 
 /** Backend `ProductResource`: the page's product with every variant, archived ones too. */
@@ -172,16 +155,8 @@ export const generateBarcodes = (productId: string, branchId: string) =>
 export const createBrand = (name: string, branchId: string) =>
   apiJson<{ data: Brand }>('/api/brands', { body: { name }, branchId })
 
-export const listBrands = (signal: AbortSignal) => apiJson<{ data: Brand[] }>('/api/brands', { signal })
-
 export const setProductArchived = (id: string, archived: boolean, branchId: string) =>
   apiJson<{ data: Product }>(`/api/products/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST', branchId })
-
-/** The variant with exactly this barcode (already normalised), archived ones too; 404 when there is none. */
-export const lookupBarcode = (barcode: string, branchId: string | null) =>
-  apiJson<{ data: { product: { id: string } } }>(withQuery('/api/variants/lookup', { barcode }), {
-    branchId: at(branchId),
-  })
 
 export const getVariantStock = (variantId: string, signal: AbortSignal) =>
   apiJson<{ data: BranchHolding[] }>(`/api/variants/${variantId}/stock`, { signal })

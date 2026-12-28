@@ -22,4 +22,13 @@ describe('money', () => {
     expect(mulMoney('19.99', 100)).toBe('1999.00')
     expect(mulMoney('x', 1)).toBeNull()
   })
+
+  it('multiplies a four-place unit cost at full precision and rounds once', () => {
+    expect(mulMoney('0.1250', 10)).toBe('1.25')
+    expect(mulMoney('10.0049', 100)).toBe('1000.49')
+    expect(mulMoney('10.0050', 1)).toBe('10.01')
+    expect(mulMoney('-0.0050', 1)).toBe('-0.01')
+    expect(mulMoney('0.0040', 1)).toBe('0.00')
+    expect(mulMoney('12.3456', -3)).toBe('-37.04')
+  })
 })

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/session'
 
 import type { Dashboard } from '../../api'
+import { AttentionChips } from '../../shared/AttentionChips'
 import { LayoutSwitch } from '../../shared/LayoutSwitch'
 import { PlanInline } from '../../shared/PlanMeters'
 import { BriefArticle } from '../Brief/BriefArticle'
@@ -60,6 +61,8 @@ export function BranchesLayout({ data }: { data: Dashboard }) {
   return (
     <div className="flex flex-col gap-6">
       <Header data={data} />
+      {/* The count is of the branch in use; the panels below say the rest branch by branch. */}
+      <AttentionChips items={data.attention.filter((item) => item.code === 'low_stock')} />
       {branches.length === 0 ? (
         <EmptyState icon={BuildingIcon} title={t('home.branches.none')} description={t('home.branches.noneHint')} />
       ) : single ? (

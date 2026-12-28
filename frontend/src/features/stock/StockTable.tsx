@@ -1,0 +1,86 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+
+import type { Column } from '@/components/data/columns'
+import { StockDot } from '@/components/StockDot'
+import { EmptyValue } from '@/components/ui/empty-value'
+import { formatMoney } from '@/lib/money'
+import { useAuth } from '@/lib/session'
+import { productPath, variantName } from '@/lib/variants'
+
+import type { StockRow } from './api'
+
+/** A variant in the branch: product (opens it), variant, quantity with its status, reorder point, value. */
+export function useStockColumns(): Column<StockRow>[] {
+  const { t, i18n } = useTranslation()
+  const { can } = useAuth()
+
+  const value: Column<StockRow> = {
+    id: 'value',
+    header: t('stock.value'),
+    numeric: true,
+    hideable: true,
+    cell: (row) => (row.value === undefined ? <EmptyValue /> : formatMoney(row.value, i18n.language)),
+  }
+
+  return [
+    {
+      id: 'name',
+      header: t('catalog.name'),
+      card: 'title',
+      sort: 'name',
+      cell: ({ product }) => (
+        <div className="min-w-0 leading-tight">
+          <Link
+            to={productPath(product)}
+            className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
+          >
+            <bdi>{product.name}</bdi>
+          </Link>
+          {product.brand && <bdi className="block text-xs text-muted-foreground">{product.brand.name}</bdi>}
+        </div>
+      ),
+    },
+    {
+      id: 'variant',
+      header: t('catalog.variants.label'),
+      cell: ({ variant, product }) => (
+        <div className="leading-tight">
+          <bdi className="block">{variantName(variant, product.kind, t('catalog.variants.default'))}</bdi>
+          <span dir="ltr" className="block text-xs text-muted-foreground tabular-nums">
+            {variant.sku}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'barcode',
+      header: t('catalog.variants.barcode'),
+      hideBelow: 'lg',
+      hideable: true,
+      cell: ({ variant }) =>
+        variant.barcode ? (
+          <span dir="ltr" className="font-mono text-xs">
+            {variant.barcode}
+          </span>
+        ) : (
+          <EmptyValue />
+        ),
+    },
+    {
+      id: 'quantity',
+      header: t('catalog.quantity'),
+      sort: 'quantity',
+      cell: (row) => <StockDot status={row.status} quantity={row.quantity} words={row.status === 'low'} />,
+    },
+    {
+      id: 'reorder',
+      header: t('catalog.reorderPoint'),
+      numeric: true,
+      hideBelow: 'md',
+      hideable: true,
+      cell: (row) => row.reorder_point ?? <EmptyValue />,
+    },
+    ...(can('costs.view') ? [value] : []),
+  ]
+}

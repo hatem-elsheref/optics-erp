@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
-
-import type { StockStatus } from './api'
+import type { StockStatus } from '@/lib/variants'
 
 const TONE: Record<StockStatus, string> = { in: 'bg-success', low: 'bg-warning', out: 'bg-muted-foreground/50' }
 

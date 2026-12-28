@@ -142,7 +142,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 - Home (`src/features/home`): `HomePage` picks `layouts/<Name>/` from `homeLayout`; shared pieces in `shared/`
   (`facts.ts` gathers the dashboard, `sentences.ts` builds lines from i18n templates rendered by `<Say>`, `lanes.ts`
   is the timeline's pure lanes/clusters, `LayoutSwitch`, `PlanMeters`, `AttentionChips`). Never word a block the server
-  left out. Tests: fixtures in `@/test/dashboard`.
+  left out. `low_stock` is per branch and the summary is shop-wide, so `useDashboard` asks it on its own (with
+  `X-Branch-Id`, under the `stock` keys) and adds it to `attention` as `low_stock`; a new layout gets it from there. Tests: fixtures in `@/test/dashboard`.
 - PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
   `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
 
@@ -160,10 +161,22 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   a partial failure a retry PATCHes the saved product, and `variants.<i>` errors land on their row (`row` key). Existing
   variants are changed on the product page's Variants tab (⋮ → `VariantSheet`, `PATCH /api/variants/{id}`). Every
   product write calls `invalidateProducts` (catalog, and `stock` keys of every branch: `queryKeys.inEveryBranch`).
-- Money is text: `formatMoney` / `addMoney` / `mulMoney` (`@/lib/money`, whole piasters). `normaliseScan`
+- Money is text: `formatMoney` / `addMoney` / `mulMoney` (`@/lib/money`, whole piasters; `mulMoney` keeps every place
+  of a unit cost and rounds the product once). `normaliseScan`
   (`@/lib/barcode`) mirrors `Ean13::normalise`. `@/lib/optical` (`FIELDS`, `normalize`, `exact`, `formatDiopter`,
   `withMinus`, `signed`, units) is
   shared by prescriptions and the catalog. `ConfirmDialog` is in `src/components`.
+  What both catalog and stock use is in `@/lib/variants` (kinds, `variantName`, `productPath`, `lookupBarcode`),
+  `@/lib/brands` (`useAllBrands`) and `components/StockDot`.
+
+- Stock (`src/features/stock`, `products.view`): `/stock` (the active branch's levels; status `Segmented` with counts,
+  each the `meta.total` of a smallest page; value column and branch total with `costs.view`),
+  `/stock/adjustments/new` (`stock.adjust`) and `/stock/adjustments/:id` (read only). `schema.ts` mirrors
+  `StoreAdjustmentRequest` (which reasons are positive or signed; `asksCost`: a unit cost only on a line coming in and
+  with `costs.view`, without which `opening`/`found` are not offered). A save invalidates `stock.all(branchId)`.
+- `ScanLineEntry` (`src/components`) is how a document takes lines: barcode + Enter adds at once (scans are applied in
+  order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
+  scan, so the parent adds a line or one more to it. Supplier receipts reuse it.
 
 ## HTTP
 

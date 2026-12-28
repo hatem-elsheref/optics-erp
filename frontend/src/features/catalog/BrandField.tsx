@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 
 import { Combobox } from '@/components/ui/combobox'
 import { Field } from '@/components/ui/field'
+import { useAllBrands } from '@/lib/brands'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
-import { useBrands, useCreateBrand } from './hooks'
+import { useCreateBrand } from './hooks'
 import type { ProductFormValues } from './schema'
 
 /** The brand, searched; a name not there yet can be added from the list. */
@@ -13,7 +14,7 @@ export function BrandField() {
   const { t } = useTranslation()
   const { control } = useFormContext<ProductFormValues>()
   const branchId = useActiveBranch()
-  const brands = useBrands()
+  const brands = useAllBrands()
   const create = useCreateBrand()
 
   return (

@@ -6,8 +6,8 @@ import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
 import { normaliseScan } from '@/lib/barcode'
 import { useActiveBranch } from '@/lib/useActiveBranch'
+import { lookupBarcode } from '@/lib/variants'
 
-import { lookupBarcode } from './api'
 import { productPath } from './format'
 
 /**

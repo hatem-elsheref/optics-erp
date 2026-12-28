@@ -1,6 +1,7 @@
 import { CloudOffIcon, LayersIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { StockDot } from '@/components/StockDot'
 import { errorMessage } from '@/api/errors'
 import { useColumns, type Column } from '@/components/data/columns'
 import { DataTable } from '@/components/data/DataTable'
@@ -14,7 +15,6 @@ import { useListParams } from '@/lib/useListParams'
 
 import type { BranchHolding, Product } from './api'
 import { useVariantStock } from './hooks'
-import { StockDot } from './StockDot'
 import { VariantPicker } from './VariantPicker'
 
 const rowId = (row: BranchHolding) => row.branch.id

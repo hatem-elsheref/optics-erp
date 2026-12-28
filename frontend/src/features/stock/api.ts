@@ -1,0 +1,72 @@
+/**
+ * The current branch's stock. Reads and writes take the `branchId` they are about (X-Branch-Id). Cost keys are absent
+ * without `costs.view`.
+ */
+import { apiJson } from '@/api/http'
+import { withQuery, type Paged } from '@/lib/paging'
+import type { ProductKind, StockStatus } from '@/lib/variants'
+
+export const STATUSES = ['in', 'low', 'out'] as const
+
+export const STOCK_FILTERS = ['q', 'status', 'kind', 'brand_id', 'sort'] as const
+export type StockFilters = Partial<Record<(typeof STOCK_FILTERS)[number], string>>
+export type StockQuery = StockFilters & { page: string; per_page: string }
+
+/** Backend `StockLevelResource`: one variant in the branch. */
+export type StockRow = {
+  variant: { id: string; sku: string; barcode: string | null; label: string | null }
+  product: {
+    id: string
+    code: string
+    name: string
+    kind: ProductKind
+    brand: { id: string; name: string } | null
+  }
+  quantity: number
+  reorder_point: number | null
+  status: StockStatus
+  avg_cost?: string
+  value?: string
+}
+
+export const REASONS = ['opening', 'count_correction', 'damaged', 'lost', 'found', 'other'] as const
+export type Reason = (typeof REASONS)[number]
+
+/** Backend `StoreAdjustmentRequest`. `unit_cost` only on a line coming in, and only with `costs.view`. */
+export type AdjustmentBody = {
+  reason: Reason
+  adjusted_on: string
+  note: string | null
+  lines: { variant_id: string; quantity: number; unit_cost?: string }[]
+}
+
+/** Backend `AdjustmentResource`. A loss's quantity comes back negative. */
+export type Adjustment = {
+  id: string
+  number: string
+  reason: Reason
+  adjusted_on: string
+  note: string | null
+  user: { id: string; name: string }
+  branch: { id: string; name: string; code: string }
+  lines: {
+    id: string
+    variant: { id: string; sku: string; barcode: string | null; label: string | null }
+    product: { id: string; code: string; name: string }
+    quantity: number
+    unit_cost?: string | null
+  }[]
+  created_at: string
+}
+
+export const listStock = (query: StockQuery, branchId: string, signal: AbortSignal) =>
+  apiJson<Paged<StockRow>>(withQuery('/api/stock', query), { branchId, signal })
+
+export const getValuation = (signal: AbortSignal) =>
+  apiJson<{ data: { branch: { id: string }; quantity: number; value: string }[] }>('/api/stock/valuation', { signal })
+
+export const recordAdjustment = (body: AdjustmentBody, branchId: string) =>
+  apiJson<{ data: Adjustment }>('/api/stock/adjustments', { body, branchId })
+
+export const getAdjustment = (id: string, signal: AbortSignal) =>
+  apiJson<{ data: Adjustment }>(`/api/stock/adjustments/${id}`, { signal })

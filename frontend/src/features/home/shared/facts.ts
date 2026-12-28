@@ -26,6 +26,8 @@ export type Facts = {
   failedRun: FailedRun | null
   requests: { count: number; names: string[] } | null
   unassigned: { count: number; names: string[]; firstId: string | null } | null
+  /** Variants running low in the current branch. */
+  lowStock: number | null
   trialDays: number | null
   usersNear: { active: number; max: number } | null
   branchesFull: { active: number; max: number } | null
@@ -84,6 +86,7 @@ export function factsOf(data: Dashboard): Facts {
             firstId: data.unassigned_users?.[0]?.id ?? null,
           }
         : null,
+    lowStock: attentionOf(data.attention, 'low_stock')?.params.count ?? null,
     trialDays: trial ? (trial.params.days ?? 0) : null,
     usersNear: usersNear ? { active: usersNear.params.active ?? 0, max: usersNear.params.max ?? 0 } : null,
     branchesFull: branchesFull ? { active: branchesFull.params.active ?? 0, max: branchesFull.params.max ?? 0 } : null,

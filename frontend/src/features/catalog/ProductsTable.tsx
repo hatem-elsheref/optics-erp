@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { StockDot } from '@/components/StockDot'
 import type { Column } from '@/components/data/columns'
 import { Badge } from '@/components/ui/badge'
 import { formatMoney } from '@/lib/money'
 
 import type { ProductRow } from './api'
 import { productPath } from './format'
-import { StockDot } from './StockDot'
 
 /**
  * The product table: code, name and brand (opens the product), kind, price, the branch's stock, variants.

@@ -89,6 +89,14 @@ export function needLines(facts: Facts, context: Context): Line[] {
       tone: 'neutral',
     })
   }
+  if (facts.lowStock !== null) {
+    lines.push({
+      id: 'lowStock',
+      phrases: [{ key: 'home.say.lowStock', values: { n: facts.lowStock } }],
+      link: can('products.view') ? { to: '/stock?status=low', label: 'home.attention.low_stockAction' } : undefined,
+      tone: 'warning',
+    })
+  }
   if (facts.trialDays !== null) {
     lines.push({
       id: 'trial',

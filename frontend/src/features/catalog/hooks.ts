@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 
 import { queryKeys } from '@/api/queryKeys'
 import i18n from '@/i18n'
+import { brandsKey, type Brand } from '@/lib/brands'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import {
@@ -11,13 +12,11 @@ import {
   generateBarcodes,
   getProduct,
   getVariantStock,
-  listBrands,
   listMovements,
   listProducts,
   saveProduct,
   setProductArchived,
   updateVariant,
-  type Brand,
   type NewVariants,
   type ProductBody,
   type ProductQuery,
@@ -52,14 +51,6 @@ export function useProduct(id: string) {
     enabled: id !== '',
   })
 }
-
-const brandsKey = () => queryKeys.catalog.list({ brands: true })
-
-export const useBrands = () =>
-  useQuery({
-    queryKey: brandsKey(),
-    queryFn: async ({ signal }) => (await listBrands(signal)).data,
-  })
 
 /** One variant in each branch the person may work in. */
 export function useVariantStock(variantId: string) {

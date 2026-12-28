@@ -2,6 +2,7 @@ import {
   BuildingIcon,
   HistoryIcon,
   KeyRoundIcon,
+  PackageMinusIcon,
   ShieldAlertIcon,
   ShieldIcon,
   UserPlusIcon,
@@ -71,6 +72,16 @@ export function useLauncherItems(data: Dashboard): { needs: LauncherItem[]; acti
       hint: t('home.launcher.assignHint'),
       icon: UserXIcon,
       run: go(count === 1 && firstId ? `/users/${firstId}` : '/users'),
+    })
+  }
+
+  if (facts.lowStock && can('products.view')) {
+    needs.push({
+      id: 'lowStock',
+      label: t('home.launcher.lowStock'),
+      icon: PackageMinusIcon,
+      badge: facts.lowStock,
+      run: go('/stock?status=low'),
     })
   }
 

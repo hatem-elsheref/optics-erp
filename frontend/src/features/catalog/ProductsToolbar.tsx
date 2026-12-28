@@ -5,10 +5,10 @@ import type { ColumnsState } from '@/components/data/columns'
 import { DataToolbar } from '@/components/data/DataToolbar'
 import { FilterSelect } from '@/components/data/FilterSelect'
 import { SearchInput } from '@/components/data/SearchInput'
+import { useAllBrands } from '@/lib/brands'
 import type { useListParams } from '@/lib/useListParams'
 
 import { KINDS, PRODUCT_FILTERS, type ProductRow } from './api'
-import { useBrands } from './hooks'
 
 type Props = {
   params: ReturnType<typeof useListParams<(typeof PRODUCT_FILTERS)[number]>>
@@ -21,7 +21,7 @@ type Props = {
 export function ProductsToolbar({ params, columns, onScan }: Props) {
   const { t } = useTranslation()
   const { values, update } = params
-  const brands = useBrands()
+  const brands = useAllBrands()
   const active = [values.kind, values.brand_id, values.stock, values.archived].filter(Boolean).length
 
   return (

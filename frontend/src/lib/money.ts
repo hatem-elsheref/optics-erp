@@ -36,8 +36,18 @@ export function addMoney(a: string, b: string): string | null {
   return left === null || right === null ? null : fromPiasters(left + right)
 }
 
-/** `value × quantity` (a whole number) as fixed two-place text; null when not a number. */
+/**
+ * `value × quantity` (a whole number) as fixed two-place text; null when not a number. The value keeps all its places
+ * (a unit cost has four): the product is rounded once, half away from zero.
+ */
 export function mulMoney(value: string, quantity: number): string | null {
-  const units = toPiasters(value)
-  return units === null || !Number.isSafeInteger(quantity) ? null : fromPiasters(units * BigInt(quantity))
+  const match = DECIMAL.exec(value)
+  if (!match || !Number.isSafeInteger(quantity)) return null
+  const [, sign, whole = '0', fraction = ''] = match
+  const places = fraction.padEnd(2, '0')
+  const product = BigInt(whole + places) * BigInt(quantity) * (sign ? -1n : 1n)
+  const scale = 10n ** BigInt(places.length - 2)
+  const size = product < 0n ? -product : product
+  const rounded = size / scale + ((size % scale) * 2n >= scale ? 1n : 0n)
+  return fromPiasters(product < 0n ? -rounded : rounded)
 }

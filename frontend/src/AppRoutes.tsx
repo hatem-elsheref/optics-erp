@@ -28,6 +28,13 @@ const EditProductPage = lazy(async () => ({
   default: (await import('@/features/catalog/ProductFormPage')).EditProductPage,
 }))
 const ProductPage = lazy(async () => ({ default: (await import('@/features/catalog/ProductPage')).ProductPage }))
+const StockPage = lazy(async () => ({ default: (await import('@/features/stock/StockPage')).StockPage }))
+const NewAdjustmentPage = lazy(async () => ({
+  default: (await import('@/features/stock/AdjustmentPage')).NewAdjustmentPage,
+}))
+const AdjustmentPage = lazy(async () => ({
+  default: (await import('@/features/stock/AdjustmentPage')).AdjustmentPage,
+}))
 // The customer page shows the prescriptions feature's timeline in its tab: put together here.
 const CustomerPage = lazy(async () => {
   const [{ CustomerPage: Page }, { PrescriptionTimeline }] = await Promise.all([
@@ -89,6 +96,13 @@ export function AppRoutes() {
               <Route path={`${screens.products.path}/:id/edit`} element={<EditProductPage />} />
             </Route>
             <Route path={`${screens.products.path}/:id`} element={<ProductPage />} />
+          </Route>
+          <Route element={<RequirePermission permission={screens.stock.permission} />}>
+            <Route path={screens.stock.path} element={<StockPage />} />
+            <Route element={<RequirePermission permission="stock.adjust" />}>
+              <Route path={`${screens.stock.path}/adjustments/new`} element={<NewAdjustmentPage />} />
+            </Route>
+            <Route path={`${screens.stock.path}/adjustments/:id`} element={<AdjustmentPage />} />
           </Route>
           <Route element={<RequirePermission permission="customers.view" />}>
             <Route element={<RequirePermission permission="prescriptions.create" />}>
