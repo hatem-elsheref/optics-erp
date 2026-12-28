@@ -642,14 +642,17 @@
       "auth": {
         "login": "Signed in",
         "login_failed": "Failed sign-in",
-        "password_changed": "Changed own password"
+        "password_changed": "Changed own password",
+        "logout": "Signed out",
+        "password_reset_requested": "Asked to reset password"
       },
       "user": {
         "created": "User added",
         "updated": "User edited",
         "password_reset": "User password reset",
         "activated": "User activated",
-        "deactivated": "User deactivated"
+        "deactivated": "User deactivated",
+        "password_request_dismissed": "Dismissed a password request"
       },
       "role": {
         "created": "Role added",
@@ -666,7 +669,8 @@
         "onboarded": "Shop created",
         "suspended": "Shop suspended",
         "activated": "Shop activated",
-        "limits_changed": "Shop limits changed"
+        "limits_changed": "Shop limits changed",
+        "password_reset": "Password reset by the platform"
       }
     },
     "fields": {

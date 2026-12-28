@@ -642,14 +642,17 @@
       "auth": {
         "login": "تسجيل دخول",
         "login_failed": "محاولة دخول فاشلة",
-        "password_changed": "تغيير كلمة المرور"
+        "password_changed": "تغيير كلمة المرور",
+        "logout": "تسجيل خروج",
+        "password_reset_requested": "طلب استعادة كلمة المرور"
       },
       "user": {
         "created": "إضافة مستخدم",
         "updated": "تعديل مستخدم",
         "password_reset": "تغيير كلمة مرور مستخدم",
         "activated": "تفعيل مستخدم",
-        "deactivated": "إيقاف مستخدم"
+        "deactivated": "إيقاف مستخدم",
+        "password_request_dismissed": "تجاهل طلب كلمة مرور"
       },
       "role": {
         "created": "إضافة دور",
@@ -666,7 +669,8 @@
         "onboarded": "إنشاء المحل",
         "suspended": "إيقاف اشتراك المحل",
         "activated": "تفعيل اشتراك المحل",
-        "limits_changed": "تغيير حدود الاشتراك"
+        "limits_changed": "تغيير حدود الاشتراك",
+        "password_reset": "تغيير كلمة المرور من المنصة"
       }
     },
     "fields": {
