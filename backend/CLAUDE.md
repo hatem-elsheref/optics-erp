@@ -197,7 +197,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   cost, taken back out of it (kept at quantity 0, never below 0).
 - Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (index); `->forField('lines.0.quantity')` renames
   the field: `StockInsufficient` `stock_insufficient` (`params.available`, field `quantity`), `VariantNotStockable`
-  `product_ordered_no_stock` / `product_archived` (field `variant_id`).
+  `product_ordered_no_stock` (every move) / `product_archived` (inbound only: leftover stock can still go out), field
+  `variant_id`.
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,

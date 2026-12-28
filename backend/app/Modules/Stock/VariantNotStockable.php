@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Stock;
 
-/** The variant's product holds no stock: `product_ordered_no_stock` or `product_archived`, on field `variant_id`. */
+/**
+ * The variant's product takes no such move, on field `variant_id`: `product_ordered_no_stock` (holds no stock at all) or
+ * `product_archived` (nothing more comes in; what is there may still go out).
+ */
 final class VariantNotStockable extends StockRefusal
 {
     public function __construct(string $variantId, string $code, int $move = 0, string $field = 'variant_id')

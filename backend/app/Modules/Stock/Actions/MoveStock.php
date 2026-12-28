@@ -90,7 +90,8 @@ final class MoveStock
                 throw new VariantNotStockable($move->variantId, 'product_ordered_no_stock', $i);
             }
 
-            if ($product->archived_at !== null) {
+            // What is left of an archived product can still be taken out.
+            if ($product->archived_at !== null && $move->type->isInbound()) {
                 throw new VariantNotStockable($move->variantId, 'product_archived', $i);
             }
         }

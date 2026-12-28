@@ -161,16 +161,30 @@ it('answers stock_insufficient with what is available', function () {
     }
 });
 
-it('refuses ordered and archived products', function (array $product, string $code) {
-    $variant = stocked('V-0000009', $product);
+it('refuses every move of an ordered product', function (MovementType $type) {
+    $variant = stocked('V-0000009', ['kind' => 'spectacle_lens', 'stock_mode' => 'ordered']);
 
-    expect(fn () => moveStock(move(MovementType::Receipt, 1, '1.0000', $variant)))
-        ->toThrow(fn (ApiError $e) => expect($e->errorCode)->toBe($code));
+    expect(fn () => moveStock(move($type, 1, '1.0000', $variant)))
+        ->toThrow(fn (ApiError $e) => expect($e->errorCode)->toBe('product_ordered_no_stock'));
     expect(levelOf($variant))->toBeNull()->and(StockMovement::query()->count())->toBe(0);
-})->with([
-    'ordered' => [['kind' => 'spectacle_lens', 'stock_mode' => 'ordered'], 'product_ordered_no_stock'],
-    'archived' => [['archived_at' => '2026-01-01 00:00:00'], 'product_archived'],
-]);
+})->with(MovementType::cases());
+
+it('takes nothing more into an archived product', function (MovementType $type) {
+    $this->variant->product->update(['archived_at' => now()]);
+
+    expect(fn () => moveStock(move($type, 1, '1.0000')))
+        ->toThrow(fn (ApiError $e) => expect($e->errorCode)->toBe('product_archived'));
+    expect(levelOf())->toBeNull()->and(StockMovement::query()->count())->toBe(0);
+})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => $type->isInbound())));
+
+it('lets what is left of an archived product go out', function (MovementType $type) {
+    moveStock(move(MovementType::Receipt, 2, '10.0000'));
+    $this->variant->product->update(['archived_at' => now()]);
+
+    moveStock(move($type, 2));
+
+    expect(levelOf()->quantity)->toBe(0)->and(StockMovement::query()->count())->toBe(2);
+})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => ! $type->isInbound())));
 
 it('refuses a move that makes no sense', function (Closure $move) {
     expect(fn () => moveStock($move()))->toThrow(InvalidArgumentException::class);
