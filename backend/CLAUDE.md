@@ -225,7 +225,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   sort=name|quantity` with `-`, paged): one row per variant that has moved in the branch, archived ones only while some
   is left (`status=out` also lists never-moved active variants of active stocked products that have a reorder point); `reorder_point` = branch's, else variant's, else product's; `status` as the catalog's `stock` filter (`low`:
   some, at or under it; `in` filter includes low). `meta.counts {in, low, out}`:
-  what each status lists under the same `q, kind, brand_id` (the asked `status` ignored), one grouped read. `GET /api/variants/{id}/stock`: one row per branch the person may
+  what each status lists under the same `q, kind, brand_id` (the asked `status` ignored). `BranchStock` reads them first
+  and hands them to `paginate()` as the total. Reads that only list what has a level drive from `stock_levels`
+  (`straightJoin`: MySQL would start from the catalog); `status=out` adds what never moved by subtraction, sorts ids
+  alone, and by name only up to where the page ends (`endingByName`). `GET /api/variants/{id}/stock`: one row per branch the person may
   work in, zeros included. `GET /api/variants/{id}/movements?branch_id=` (default the current branch; not allowed: 403
   `branch_forbidden`; paged, newest first): `source {type, id, number, date}`, read once per type. `GET
   /api/stock/valuation` (`costs.view`): `data[] {branch, quantity, value}` per allowed branch, `meta.totals`.
@@ -266,6 +269,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 
 ## Checks
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
+- Timings on a large shop (50,000 variants): `vendor/bin/pest tests/Perf --group=perf` (not part of `composer check`).
+  A stock or catalog read over ~150 ms there is worth a look.
 - New shop: `php artisan migrate && php artisan platform:onboard <name> --owner-name= --owner-phone= --branch-name= --branch-code=`
   (served at `<name>.optics.test`; prints the owner's password once). Manage: `platform:tenants`, `platform:suspend <name>`,
   `platform:activate <name>`, `platform:limits <name> --max-branches= --max-users= --trial-ends=YYYY-MM-DD`.

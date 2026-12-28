@@ -84,7 +84,7 @@
         "check": [
             "@lint",
             "@analyse",
-            "pest"
+            "pest --exclude-group=perf"
         ]
     },
     "extra": {

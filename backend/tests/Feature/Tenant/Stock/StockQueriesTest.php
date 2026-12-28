@@ -95,8 +95,8 @@ describe('GET /api/stock', function () {
             ->assertJsonPath('data.2.reorder_point', 0);
         $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'stock_levels'));
 
-        // The page's count, the page and the status counts, however many rows.
-        expect($reads)->toHaveCount(3)->and($response->json('data'))->toHaveCount(3);
+        // The counts (which hold the page's total), where the page ends, its ids and its rows, however many there are.
+        expect($reads)->toHaveCount(4)->and($response->json('data'))->toHaveCount(3);
 
         foreach (['', '?status=in', '?status=low'] as $query) {
             $skus = array_column(array_column(stockGet('/stock'.$query)->json('data'), 'variant'), 'sku');
@@ -109,6 +109,49 @@ describe('GET /api/stock', function () {
         $this->actingAs(stockClerk(['stock.adjust']), 'sanctum');
         stockGet('/stock')->assertForbidden();
     });
+});
+
+it('pages the out list the same however it finds where a page ends', function () {
+    $expected = [];
+
+    // Names out of order and shared, products with several variants, and some with nothing out between them.
+    foreach (range(1, 30) as $i) {
+        $name = sprintf('Out %02d', ($i * 7) % 13);
+        $product = shelfVariant("O-{$i}", ['name' => $name, 'reorder_point' => $i % 5 === 0 ? null : 1])->product;
+        $second = $product->variants()->create(['sku' => "O-{$i}b", 'signature' => "O-{$i}b"]);
+
+        if ($i % 5 !== 0) {
+            foreach ([...$product->variants()->pluck('id')] as $id) {
+                $expected[] = [$name, $id];
+            }
+        } elseif ($i % 10 === 0) {
+            // Moved and emptied: out though nothing says to keep it.
+            stockUp($this->branch, $second, 1, '1', false);
+            $expected[] = [$name, $second->id];
+        }
+    }
+
+    foreach (['name' => 1, '-name' => -1] as $sort => $direction) {
+        usort($expected, fn (array $a, array $b): int => $direction * strcmp($a[0], $b[0]) ?: strcmp($a[1], $b[1]));
+        $listed = [];
+
+        foreach (range(1, 7) as $page) {
+            $response = stockGet("/stock?q=Out&status=out&per_page=10&page={$page}&sort={$sort}")->assertOk()
+                ->assertJsonPath('meta.total', count($expected));
+            $listed = [...$listed, ...array_column(array_column($response->json('data'), 'variant'), 'id')];
+        }
+
+        expect($listed)->toBe(array_column($expected, 1), $sort);
+    }
+
+    $byId = array_column($expected, 1);
+    sort($byId);
+
+    foreach (['quantity', '-quantity'] as $sort) {
+        $response = stockGet("/stock?q=Out&status=out&per_page=10&page=2&sort={$sort}")->assertOk();
+
+        expect(array_column(array_column($response->json('data'), 'variant'), 'id'))->toBe(array_slice($byId, 10, 10), $sort);
+    }
 });
 
 describe('GET /api/stock meta.counts', function () {
@@ -136,8 +179,8 @@ describe('GET /api/stock meta.counts', function () {
         stockGet('/stock?status=low')->assertOk();
         $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'stock_levels'));
 
-        // The page's count, the page and the counts.
-        expect($reads)->toHaveCount(3);
+        // The counts, which hold the page's total, and the page.
+        expect($reads)->toHaveCount(2);
     });
 });
 

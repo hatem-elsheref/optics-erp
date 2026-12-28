@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Stock\Queries;
 
 use App\Modules\Catalog\Enums\StockMode;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Data\StockFilters;
 use App\Modules\Stock\Enums\StockStatus;
@@ -17,6 +18,7 @@ use App\Shared\Text\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 
 /**
  * What the current branch holds: a row for every variant that has ever moved there, except archived ones with nothing
@@ -38,24 +40,105 @@ final class BranchStock
     /** Running low: some left of something still sold, at or under its reorder point (none: never low). */
     private const LOW = 'l.quantity > 0 and not '.self::ARCHIVED.' and l.quantity <= '.self::REORDER_POINT;
 
+    /** Meant to be on the shelf even if it never was: still sold, stocked, with a reorder point of its own or the product's. */
+    private const KEPT = 'not '.self::ARCHIVED.' and p.stock_mode = ?'
+        .' and coalesce(product_variants.reorder_point, p.reorder_point) is not null';
+
     public function __construct(private readonly CurrentBranch $branch) {}
 
-    /** @return LengthAwarePaginator<int, ProductVariant> */
-    public function handle(StockFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
+    /**
+     * A page of the list and, beside it, how many rows each status lists under the same search, kind and brand (the
+     * status asked for is ignored). The counts are read first: they hold the page's total, so it is not counted twice.
+     *
+     * @return array{page: LengthAwarePaginator<int, ProductVariant>, counts: array{in: int, low: int, out: int}}
+     */
+    public function handle(StockFilters $filters, int $perPage = PageList::DEFAULT_SIZE): array
     {
-        $rows = $this->rows($filters->status)
-            ->select('product_variants.*')
-            ->selectRaw(self::QUANTITY.' as quantity')
+        $totals = $this->totals($filters);
+        $total = $totals[$filters->status->value ?? 'all'];
+
+        // `out` sorts most of the catalog (all that never moved), so it sorts ids alone and reads the page's rows after.
+        $deferred = $filters->status === StockStatus::Out;
+        $rows = $this->rows($filters->status)->select('product_variants.id')->selectRaw(self::QUANTITY.' as quantity');
+
+        $this->narrow($rows, $filters);
+
+        if ($filters->sort->column !== 'quantity') {
+            $rows->orderBy('p.name', $filters->sort->direction);
+
+            if ($deferred) {
+                $this->endingByName($rows, $filters, Paginator::resolveCurrentPage() * $perPage);
+            }
+        } elseif (! $deferred) {
+            // Every `out` row holds 0: by quantity they are in id order, which need not be sorted for.
+            $rows->orderBy('quantity', $filters->sort->direction);
+        }
+
+        $rows->orderBy('product_variants.id');
+
+        $page = $deferred
+            ? $this->withRows($rows->paginate($perPage, total: $total), $filters->status)
+            : $this->described($rows)->paginate($perPage, total: $total);
+
+        return ['page' => $page, 'counts' => ['in' => $totals['in'], 'low' => $totals['low'], 'out' => $totals['out']]];
+    }
+
+    /**
+     * Keeps the `out` rows, in name order, to the names the page can reach: the name of the `$last`th product that has
+     * such a row. Each of those products has at least one, so the first `$last` rows are all at names no later than its
+     * own. Found by walking the products in order, so the rest of the catalog is neither read nor sorted.
+     *
+     * @param  Builder<ProductVariant>  $rows
+     */
+    private function endingByName(Builder $rows, StockFilters $filters, int $last): void
+    {
+        $listed = $this->rows(StockStatus::Out)->whereColumn('product_variants.product_id', 'walked.id')
+            ->selectRaw('1');
+        $this->narrow($listed, $filters);
+        $direction = $filters->sort->direction;
+
+        $name = Product::query()->from('products as walked')->whereExists($listed->toBase())
+            ->orderBy('walked.name', $direction)->offset($last - 1)->limit(1)->value('walked.name');
+
+        // Fewer such products than that: every name is reached.
+        if ($name !== null) {
+            $rows->where('p.name', $direction === 'desc' ? '>=' : '<=', $name);
+        }
+    }
+
+    /**
+     * What a row of the list shows, selected beside the variant.
+     *
+     * @param  Builder<ProductVariant>  $rows
+     * @return Builder<ProductVariant>
+     */
+    private function described(Builder $rows): Builder
+    {
+        return $rows->addSelect('product_variants.*')
             ->selectRaw('coalesce(l.avg_cost, 0.0000) as avg_cost')
             ->selectRaw(self::REORDER_POINT.' as effective_reorder_point')
             ->selectRaw(self::ARCHIVED.' as is_archived')
             ->with('product.brand:id,name');
+    }
 
-        $this->narrow($rows, $filters);
+    /**
+     * The page's ids made into its rows, in the same order.
+     *
+     * @param  LengthAwarePaginator<int, ProductVariant>  $page
+     * @return LengthAwarePaginator<int, ProductVariant>
+     */
+    private function withRows(LengthAwarePaginator $page, ?StockStatus $status): LengthAwarePaginator
+    {
+        $ids = collect($page->items())->map(fn (ProductVariant $variant): string => $variant->id);
+        $found = $this->described($this->rows($status)->selectRaw(self::QUANTITY.' as quantity'))
+            ->whereIn('product_variants.id', $ids->all())->get()->keyBy('id');
 
-        $column = $filters->sort->column === 'quantity' ? 'quantity' : 'p.name';
-
-        return $rows->orderBy($column, $filters->sort->direction)->orderBy('product_variants.id')->paginate($perPage);
+        return new Paginator(
+            $ids->map(fn (string $id) => $found->get($id))->filter()->values(),
+            $page->total(),
+            $page->perPage(),
+            $page->currentPage(),
+        );
     }
 
     /**
@@ -68,9 +151,7 @@ final class BranchStock
     public function lowCountByBranch(array $branchIds): array
     {
         // Raw joins across the branches asked for: the caller says which the reader may see.
-        $counts = ProductVariant::query()
-            ->join('products as p', 'p.id', '=', 'product_variants.product_id')
-            ->join('stock_levels as l', 'l.variant_id', '=', 'product_variants.id')
+        $counts = $this->fromLevels()
             ->whereIn('l.branch_id', $branchIds)
             ->whereRaw(self::LOW)
             ->groupBy('l.branch_id')
@@ -88,30 +169,52 @@ final class BranchStock
     }
 
     /**
-     * How many rows each status lists under the other filters (the status asked for is ignored), in one read.
+     * The levels and what they are of, read in that order: a branch holds far fewer variants than the catalog has, and
+     * left to choose, MySQL starts from the products and looks every variant up.
      *
-     * @return array{in: int, low: int, out: int}
+     * @return Builder<ProductVariant>
      */
-    public function counts(StockFilters $filters): array
+    private function fromLevels(): Builder
     {
-        // Every row any status may list: `out` alone takes in what never moved here.
-        $rows = $this->rows(StockStatus::Out, anyQuantity: true);
-        $this->narrow($rows, $filters);
+        return ProductVariant::query()
+            ->from('stock_levels as l')
+            ->straightJoin('product_variants', 'product_variants.id', '=', 'l.variant_id')
+            ->straightJoin('products as p', 'p.id', '=', 'product_variants.product_id');
+    }
 
-        $counts = $rows->toBase()
+    /**
+     * What each status lists (`all`: every variant that has moved here). `out` is the empty levels plus what is meant to
+     * be kept and never moved: all that is meant to be kept, less what of it has a level, so that the whole catalog is
+     * never matched against the levels.
+     *
+     * @return array{all: int, in: int, low: int, out: int}
+     */
+    private function totals(StockFilters $filters): array
+    {
+        $levels = $this->rows(null);
+        $this->narrow($levels, $filters);
+        $kept = [StockMode::Stocked->value];
+
+        $moved = $levels->toBase()
+            ->selectRaw('count(*) as all_count')
             ->selectRaw('coalesce(sum(l.quantity > 0), 0) as in_count')
             ->selectRaw('coalesce(sum('.self::LOW.'), 0) as low_count')
-            ->selectRaw(
-                'coalesce(sum('.self::QUANTITY.' = 0 and (l.variant_id is not null'
-                .' or (p.stock_mode = ? and '.self::REORDER_POINT.' is not null))), 0) as out_count',
-                [StockMode::Stocked->value],
-            )
+            ->selectRaw('coalesce(sum(l.quantity = 0), 0) as empty_count')
+            ->selectRaw('coalesce(sum('.self::KEPT.'), 0) as kept_count', $kept)
             ->first();
 
+        $catalog = ProductVariant::query()
+            ->join('products as p', 'p.id', '=', 'product_variants.product_id')
+            ->whereRaw(self::KEPT, $kept);
+        $this->narrow($catalog, $filters);
+
+        $neverMoved = max(0, $catalog->count() - (int) ($moved->kept_count ?? 0));
+
         return [
-            'in' => (int) ($counts->in_count ?? 0),
-            'low' => (int) ($counts->low_count ?? 0),
-            'out' => (int) ($counts->out_count ?? 0),
+            'all' => (int) ($moved->all_count ?? 0),
+            'in' => (int) ($moved->in_count ?? 0),
+            'low' => (int) ($moved->low_count ?? 0),
+            'out' => (int) ($moved->empty_count ?? 0) + $neverMoved,
         ];
     }
 
@@ -120,31 +223,27 @@ final class BranchStock
      *
      * @return Builder<ProductVariant>
      */
-    private function rows(?StockStatus $status, bool $anyQuantity = false): Builder
+    private function rows(?StockStatus $status): Builder
     {
-        $rows = ProductVariant::query()
-            ->join('products as p', 'p.id', '=', 'product_variants.product_id')
-            // A raw join: it narrows to the branch itself.
-            ->leftJoin('stock_levels as l', fn (JoinClause $join) => $join
-                ->on('l.variant_id', '=', 'product_variants.id')
-                ->where('l.branch_id', $this->branch->id()))
-            ->where(fn (Builder $query) => $query->where('l.quantity', '>', 0)->orWhereRaw('not '.self::ARCHIVED));
+        $branch = $this->branch->id();
 
-        if ($status !== StockStatus::Out) {
-            $rows->whereNotNull('l.variant_id');
-        }
+        // Raw joins: each narrows to the branch itself. Only `out` lists variants without a level.
+        $rows = $status === StockStatus::Out
+            ? ProductVariant::query()
+                ->join('products as p', 'p.id', '=', 'product_variants.product_id')
+                ->leftJoin('stock_levels as l', fn (JoinClause $join) => $join
+                    ->on('l.variant_id', '=', 'product_variants.id')
+                    ->where('l.branch_id', $branch))
+            : $this->fromLevels()->where('l.branch_id', $branch);
 
-        if ($anyQuantity) {
-            return $rows;
-        }
+        $rows->where(fn (Builder $query) => $query->where('l.quantity', '>', 0)->orWhereRaw('not '.self::ARCHIVED));
 
         match ($status) {
             StockStatus::In => $rows->where('l.quantity', '>', 0),
             StockStatus::Low => $rows->whereRaw(self::LOW),
             StockStatus::Out => $rows->whereRaw(self::QUANTITY.' = 0')
-                ->where(fn (Builder $query) => $query->whereNotNull('l.variant_id')->orWhere(fn (Builder $never) => $never
-                    ->where('p.stock_mode', StockMode::Stocked->value)
-                    ->whereRaw(self::REORDER_POINT.' is not null'))),
+                ->where(fn (Builder $query) => $query->whereNotNull('l.variant_id')
+                    ->orWhereRaw(self::KEPT, [StockMode::Stocked->value])),
             null => null,
         };
 
