@@ -76,7 +76,8 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   Type scale is fixed (`text-xs`…`text-3xl`, ~1.125); numbers are tabular everywhere.
 - Appearance (Settings, per browser): one store, `@/lib/appearance` (`useAppearance()`, `setAppearance()`,
   `resetAppearance()`), stored as `optics.appearance`: mode (dark/light/system), theme colour (preset id or hex,
-  made readable by `@/lib/accent`), font (Tajawal default, Cairo), sidebar look and width, density, text size. It
+  made readable by `@/lib/accent`), font (Tajawal default, Cairo), sidebar look and width, density, text size, and
+  `homeLayout` (Home: brief by default, timeline, launcher, branches, classic). It
   sets `light`, `data-density`, `data-font`, `--text-scale` and an accent `<style>` on `<html>`; `index.html` repeats
   that before paint (keep the two in step). `useTheme()` / `toggleTheme()` from `@/lib/theme` are the quick dark/light
   toggle over it. Heights that follow density are `h-(--row-h)`, `h-(--head-h)`, `h-(--control-h)`, `h-(--nav-h)`.
@@ -120,6 +121,10 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   after any 403 `errors.auth[0].code = password_change_required`, reported by `onPasswordChangeRequired`)
   `RequireAuth` holds the person on `/change-password` (outside the shell). New-password rules, strength and the
   temporary-password generator are in `@/lib/password`; `PasswordChecklist` / `StrengthMeter` in `src/components`.
+- Home (`src/features/home`): `HomePage` picks `layouts/<Name>/` from `homeLayout`; shared pieces in `shared/`
+  (`facts.ts` gathers the dashboard, `sentences.ts` builds lines from i18n templates rendered by `<Say>`, `lanes.ts`
+  is the timeline's pure lanes/clusters, `LayoutSwitch`, `PlanMeters`, `AttentionChips`). Never word a block the server
+  left out. Tests: fixtures in `@/test/dashboard`.
 - PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
   `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
 

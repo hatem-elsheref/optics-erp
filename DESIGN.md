@@ -355,3 +355,44 @@ Teal hairline and 6 percent teal fill, a store icon on a teal tile, the branch n
 - **Selects:** Headless UI listbox/combobox with type-to-filter, groups, hint line and picture slot; multi-select shows chips.
 - **Inputs:** every text field has a translated placeholder; leading icon on the inline-start side; focus is a border-colour shift with at most a faint glow — no thick outline.
 - **Avatars:** initials on a soft per-person colour (`--avatar-1..6`); the accent is reserved for the signed-in person.
+
+## Home layouts (added 2026-12-28)
+
+The owner asked for a Home that is not a dashboard template, and to choose it himself. Settings > Appearance >
+**Home layout** (`homeLayout` in the appearance store, per device, reset by "restore defaults") offers five, each a
+`ChoiceCard` with a `HomeLayoutThumb` drawn in the real tokens; the same five sit behind a small layout button on every
+layout's header (a popover, chosen in place). All five read one request, `GET /api/dashboard`
+(`.superpowers/home-layouts-contract.md`), and **every number is one the server sent**: a block missing for the viewer
+makes no tile, no sentence, no zero.
+
+- **Brief** (default for new devices): an editorial column, max 44rem. Kicker ("موجز اليوم", a hairline, the Cairo date
+  and time), a **Display** headline (`text-4xl`, 800, 36px — Home's written headlines only) built from the part of the
+  day, calm or "worth a look" (any warning item), and how many things wait; a muted lead (events since the first one,
+  failed attempts in warning, or "mostly sign-ins" only when true); numbered sections "01 ما يحتاجك" (one sentence per
+  item, a dot by tone, the fix as an underlined accent link at the sentence's end) and "02 ما حدث" (one paragraph). A
+  288px rail: first steps as a checklist, the plan, a footnote saying the brief is written from what the system records.
+- **Timeline**: meta line, the day in one headline sentence (greeting, then clauses joined "، … و…"; figures that
+  matter in the accent, warnings in amber), attention chips, then the day card: an axis in the reading direction from
+  the hour of the first event to the next hour after now, hour lines dashed, the rest of the hour hatched, a 2px accent
+  "now" line with its time, and three lanes — sign-ins (accent dots; other auth events hollow), failed attempts
+  (amber), admin (quiet ink, labelled with time and name while there are ≤ 6). Back-to-back failed attempts on one
+  account (≤ 10 minutes apart) are one amber pill, and the longest gets a callout (count, account, from–to, review
+  link). Below md the axis stands up: hours newest first, repeats folded (×n), five lines an hour. Latest events and the
+  plan close the page. Without audit.view: a calm note in place of the card; chips and plan stay.
+- **Launcher**: "ماذا تريد أن تفعل؟" centred over an always-open command panel (cmdk): "يحتاجك الآن" (warning tiles with
+  their count), actions with single keys (N, B, R, L; they act when no field has the focus, never right after `g`), and
+  "قريبًا" modules as dashed chips with no numbers. Typing filters like Ctrl+K and adds every screen; Enter runs, Esc
+  clears. The input takes the focus on desktop only. A live ticker of today's events runs along the foot.
+- **Branches**: "فروعك" with the plan inline (branches as countable segments). Each branch is a storefront card: an
+  accent **awning** (`.awning`, a scalloped two-tone mask, the page's only ornament; muted for a switched-off branch),
+  name and code, first sign-in of the day, "your branch" badge; staff present today (success dot on the avatar, first
+  sign-in time / failed attempts in amber / "not yet"), the day by hour as bars (current hour lit, failed on top in
+  amber), the latest event, branch attention, and footer links. One branch sits beside a 19rem column of empty plan
+  places (dashed, hatched, "add a branch") and the unassigned strip; several form a 2-up grid with the places below.
+  Without users.manage it explains itself in one calm line and shows the brief instead.
+- **Classic**: the previous dashboard, unchanged.
+
+Rules: sentences come from i18n templates with Arabic plural forms (zero, one, two, few, many, other) and English
+equivalents, marked `<b>` (a name or figure), `<w>` (warning) and `<a>` (the figure that matters); user text is stripped
+of `<>` before it enters a template. Each layout has a skeleton of its own shape, keeps the layout button while loading,
+and shares one failure state (greeting, button, retry). Motion is the house `appear` and `rowEnter`, nothing more.
