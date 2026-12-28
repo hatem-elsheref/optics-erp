@@ -55,6 +55,22 @@ it('numbers per branch and year of the document date', function () {
         ->assertJsonPath('data.adjusted_on', '2020-03-01');
 });
 
+it('writes all the lines in one insert, in the order entered', function () {
+    DB::connection('tenant')->enableQueryLog();
+    $response = adjust('opening', [
+        ['variant_id' => $this->second->id, 'quantity' => 1, 'unit_cost' => '1'],
+        ['variant_id' => $this->first->id, 'quantity' => 2, 'unit_cost' => '1'],
+        ['variant_id' => $this->second->id, 'quantity' => 3, 'unit_cost' => '1'],
+    ])->assertCreated();
+    $inserts = array_filter(
+        DB::connection('tenant')->getQueryLog(),
+        fn (array $q): bool => str_starts_with($q['query'], 'insert into `stock_adjustment_lines`'),
+    );
+
+    expect($inserts)->toHaveCount(1)
+        ->and(array_column($response->json('data.lines'), 'quantity'))->toBe([1, 2, 3]);
+});
+
 it('moves out what is damaged or lost, and signs corrections', function () {
     stockUp($this->branch, $this->first, 10, '50');
 

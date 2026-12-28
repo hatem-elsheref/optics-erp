@@ -11,6 +11,8 @@ use App\Modules\Stock\Data\AdjustmentData;
 use App\Modules\Stock\Data\AdjustmentLineData;
 use App\Modules\Stock\Data\Move;
 use App\Modules\Stock\Models\StockAdjustment;
+use App\Modules\Stock\Models\StockAdjustmentLine;
+use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Stock\StockRefusal;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Documents\AllocateDocumentNumber;
@@ -65,13 +67,7 @@ final class RecordAdjustment
         ), $data->lines));
 
         // After the moves: an inbound line without a cost came in at the average found under the lock.
-        foreach ($movements as $movement) {
-            $adjustment->lines()->create([
-                'variant_id' => $movement->variant_id,
-                'quantity' => $movement->quantity,
-                'unit_cost' => $movement->quantity > 0 ? $movement->unit_cost : null,
-            ]);
-        }
+        $this->insertLines($adjustment, $movements);
 
         $this->audit->handle(new AuditEntry(
             event: 'stock.adjusted',
@@ -81,5 +77,30 @@ final class RecordAdjustment
         ));
 
         return $adjustment;
+    }
+
+    /**
+     * All at once, one line per movement in the same order, so the level rows are not held for a query per line.
+     *
+     * @param  list<StockMovement>  $movements
+     */
+    private function insertLines(StockAdjustment $adjustment, array $movements): void
+    {
+        $rows = array_map(static function (StockMovement $movement) use ($adjustment): array {
+            $line = new StockAdjustmentLine;
+
+            // Ids made in order, which is the order the lines are read back in.
+            return $line->forceFill([
+                'id' => $line->newUniqueId(),
+                'adjustment_id' => $adjustment->id,
+                'variant_id' => $movement->variant_id,
+                'quantity' => $movement->quantity,
+                'unit_cost' => $movement->quantity > 0 ? $movement->unit_cost : null,
+            ])->getAttributes();
+        }, $movements);
+
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            StockAdjustmentLine::query()->insert($chunk);
+        }
     }
 }
