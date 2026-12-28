@@ -25,7 +25,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
   `role_system`, `role_in_use`, `beyond_own`, `branches_required`, `last_owner`, `self_deactivate`, `self_password`,
   `phone_invalid`, `password_like_login`, `different`, `password_change_required` (403), `not_pending`,
-  `login_required`, `username_phone_like`, `invalid_credentials`, `too_many_attempts` (429), `unauthenticated` (401),
+  `login_required`, `username_phone_like`, `contact_required`, `holder_change_required`, `invalid_credentials`,
+  `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
   `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
@@ -64,8 +65,14 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `GET /api/users`: `q` (name, username, phone as `010…` or `+20…`; `search` is its old name), `role_id`, `branch_id`
   (assigned), `status`, `sort` = `name` (default)|`created_at`|`last_login_at` (never signed in sorts as oldest).
 - `GET /api/branches`: `q` (name, code), `status`, `sort` = `code` (default)|`name`|`created_at`. `GET /api/roles`: `q` (name).
-- `GET /api/users/export`, `GET /api/audit/export`: the list's permission, filters and reach. `CsvDownload`: UTF-8 BOM,
-  headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000 rows (cut off silently), text starting
+- `GET /api/customers` (`customers.view`, tenant-wide): `q` (≥2 characters: code prefix, `name_search` contains the
+  `ArabicSearch` form, and with ≥4 digits those digits in `mobile_search`/`mobile_alt_search`, bringing the rest of a
+  matching family; exact code/phone first), `due` = `overdue|this_month` (Cairo), `has_family`, `archived` (1/0,
+  true/false; default only active), `sort` = `-created_at` (default)|`name`|`code`|`last_exam`. `GET /api/customers/lookup?phone=`
+  (exact number, own or alternative, ≤10). Customer writes need `X-Branch-Id`; phones go through `Phone::parse` in the
+  request (`phone_invalid`) and the model hook (blank = null; `Phone::searchDigits` drops a leading `00`).
+- `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
+  reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000 rows (cut off silently), text starting
   `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting writes **no** audit event.
 
 ## Dashboard

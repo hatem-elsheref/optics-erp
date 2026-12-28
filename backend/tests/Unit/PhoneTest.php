@@ -46,5 +46,18 @@ it('reduces a number to the digits to search for', function (string $raw, string
     ['2010', '2010'],
     ['+44 20 7946 0958', '442079460958'],
     ['0223456789', '0223456789'],
+    // 00 is the + typed another way, so 0044… finds +44… and the other way round; short last digits stay.
+    ['0044 20 7946 0958', '442079460958'],
+    ['00442079', '442079'],
+    ['0012', '0012'],
+    ['00123', '00123'],
     ['abc', ''],
+]);
+
+it('masks a number for the audit trail', function (string $phone, string $masked) {
+    expect(Phone::mask($phone))->toBe($masked);
+})->with([
+    ['+201012345678', '+20…78'],
+    ['+442079460958', '+44…58'],
+    ['123456', '123…56'],
 ]);

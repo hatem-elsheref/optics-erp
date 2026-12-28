@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'active' => 'نشط',
     'inactive' => 'موقوف',
+    'yes' => 'نعم',
+    'no' => 'لا',
     'separator' => '، ',
     'users' => [
         'name' => 'الاسم',
@@ -14,6 +16,19 @@ return [
         'branches' => 'الفروع',
         'status' => 'الحالة',
         'last_login_at' => 'آخر دخول',
+        'created_at' => 'تاريخ الإنشاء',
+    ],
+    'customers' => [
+        'code' => 'الكود',
+        'name' => 'الاسم',
+        'mobile' => 'الموبايل',
+        'mobile_verified' => 'متحقق منه',
+        'mobile_alt' => 'موبايل آخر',
+        'family' => 'العائلة',
+        'in_family' => 'نعم',
+        'last_exam_on' => 'آخر كشف',
+        'next_exam_due_on' => 'الكشف القادم',
+        'branch' => 'الفرع',
         'created_at' => 'تاريخ الإنشاء',
     ],
     'audit' => [

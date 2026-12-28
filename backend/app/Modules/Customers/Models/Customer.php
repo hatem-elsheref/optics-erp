@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Customers\Models;
 
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Customers\Enums\Gender;
 use App\Modules\Customers\Enums\Relationship;
 use App\Shared\Phone\Phone;
@@ -19,8 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A person the shop serves, known in every branch. Archived, never deleted.
  *
- * `name_search`, `mobile_search` and `mobile_verified` follow `name` and `mobile` on every model save; a query-builder
- * update bypasses that.
+ * `name_search`, `mobile_search`, `mobile_verified` and `mobile_alt_search` follow `name`, `mobile` and `mobile_alt` on
+ * every model save; a query-builder update bypasses that.
  *
  * @property string $id
  * @property string $code
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $mobile_verified
  * @property string|null $mobile_search
  * @property string|null $mobile_alt
+ * @property string|null $mobile_alt_search
  * @property Gender|null $gender
  * @property CarbonImmutable|null $birth_date
  * @property bool $birth_date_estimated
@@ -45,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Family|null $family
+ * @property-read Branch $createdBranch
  */
 final class Customer extends Model
 {
@@ -65,6 +68,12 @@ final class Customer extends Model
     public function family(): BelongsTo
     {
         return $this->belongsTo(Family::class);
+    }
+
+    /** @return BelongsTo<Branch, $this> */
+    public function createdBranch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'created_branch_id');
     }
 
     /** @param Builder<self> $query */
@@ -100,13 +109,37 @@ final class Customer extends Model
             }
 
             if ($customer->isDirty('mobile')) {
-                // What is not a phone number is left as given (refusing it is the request's job), unverified.
-                $phone = $customer->mobile === null ? null : Phone::parse($customer->mobile);
-                $customer->mobile = $phone->value ?? $customer->mobile;
-                $customer->mobile_verified = $phone->verified ?? false;
-                $customer->mobile_search = $customer->mobile === null ? null : Phone::searchDigits($customer->mobile);
+                $phone = self::phone($customer->mobile);
+                $customer->mobile = $phone['value'];
+                $customer->mobile_verified = $phone['verified'];
+                $customer->mobile_search = $phone['search'];
+            }
+
+            if ($customer->isDirty('mobile_alt')) {
+                $phone = self::phone($customer->mobile_alt);
+                $customer->mobile_alt = $phone['value'];
+                $customer->mobile_alt_search = $phone['search'];
             }
         });
+    }
+
+    /**
+     * A number as stored: normalised, or null when blank. What is not a phone number is left as given (refusing it is
+     * the request's job), unverified.
+     *
+     * @return array{value: string|null, verified: bool, search: string|null}
+     */
+    private static function phone(?string $raw): array
+    {
+        $raw = $raw === null || trim($raw) === '' ? null : trim($raw);
+        $phone = $raw === null ? null : Phone::parse($raw);
+        $value = $phone->value ?? $raw;
+
+        return [
+            'value' => $value,
+            'verified' => $phone->verified ?? false,
+            'search' => $value === null ? null : Phone::searchDigits($value),
+        ];
     }
 
     protected static function newFactory(): CustomerFactory

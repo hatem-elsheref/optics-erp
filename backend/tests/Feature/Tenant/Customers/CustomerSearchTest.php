@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Auth\Models\Role;
+use App\Modules\Auth\Models\User;
+use App\Modules\Customers\Enums\Relationship;
+use App\Modules\Customers\Models\Customer;
+use App\Modules\Customers\Models\Family;
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create([
+        'role_id' => Role::factory()->create(['permissions' => ['customers.view']])->id,
+    ]), 'sanctum');
+});
+
+/** @return list<string> the names found for a search, in the order given */
+function customersFound(string $q, string $query = ''): array
+{
+    return test()->getJson(test()->tenantUrl('/api/customers?per_page=100&q='.urlencode($q).$query))->assertOk()->json('data.*.name');
+}
+
+it('finds an Egyptian mobile by any way of typing it, and by its last digits', function (string $q) {
+    Customer::factory()->create(['name' => 'Ahmed', 'mobile' => '01012345678']);
+    Customer::factory()->create(['name' => 'Other', 'mobile' => '01099990000']);
+
+    expect(customersFound($q))->toBe(['Ahmed']);
+})->with([
+    '01012345678', '+201012345678', '201012345678', '00201012345678', '010 1234 5678', '+20 10 1234 5678',
+    '5678', '345678', '٠١٠١٢٣٤٥٦٧٨', '٥٦٧٨',
+]);
+
+it('finds a foreign number by any way of typing it, and by its last digits', function (string $q) {
+    Customer::factory()->create(['name' => 'John', 'mobile' => '+44 20 7946 0958']);
+    Customer::factory()->create(['name' => 'Other', 'mobile' => '01099990000']);
+
+    expect(customersFound($q))->toBe(['John']);
+})->with(['+44 20 7946 0958', '+442079460958', '00442079460958', '0044 20 7946 0958', '0958', '7946 0958']);
+
+it('stores a number typed with 00 so that the + form finds it', function () {
+    Customer::factory()->create(['name' => 'John', 'mobile' => '0044 20 7946 0958']);
+
+    expect(customersFound('+44 20 7946 0958'))->toBe(['John']);
+});
+
+it('finds the alternative number too', function () {
+    Customer::factory()->create(['name' => 'Ahmed', 'mobile' => '01099990000', 'mobile_alt' => '01012345678']);
+
+    expect(customersFound('01012345678'))->toBe(['Ahmed'])
+        ->and(customersFound('5678'))->toBe(['Ahmed']);
+});
+
+it('does not match phones on fewer than four digits', function () {
+    Customer::factory()->create(['name' => 'Ahmed', 'mobile' => '01012345678']);
+    Customer::factory()->create(['name' => 'Mona', 'mobile' => '01112345678']);
+
+    expect(customersFound('123'))->toBe([])
+        ->and(customersFound('ab'))->toBe([])
+        ->and(customersFound('xyz'))->toBe([]);
+});
+
+it('ignores a search shorter than two characters', function () {
+    Customer::factory()->create(['name' => 'Ahmed']);
+    Customer::factory()->create(['name' => 'Mona']);
+
+    expect(customersFound('z', '&sort=name'))->toBe(['Ahmed', 'Mona']);
+});
+
+it('finds Arabic names however the letters are written', function (string $stored, string $q) {
+    Customer::factory()->create(['name' => $stored]);
+    Customer::factory()->create(['name' => 'محمود سعيد']);
+
+    expect(customersFound($q))->toBe([$stored]);
+})->with([
+    ['أحمد حسن', 'احمد'],
+    ['احمد حسن', 'أحمد'],
+    ['إيمان علي', 'ايمان'],
+    ['فاطمة', 'فاطمه'],
+    ['فاطمه', 'فاطمة'],
+    ['علي', 'على'],
+    ['على', 'علي'],
+    ['مـحـمـد', 'محمد'],
+    ['محمد', 'مـحمـد'],
+    ['Ahmed Hassan', 'hASSan'],
+]);
+
+it('finds a customer by the start of their code, exact codes first', function () {
+    Customer::factory()->create(['name' => 'First', 'code' => 'C-2027-000010']);
+    Customer::factory()->create(['name' => 'Second', 'code' => 'C-2027-000001']);
+    Customer::factory()->create(['name' => 'Inside', 'code' => 'X-C-2027-000001']);
+
+    expect(customersFound('C-2027-00001', '&sort=name'))->toBe(['First'])
+        ->and(customersFound('c-2027-000001'))->toBe(['Second'])
+        ->and(customersFound('C-2027-0000', '&sort=name'))->toBe(['First', 'Second']);
+
+    Customer::factory()->create(['name' => 'C-2027-000001 namesake']);
+    expect(customersFound('C-2027-000001', '&sort=name'))->toBe(['Second', 'C-2027-000001 namesake']);
+});
+
+it('brings the whole family when one member matches by phone, exact phone matches first', function () {
+    $holder = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
+    $family = Family::query()->create(['holder_customer_id' => $holder->id]);
+    $holder->update(['family_id' => $family->id, 'relationship' => Relationship::Holder]);
+    $this->travel(1)->minutes();
+    Customer::factory()->create(['name' => 'Laila', 'mobile' => null, 'family_id' => $family->id, 'relationship' => Relationship::Child]);
+    $this->travel(1)->minutes();
+    Customer::factory()->create(['name' => 'Partial', 'mobile' => '0101111222233']);
+    Customer::factory()->create(['name' => 'Stranger', 'mobile' => '01099990000']);
+
+    // Newest first, but the exact match leads.
+    expect(customersFound('01011112222'))->toBe(['Hassan', 'Partial', 'Laila'])
+        ->and(customersFound('Laila'))->toBe(['Laila']);
+});
+
+it('leaves archived customers out unless asked', function () {
+    Customer::factory()->create(['name' => 'Ahmed', 'mobile' => '01012345678', 'archived_at' => now()]);
+
+    expect(customersFound('Ahmed'))->toBe([])
+        ->and(customersFound('5678', '&archived=1'))->toBe(['Ahmed']);
+});
