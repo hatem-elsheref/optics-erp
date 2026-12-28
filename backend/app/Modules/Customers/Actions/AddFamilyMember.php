@@ -13,14 +13,18 @@ use App\Modules\Customers\Enums\Relationship;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
 use App\Shared\Http\ApiError;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Adds a member to the customer's family; a customer on their own becomes the holder of a new one, which needs their
  * phone. A new member is created as any customer, and may go without a phone because the holder has one. An existing
- * customer in another family comes only with `move`, leaving that family by its rules (LeaveFamily).
+ * customer in another family comes only with `move`, leaving that family by its rules (LeaveFamily). Archived customers
+ * neither receive nor become members.
  *
- * Locks customers, then family rows in id order.
+ * Locks every customer row it touches in id order (the customer, the member, the rest of the member's old family), then
+ * family rows in id order.
  */
 final class AddFamilyMember
 {
@@ -35,28 +39,33 @@ final class AddFamilyMember
     {
         // Everything read inside: a retried attempt starts from what is stored.
         return DB::transaction(function () use ($customer, $data, $actor): Customer {
-            $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
-
             if ($data->customer !== null) {
-                $this->create($customer, $data->customer, $data->relationship, $actor);
+                $this->create($customer->id, $data->customer, $data->relationship, $actor);
             } else {
-                $this->attach($customer, (string) $data->customerId, $data->relationship, $data->move);
+                $this->attach($customer->id, (string) $data->customerId, $data->relationship, $data->move);
             }
 
-            return $customer->refresh();
+            return Customer::query()->findOrFail($customer->id);
         }, attempts: 3);
     }
 
-    private function create(Customer $customer, CustomerData $data, Relationship $relationship, User $actor): void
+    private function create(string $customerId, CustomerData $data, Relationship $relationship, User $actor): void
     {
-        $family = $this->familyOf($customer);
+        $customer = Customer::query()->lockForUpdate()->findOrFail($customerId);
+        $this->refuseArchived($customer, 'customer');
+
+        $family = $this->familyOf($customer, $customer->family_id === null
+            ? null
+            : Family::query()->lockForUpdate()->findOrFail($customer->family_id));
         $member = $this->createCustomer->handle($data, $actor, $family, $relationship);
         $this->added($family, $member, $relationship);
     }
 
-    private function attach(Customer $customer, string $memberId, Relationship $relationship, bool $move): void
+    private function attach(string $customerId, string $memberId, Relationship $relationship, bool $move): void
     {
-        $member = Customer::query()->lockForUpdate()->findOrFail($memberId);
+        [$customer, $member, $others] = $this->lockCustomers($customerId, $memberId);
+        $this->refuseArchived($customer, 'customer');
+        $this->refuseArchived($member, 'customer_id');
 
         if ($member->id === $customer->id || ($member->family_id !== null && $member->family_id === $customer->family_id)) {
             ApiError::make('customer_id', 'already_member');
@@ -69,8 +78,8 @@ final class AddFamilyMember
         $from = $member->family_id;
         // Both families locked together, in one order, before either changes.
         $locked = Family::query()->whereKey(array_filter([$customer->family_id, $from]))->orderBy('id')->lockForUpdate()->get();
-        $family = $this->familyOf($customer, $locked->find($customer->family_id));
-        $dissolved = $from === null ? false : $this->leaveFamily->handle($locked->findOrFail($from), $member, false, 'customer_id');
+        $family = $this->familyOf($customer, $customer->family_id === null ? null : $locked->find($customer->family_id));
+        $dissolved = $from !== null && $this->leaveFamily->handle($locked->findOrFail($from), $member, $others, false, 'customer_id');
 
         $member->update(['family_id' => $family->id, 'relationship' => $relationship]);
 
@@ -94,14 +103,43 @@ final class AddFamilyMember
         ));
     }
 
-    /** The customer's family, locked; made around them as holder when they have none. */
-    private function familyOf(Customer $customer, ?Family $locked = null): Family
+    /**
+     * The customer, the member and the other members of the member's family, locked in one id-ordered read. Which family
+     * that is comes from a read before the lock; should it have changed by the time the rows are locked, read again.
+     *
+     * @return array{Customer, Customer, Collection<int, Customer>}
+     */
+    private function lockCustomers(string $customerId, string $memberId): array
     {
-        if ($customer->family_id !== null) {
-            $family = $locked ?? Family::query()->lockForUpdate()->findOrFail($customer->family_id);
-            $family->load('holder');
+        while (true) {
+            $from = Customer::query()->whereKey($memberId)->value('family_id');
+            $rows = Customer::query()
+                ->where(fn ($query) => $query->whereKey([$customerId, $memberId])
+                    ->when($from !== null, fn ($query) => $query->orWhere('family_id', $from)))
+                ->orderBy('id')->lockForUpdate()->get();
+            $customer = $rows->find($customerId) ?? throw (new ModelNotFoundException)->setModel(Customer::class, [$customerId]);
+            $member = $rows->find($memberId) ?? throw (new ModelNotFoundException)->setModel(Customer::class, [$memberId]);
 
-            return $family;
+            if ($member->family_id === $from) {
+                $others = $rows->filter(fn (Customer $row): bool => $from !== null && $row->family_id === $from && $row->id !== $memberId);
+
+                return [$customer, $member, $others->values()];
+            }
+        }
+    }
+
+    private function refuseArchived(Customer $customer, string $field): void
+    {
+        if ($customer->archived_at !== null) {
+            ApiError::make($field, 'customer_archived');
+        }
+    }
+
+    /** The customer's family (already locked), or one made around them as holder when they have none. */
+    private function familyOf(Customer $customer, ?Family $locked): Family
+    {
+        if ($locked !== null) {
+            return $locked->load('holder');
         }
 
         if ($customer->mobile === null) {

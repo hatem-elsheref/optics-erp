@@ -27,6 +27,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `phone_invalid`, `password_like_login`, `different`, `password_change_required` (403), `not_pending`,
   `login_required`, `username_phone_like`, `contact_required`, `holder_change_required`, `holder_needs_phone`,
   `member_needs_mobile`, `already_in_family` (`params.family_id`), `already_member`, `not_member`, `holder_archived`,
+  `customer_archived`,
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
@@ -78,12 +79,13 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Families (`customers.manage`, `X-Branch-Id`): `POST /api/customers/{customer}/family-members` = existing
   `{customer_id, relationship, move?}` or new `{name, relationship, …customer fields}` (relationship not `holder`) → 201
   the customer; a customer with no family becomes holder of a new one (`holder_needs_phone`); another family's member
-  only with `move` (`already_in_family`). `PATCH /api/families/{family}` `{name?, holder_id?}` → the family (holder: an
+  only with `move` (`already_in_family`); archived customers neither get nor become members (`customer_archived`). `PATCH /api/families/{family}` `{name?, holder_id?}` → the family (holder: an
   active member with a phone; the old holder takes the mirrored relationship). `DELETE /api/families/{family}/members/
   {customer}` → the family, or `null` when it dissolved (404 outside it; `holder_change_required`, `member_needs_mobile`).
   A family exists only with ≥2 members: the last one left (with a phone) is set free and the row deleted. Every write
-  locks customers, then family rows in id order, in one retried transaction. Audit `family.member_added|member_moved|
-  member_removed|holder_changed` (subject the family); a rename is not audited.
+  locks every customer row it touches (whole source family included) in id order first, then family rows in id order,
+  in one retried transaction (`LeaveFamily` takes pre-locked members). Audit `family.member_added|member_moved|
+  member_removed|holder_changed|renamed` (`renamed {before, after}`; subject the family).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
   rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting

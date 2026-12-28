@@ -231,6 +231,21 @@ describe('attaching an existing customer', function () {
             ->and(AuditEvent::query()->where('event', 'family.member_moved')->sole()->data['dissolved'])->toBeTrue();
     });
 
+    it('will not move someone when the one left behind has no phone', function () {
+        // The holder lost their phone some other way (an old row): moving Mona would leave him unreachable.
+        $other = familyOf(['name' => 'Karim', 'mobile' => '01055556666'], [['name' => 'Mona', 'mobile' => '01223334444']]);
+        DB::table('customers')->where('id', $other->holder_customer_id)->update(['mobile' => null, 'mobile_search' => null]);
+        $hassan = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
+        $mona = familyMember($other, 'Mona');
+
+        familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse', 'move' => true])
+            ->assertUnprocessable()->assertJsonPath('errors.customer_id.0.code', 'member_needs_mobile');
+
+        expect($mona->refresh()->family_id)->toBe($other->id)
+            ->and(Family::query()->count())->toBe(1)
+            ->and($hassan->refresh()->family_id)->toBeNull();
+    });
+
     it('will not move the holder of a family that has others', function () {
         $other = familyOf(['name' => 'Karim', 'mobile' => '01055556666']);
         $hassan = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
@@ -257,6 +272,69 @@ describe('attaching an existing customer', function () {
         familyAdd($hassan->id, ['customer_id' => '01HZZZZZZZZZZZZZZZZZZZZZZZ', 'relationship' => 'child'])
             ->assertUnprocessable()->assertJsonPath('errors.customer_id.0.code', 'exists');
     });
+});
+
+describe('archived customers', function () {
+    it('adds no member to an archived customer', function () {
+        $hassan = Customer::factory()->create(['mobile' => '01011112222', 'archived_at' => now()]);
+        $mona = Customer::factory()->create(['mobile' => '01223334444']);
+
+        familyAdd($hassan->id, ['name' => 'Omar', 'relationship' => 'child'])
+            ->assertUnprocessable()->assertJsonPath('errors.customer.0.code', 'customer_archived');
+        familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse'])
+            ->assertUnprocessable()->assertJsonPath('errors.customer.0.code', 'customer_archived');
+
+        expect(Family::query()->count())->toBe(0)->and(Customer::query()->count())->toBe(2);
+    });
+
+    it('attaches no archived customer', function () {
+        $hassan = Customer::factory()->create(['mobile' => '01011112222']);
+        $mona = Customer::factory()->create(['mobile' => '01223334444', 'archived_at' => now()]);
+
+        familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse'])
+            ->assertUnprocessable()->assertJsonPath('errors.customer_id.0.code', 'customer_archived');
+
+        expect(Family::query()->count())->toBe(0)->and($mona->refresh()->family_id)->toBeNull();
+    });
+});
+
+describe('lock order', function () {
+    /** @return list<string> the tables of the rows locked, in order */
+    function familyLocks(callable $write): array
+    {
+        DB::connection('tenant')->flushQueryLog();
+        DB::connection('tenant')->enableQueryLog();
+        $write();
+        DB::connection('tenant')->disableQueryLog();
+
+        return collect(DB::connection('tenant')->getQueryLog())
+            ->pluck('query')
+            ->filter(fn (string $sql): bool => str_contains($sql, 'for update'))
+            ->map(fn (string $sql): string => preg_match('/from [`"]?(\w+)/', $sql, $m) === 1 ? $m[1] : '?')
+            ->values()->all();
+    }
+
+    it('locks customers before families in every family write', function (string $write) {
+        $other = familyOf(
+            ['name' => 'Karim', 'mobile' => '01055556666'],
+            [['name' => 'Mona', 'mobile' => '01223334444'], ['name' => 'Ziad']],
+        );
+        $family = familyOf(others: [['name' => 'Nour', 'mobile' => '01222223333'], ['name' => 'Laila']]);
+        $mona = familyMember($other, 'Mona');
+
+        $locks = familyLocks(fn () => match ($write) {
+            'move' => familyAdd($family->holder_customer_id, ['customer_id' => $mona->id, 'relationship' => 'spouse', 'move' => true])
+                ->assertCreated(),
+            'remove' => familyWrite('DELETE', "/families/{$other->id}/members/{$mona->id}")->assertOk(),
+            'holder' => familyWrite('PATCH', "/families/{$family->id}", ['holder_id' => familyMember($family, 'Nour')->id])->assertOk(),
+            'create' => familyAdd($family->holder_customer_id, ['name' => 'Omar', 'relationship' => 'child'])->assertCreated(),
+        });
+
+        $firstFamily = array_search('families', $locks, true);
+        expect($firstFamily)->not->toBeFalse()
+            ->and(array_slice($locks, 0, (int) $firstFamily))->each->toBe('customers')
+            ->and(array_slice($locks, (int) $firstFamily))->not->toContain('customers');
+    })->with(['move', 'remove', 'holder', 'create']);
 });
 
 describe('removing a member', function () {
@@ -356,9 +434,15 @@ describe('changing the family', function () {
         $family = familyOf();
 
         familyWrite('PATCH', "/families/{$family->id}", ['name' => 'عائلة حسن'])->assertOk()->assertJsonPath('data.name', 'عائلة حسن');
+        familyWrite('PATCH', "/families/{$family->id}", ['name' => 'عائلة حسن'])->assertOk();
         familyWrite('PATCH', "/families/{$family->id}", ['name' => null])->assertOk()->assertJsonPath('data.name', null);
 
-        expect(AuditEvent::query()->where('event', 'family.holder_changed')->count())->toBe(0);
+        $renamed = AuditEvent::query()->where('event', 'family.renamed')->orderBy('id')->get();
+        expect($renamed)->toHaveCount(2)
+            ->and($renamed[0]->subject_id)->toBe($family->id)
+            ->and($renamed[0]->data)->toEqual(['before' => 'Hassan family', 'after' => 'عائلة حسن'])
+            ->and($renamed[1]->data)->toEqual(['before' => 'عائلة حسن', 'after' => null])
+            ->and(AuditEvent::query()->where('event', 'family.holder_changed')->count())->toBe(0);
     });
 
     it('needs a holder with a phone', function () {

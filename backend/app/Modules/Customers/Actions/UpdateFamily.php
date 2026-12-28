@@ -15,8 +15,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Renames a family or hands it to another member. The new holder is an active member with a phone of their own; the old
- * holder takes the relationship that mirrors the new holder's (a child's old holder is their parent). Only a holder
- * change is audited.
+ * holder takes the relationship that mirrors the new holder's (a child's old holder is their parent). Each change that
+ * happens is audited: `family.renamed`, `family.holder_changed`.
+ *
+ * For a holder change, locks the members (the current holder among them) and the one named, in id order, then the
+ * family row.
  */
 final class UpdateFamily
 {
@@ -25,16 +28,25 @@ final class UpdateFamily
     public function handle(Family $family, FamilyData $data): Family
     {
         return DB::transaction(function () use ($family, $data): Family {
-            // Customers before the family row, as everywhere else.
-            $holder = $data->has('holder_id') ? Customer::query()->lockForUpdate()->find($data->holderId) : null;
+            $customers = $data->has('holder_id')
+                ? Customer::query()
+                    ->where(fn ($query) => $query->where('family_id', $family->id)->orWhereKey((string) $data->holderId))
+                    ->orderBy('id')->lockForUpdate()->get()
+                : null;
             $family = Family::query()->lockForUpdate()->findOrFail($family->id);
 
-            if ($data->has('name')) {
+            if ($data->has('name') && $family->name !== $data->name) {
+                $this->audit->handle(new AuditEntry(
+                    event: 'family.renamed',
+                    subject: $family,
+                    subjectLabel: $data->name ?? $family->name,
+                    data: ['before' => $family->name, 'after' => $data->name],
+                ));
                 $family->name = $data->name;
             }
 
-            if ($data->has('holder_id') && $family->holder_customer_id !== $data->holderId) {
-                $this->changeHolder($family, $holder);
+            if ($customers !== null && $family->holder_customer_id !== $data->holderId) {
+                $this->changeHolder($family, $customers->find($data->holderId), $customers->find($family->holder_customer_id));
             }
 
             $family->save();
@@ -43,7 +55,7 @@ final class UpdateFamily
         }, attempts: 3);
     }
 
-    private function changeHolder(Family $family, ?Customer $holder): void
+    private function changeHolder(Family $family, ?Customer $holder, ?Customer $old): void
     {
         match (true) {
             $holder === null || $holder->family_id !== $family->id => ApiError::make('holder_id', 'not_member'),
@@ -52,7 +64,6 @@ final class UpdateFamily
             default => null,
         };
 
-        $old = Customer::query()->lockForUpdate()->find($family->holder_customer_id);
         $old?->update(['relationship' => Relationship::ofOldHolder($holder->relationship)]);
         $holder->update(['relationship' => Relationship::Holder]);
         $family->holder_customer_id = $holder->id;
