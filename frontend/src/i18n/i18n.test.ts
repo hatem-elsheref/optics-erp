@@ -27,6 +27,9 @@ const CODES = [
   ...['required_if', 'required_with', 'after_or_equal', 'boolean', 'date', 'lines_required', 'contact_line_required'],
   ...['spectacle_line_required', 'line_kind_mismatch', 'add_not_allowed', 'pd_conflict', 'pd_incomplete'],
   ...['examiner_not_eligible', 'already_corrected', 'different_customers'],
+  // Catalog and stock.
+  ...['stock_insufficient', 'variant_duplicate', 'barcode_taken', 'grid_too_large', 'product_ordered_no_stock'],
+  ...['product_archived', 'date_in_future', 'required_without', 'prohibits', 'list', 'decimal', 'regex', 'not_in'],
   ...['unknown', 'network'],
 ]
 

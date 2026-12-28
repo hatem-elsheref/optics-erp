@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 import { AddMemberDialog } from './AddMemberDialog'
 import type { Customer, Family, FamilyMember } from './api'
-import { ConfirmDialog } from './ConfirmDialog'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Phone } from './CustomerPhone'
 import { customerPath } from './format'
 import { useMakeHolder, useRemoveFamilyMember } from './pageHooks'

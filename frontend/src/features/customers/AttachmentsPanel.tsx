@@ -15,7 +15,7 @@ import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import type { Attachment, Customer } from './api'
 import { AttachmentTile } from './AttachmentTile'
-import { ConfirmDialog } from './ConfirmDialog'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useAttachments, useRemoveAttachment, useUploadAttachment } from './pageHooks'
 
 /** The server's limits (backend `AttachmentFiles`), checked here first so a wrong file is named at once. */

@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { label } from '@/lib/audit'
 
-export { eventName, label, recordedRole, subjectText } from '@/lib/audit'
+export { eventName, label, recordedRole, subjectPath, subjectText } from '@/lib/audit'
 
 /** In Cairo time, where the shops are, whatever the computer is set to. Latin digits, as elsewhere in the app. */
 export const occurredAt = (iso: string, language: string) =>
@@ -11,6 +11,19 @@ export const occurredAt = (iso: string, language: string) =>
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(iso))
+
+/** Recorded fields whose value is a code: where its words are. */
+const CODED: Record<string, string> = {
+  kind: 'catalog.kinds',
+  stock_mode: 'catalog.stockModes',
+  material: 'catalog.materials',
+  rim: 'catalog.rims',
+  lens_design: 'catalog.lensDesigns',
+  coatings: 'catalog.coating',
+  replacement: 'catalog.replacements',
+  reason: 'audit.values.reason',
+  barcode_source: 'audit.values.barcode_source',
+}
 
 type Names = { t: TFunction; language: string; branches: Map<string, string> }
 
@@ -28,6 +41,9 @@ export function valueText(field: string, value: unknown, names: Names): string {
   const text = String(value)
   if (field === 'branch_ids') return branches.get(text) ?? text
   if (field.startsWith('permissions')) return label(t, `permissions.${text}`, text)
+  // Catalog and stock codes, in the words the screens use.
+  const group = CODED[field]
+  if (group) return label(t, `${group}.${text}`, text)
   // The refusal of a failed sign-in.
   if (field === 'code' && /^[a-z]+(_[a-z]+)+$/.test(text)) return label(t, `errors.${text}`, text)
   return text

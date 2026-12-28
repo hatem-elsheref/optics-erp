@@ -13,13 +13,15 @@ type Props = {
   value: string
   /** Called once typing pauses, and at once on clear. */
   onChange: (value: string) => void
+  /** Enter: the search is applied at once and the text handed over (a scanner sends Enter after a barcode). */
+  onEnter?: (value: string) => void
   label: string
   placeholder?: string
   className?: string
 }
 
 /** A search box that asks the list again once typing pauses. Escape or the × clears it. */
-export function SearchInput({ value, onChange, label, placeholder, className }: Props) {
+export function SearchInput({ value, onChange, onEnter, label, placeholder, className }: Props) {
   const { t } = useTranslation()
   const [text, setText] = useState(value)
   const input = useRef<HTMLInputElement>(null)
@@ -65,6 +67,11 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
+          if (event.key === 'Enter' && onEnter && text.trim()) {
+            event.preventDefault()
+            onChange(text.trim())
+            onEnter(text.trim())
+          }
           if (event.key === 'Escape' && text) {
             event.preventDefault()
             clear()

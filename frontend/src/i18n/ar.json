@@ -445,6 +445,7 @@
     "label": "القائمة الرئيسية",
     "home": "الرئيسية",
     "customers": "العملاء",
+    "products": "الأصناف",
     "branches": "الفروع",
     "roles": "الأدوار",
     "users": "المستخدمون",
@@ -611,7 +612,8 @@
     "settings": "الإعدادات",
     "audit": "سجل النشاط",
     "reports": "التقارير",
-    "customers": "العملاء"
+    "customers": "العملاء",
+    "inventory": "الأصناف والمخزون"
   },
   "permissions": {
     "branches": {
@@ -640,6 +642,16 @@
     "prescriptions": {
       "create": "تسجيل الكشوفات",
       "examine": "إجراء الكشف (فاحص)"
+    },
+    "products": {
+      "view": "عرض الأصناف والمخزون",
+      "manage": "إضافة وتعديل الأصناف"
+    },
+    "stock": {
+      "adjust": "تسوية المخزون"
+    },
+    "costs": {
+      "view": "عرض التكلفة"
     }
   },
   "audit": {
@@ -711,6 +723,29 @@
       "attachment": {
         "uploaded": "رفع مستند",
         "removed": "حذف مستند"
+      },
+      "brand": {
+        "created": "إضافة ماركة"
+      },
+      "product": {
+        "created": "إضافة صنف",
+        "updated": "تعديل صنف",
+        "archived": "أرشفة صنف",
+        "restored": "استعادة صنف"
+      },
+      "variant": {
+        "created": "إضافة شكل",
+        "updated": "تعديل شكل",
+        "archived": "أرشفة شكل"
+      },
+      "variants": {
+        "generated": "إضافة أشكال"
+      },
+      "barcodes": {
+        "generated": "توليد باركود"
+      },
+      "stock": {
+        "adjusted": "تسوية مخزون"
       }
     },
     "fields": {
@@ -724,7 +759,37 @@
       "branch_ids": "الفروع",
       "permissions": "الصلاحيات",
       "permissions_grant": "صلاحيات إضافية",
-      "permissions_deny": "صلاحيات مسحوبة"
+      "permissions_deny": "صلاحيات مسحوبة",
+      "kind": "النوع",
+      "brand_id": "الماركة",
+      "description": "الوصف",
+      "stock_mode": "طريقة التوفير",
+      "price": "السعر",
+      "vat_rate": "نسبة الضريبة",
+      "eta_item_code": "كود الضرائب",
+      "unit": "الوحدة",
+      "reorder_point": "حد إعادة الطلب",
+      "material": "الخامة",
+      "rim": "الإطار",
+      "gender": "الفئة",
+      "lens_design": "تصميم العدسة",
+      "lens_index": "معامل الانكسار",
+      "coatings": "الطبقات",
+      "replacement": "دورة التغيير",
+      "pack_size": "العدسات في العلبة",
+      "sku": "كود الشكل",
+      "barcode": "الباركود",
+      "barcode_source": "مصدر الباركود",
+      "color_name": "اللون",
+      "color_code": "كود اللون",
+      "eye_size": "مقاس العين",
+      "bridge": "الجسر",
+      "temple": "الذراع",
+      "variant_label": "الوصف",
+      "count": "العدد",
+      "number": "الرقم",
+      "lines": "عدد البنود",
+      "reason": "السبب"
     },
     "description": "كل ما يجري في المحل: من فعله، وأين، ومتى. لا يمكن تعديل أي شيء هنا.",
     "emptyHint": "تظهر الأحداث هنا بمجرد أن يعمل أحد في المحل.",
@@ -739,9 +804,33 @@
       "auth": "الدخول",
       "user": "الموظفون",
       "role": "الأدوار",
-      "branch": "الفروع"
+      "branch": "الفروع",
+      "customer": "العملاء",
+      "family": "العائلات",
+      "prescription": "الوصفات",
+      "attachment": "المستندات",
+      "brand": "الأصناف",
+      "product": "الأصناف",
+      "variant": "الأصناف",
+      "variants": "الأصناف",
+      "barcodes": "الأصناف",
+      "stock": "المخزون"
     },
-    "reference": "رقم المرجع"
+    "reference": "رقم المرجع",
+    "values": {
+      "reason": {
+        "opening": "رصيد افتتاحي",
+        "count_correction": "تصحيح جرد",
+        "damaged": "تالف",
+        "lost": "مفقود",
+        "found": "عُثر عليه",
+        "other": "أخرى"
+      },
+      "barcode_source": {
+        "supplier": "من المورد",
+        "generated": "من المحل"
+      }
+    }
   },
   "profile": {
     "changePassword": "تغيير كلمة المرور",
@@ -855,7 +944,20 @@
     "pd_incomplete": "أدخل المسافة بين الحدقتين (PD) للعينين كلتيهما.",
     "examiner_not_eligible": "هذا الشخص لا يمكن اختياره فاحصاً في هذا الفرع.",
     "already_corrected": "تم تصحيح هذه الوصفة من قبل.",
-    "different_customers": "اختر وصفتين لنفس العميل."
+    "different_customers": "اختر وصفتين لنفس العميل.",
+    "stock_insufficient": "الكمية لا تكفي. المتاح: {{available}}.",
+    "variant_duplicate": "هذا الشكل موجود بالفعل لهذا الصنف.",
+    "barcode_taken": "هذا الباركود مستخدم لصنف آخر.",
+    "grid_too_large": "المقاسات المطلوبة كثيرة: {{max}} على الأكثر في المرة الواحدة.",
+    "product_ordered_no_stock": "هذا الصنف يُطلب من المعمل ولا مخزون له.",
+    "product_archived": "هذا الصنف مؤرشف. استعده أولاً.",
+    "date_in_future": "لا يمكن أن يكون التاريخ في المستقبل.",
+    "required_without": "هذا الحقل مطلوب.",
+    "prohibits": "لا يمكن إرسال هذين معاً.",
+    "list": "القيمة غير صحيحة.",
+    "decimal": "عدد الخانات العشرية أكثر من المسموح.",
+    "regex": "صيغة القيمة غير صحيحة.",
+    "not_in": "هذه القيمة غير مسموحة."
   },
   "alerts": {
     "title": "التنبيهات",
@@ -1067,7 +1169,9 @@
     "customerNotes": "مثال: يفضّل العدسات الخفيفة",
     "customerSearch": "الاسم أو الموبايل أو الكود",
     "familySearch": "مثال: سارة أو 0101",
-    "familyName": "مثال: عائلة الحسيني"
+    "familyName": "مثال: عائلة الحسيني",
+    "productSearch": "الاسم أو الكود أو الباركود",
+    "variant": "اختر الشكل"
   },
   "select": {
     "clear": "مسح الاختيار",
@@ -1564,6 +1668,147 @@
       "qr": "رمز QR لكود العميل {{code}}",
       "eye": "العين",
       "footer": "احتفظ بهذا الكارت وأحضره في زيارتك القادمة."
+    }
+  },
+  "catalog": {
+    "description": "الإطارات والعدسات والمستلزمات، وما في هذا الفرع منها.",
+    "add": "إضافة صنف",
+    "search": "ابحث في الأصناف",
+    "code": "الكود",
+    "name": "الصنف",
+    "kind": "النوع",
+    "brand": "الماركة",
+    "price": "السعر",
+    "stockHere": "المتوفر هنا",
+    "variantsCount": "الأشكال",
+    "stockFilter": "حالة المخزون",
+    "status": "الأصناف",
+    "activeOnly": "الحالية",
+    "archivedOnly": "المؤرشفة",
+    "archived": "مؤرشف",
+    "ordered": "يُطلب من المعمل",
+    "empty": "لا توجد أصناف بعد.",
+    "emptyHint": "تظهر هنا الإطارات والعدسات والمستلزمات بعد إضافتها.",
+    "notFound": "لم نجد هذا الصنف.",
+    "notFoundHint": "ربما الرابط قديم. ابحث عنه في قائمة الأصناف.",
+    "archive": "أرشفة",
+    "restore": "استعادة",
+    "archiveTitle": "أرشفة {{name}}؟",
+    "archiveBody": "يختفي من القائمة ولا يُضاف له مخزون. يمكنك استعادته متى شئت.",
+    "archivedToast": "تمت أرشفة {{name}}.",
+    "restoredToast": "تمت استعادة {{name}}.",
+    "inclVat": "شامل الضريبة",
+    "perPair": "للزوج",
+    "perBox": "للعلبة",
+    "vatRate": "نسبة الضريبة",
+    "stockMode": "طريقة التوفير",
+    "unit": "الوحدة",
+    "reorderPoint": "حد إعادة الطلب",
+    "material": "الخامة",
+    "rim": "الإطار",
+    "genderLabel": "الفئة",
+    "lensDesign": "تصميم العدسة",
+    "lensIndex": "معامل الانكسار",
+    "coatings": "الطبقات",
+    "replacement": "دورة التغيير",
+    "packSize": "العدسات في العلبة",
+    "etaCode": "كود الضرائب",
+    "branch": "الفرع",
+    "quantity": "الكمية",
+    "avgCost": "متوسط التكلفة",
+    "value": "القيمة",
+    "unitCost": "تكلفة الوحدة",
+    "avgCostAfter": "المتوسط بعدها",
+    "kinds": {
+      "frame": "فريم",
+      "sunglasses": "نظارة شمس",
+      "spectacle_lens": "عدسة نظارة",
+      "contact_lens": "عدسة لاصقة",
+      "solution": "محلول",
+      "accessory": "إكسسوار"
+    },
+    "stockStatus": {
+      "in": "متوفر",
+      "low": "قارب على النفاد",
+      "out": "نفد"
+    },
+    "stockModes": {
+      "stocked": "من المخزون",
+      "ordered": "يُطلب من المعمل"
+    },
+    "materials": {
+      "acetate": "أسيتات",
+      "tr90": "TR90",
+      "titanium": "تيتانيوم",
+      "metal": "معدن",
+      "plastic": "بلاستيك",
+      "other": "أخرى"
+    },
+    "rims": {
+      "full": "كامل",
+      "half": "نصف إطار",
+      "rimless": "بدون إطار"
+    },
+    "gender": {
+      "men": "رجالي",
+      "women": "حريمي",
+      "unisex": "للجنسين",
+      "kids": "أطفال"
+    },
+    "lensDesigns": {
+      "single_vision": "أحادية الرؤية",
+      "bifocal": "ثنائية البؤرة",
+      "progressive": "متعددة البؤر (بروجريسف)",
+      "office": "للمكتب"
+    },
+    "coating": {
+      "ar": "مانع للانعكاس",
+      "blue_cut": "فلتر الضوء الأزرق",
+      "photochromic": "متغيرة اللون",
+      "polarized": "مستقطبة",
+      "hard_coat": "مقاومة للخدش",
+      "uv": "حماية من الأشعة فوق البنفسجية",
+      "tint": "ملونة"
+    },
+    "replacements": {
+      "daily": "يومية",
+      "biweekly": "كل أسبوعين",
+      "monthly": "شهرية",
+      "quarterly": "كل 3 أشهر",
+      "yearly": "سنوية"
+    },
+    "tabs": {
+      "overview": "نظرة عامة",
+      "variants": "الأشكال",
+      "stock": "المخزون بالفروع",
+      "movements": "الحركات"
+    },
+    "variants": {
+      "label": "الشكل",
+      "barcode": "الباركود",
+      "default": "الأساسي",
+      "empty": "لا توجد أشكال لهذا الصنف بعد.",
+      "select": "تحديد",
+      "selectOne": "تحديد {{name}}",
+      "selectAll": "تحديد الكل",
+      "selected": "(المحدد: {{count}})",
+      "print": "طباعة الملصقات"
+    },
+    "movements": {
+      "type": "الحركة",
+      "when": "الوقت",
+      "after": "الرصيد بعدها",
+      "document": "المستند",
+      "empty": "لا توجد حركات في هذا الفرع.",
+      "types": {
+        "opening": "رصيد افتتاحي",
+        "receipt": "استلام من مورد",
+        "supplier_return": "مرتجع لمورد",
+        "adjustment_in": "تسوية بالزيادة",
+        "adjustment_out": "تسوية بالنقص",
+        "damaged": "تالف",
+        "receipt_void": "إلغاء استلام"
+      }
     }
   }
 }

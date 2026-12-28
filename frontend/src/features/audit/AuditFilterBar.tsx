@@ -14,7 +14,7 @@ import { roleLabel } from '@/lib/roles'
 
 import type { AuditEvent, AuditFilters } from './api'
 import { EVENTS } from './events'
-import { eventName } from './format'
+import { eventName, label } from './format'
 import { EARLIEST_DATE, sent } from './hooks'
 
 type Props = {
@@ -71,7 +71,7 @@ export function AuditFilterBar({ filters, branches, onChange, filtered, onClear,
             options={EVENTS.map((event) => ({
               value: event,
               label: eventName(t, event),
-              group: t(`audit.groups.${event.split('.')[0] as 'auth' | 'user' | 'role' | 'branch'}`),
+              group: label(t, `audit.groups.${event.split('.')[0]}`, event.split('.')[0]!),
             }))}
             onChange={(event) => onChange({ event })}
           />

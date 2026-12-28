@@ -77,6 +77,18 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describe('activity log', () => {
+  it('names catalog events and opens a product from its row', async () => {
+    signedIn(makeMe({ permissions: ['audit.view', 'products.view'] }))
+    trail(() =>
+      page([event({ event: 'product.archived', subject_type: 'product', subject_id: 'p1', subject_label: 'راي بان' })]),
+    )
+    open()
+
+    const found = await row('حاتم')
+    expect(within(found).getByText(ar.audit.events.product.archived)).toBeTruthy()
+    expect(within(found).getByRole('link', { name: 'راي بان' }).getAttribute('href')).toBe('/products/p1')
+  })
+
   it('shows who did what, where, and when in Cairo', async () => {
     trail()
     open()

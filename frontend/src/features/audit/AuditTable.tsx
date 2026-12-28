@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 
 import type { AuditEvent } from './api'
 import { eventName, occurredAt, subjectText } from './format'
+import { SubjectName } from './SubjectName'
 
 type Options = {
   branches: Map<string, string>
@@ -72,7 +73,7 @@ export function useAuditColumns({ branches, openId, onOpen }: Options): Column<A
       hideable: true,
       card: 'none',
       className: 'max-w-56 truncate',
-      cell: (event) => <bdi>{subjectText(event, t) ?? '—'}</bdi>,
+      cell: (event) => <SubjectName event={event} />,
     },
     {
       id: 'branch',

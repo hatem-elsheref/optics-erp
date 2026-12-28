@@ -3,6 +3,7 @@ import {
   ContactRoundIcon,
   HistoryIcon,
   HomeIcon,
+  PackageIcon,
   SettingsIcon,
   ShieldIcon,
   UserIcon,
@@ -13,6 +14,7 @@ import {
 export const screens = {
   home: { path: '/', label: 'nav.home', icon: HomeIcon, permission: null },
   customers: { path: '/customers', label: 'nav.customers', icon: ContactRoundIcon, permission: 'customers.view' },
+  products: { path: '/products', label: 'nav.products', icon: PackageIcon, permission: 'products.view' },
   branches: { path: '/branches', label: 'nav.branches', icon: BuildingIcon, permission: 'branches.manage' },
   roles: { path: '/roles', label: 'nav.roles', icon: ShieldIcon, permission: ['roles.manage', 'users.manage'] },
   users: { path: '/users', label: 'nav.users', icon: UsersIcon, permission: 'users.manage' },

@@ -1,10 +1,12 @@
 import {
   ActivityIcon,
+  BoxesIcon,
   BuildingIcon,
   ContactRoundIcon,
   GlassesIcon,
   KeyRoundIcon,
   LogInIcon,
+  PackageIcon,
   PaperclipIcon,
   ShieldAlertIcon,
   ShieldIcon,
@@ -35,6 +37,12 @@ const BY_KIND: Record<string, LucideIcon> = {
   family: UsersRoundIcon,
   prescription: GlassesIcon,
   attachment: PaperclipIcon,
+  brand: PackageIcon,
+  product: PackageIcon,
+  variant: PackageIcon,
+  variants: PackageIcon,
+  barcodes: PackageIcon,
+  stock: BoxesIcon,
 }
 
 /** Whether an event is worth the warning colour wherever it is listed. */

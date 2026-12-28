@@ -20,6 +20,7 @@ export const screenOf = (pathname: string): Screen | undefined =>
 const ORDER: string[] = [
   screens.home.path,
   screens.customers.path,
+  screens.products.path,
   screens.users.path,
   screens.branches.path,
   screens.audit.path,

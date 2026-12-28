@@ -31,6 +31,8 @@ export const queryKeys = {
   attachments: domain('attachments'),
   /** Prescriptions, shop-wide: `detail(id)`, `list({ paged, customer, page })`, `list({ compare: [a, b] })`. */
   prescriptions: domain('prescriptions'),
+  /** Products and brands, shop-wide. What a branch holds of them is under `branchDomain('stock')`. */
+  catalog: domain('catalog'),
   /** The home screen's summary, always shop-wide (asked without a branch). */
   dashboard: () => [...root(), 'dashboard'] as const,
   /**

@@ -146,6 +146,16 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 - PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
   `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
 
+- Catalog (`src/features/catalog`, `products.view`): `/products` (search also takes a scanner: Enter with an exact
+  barcode opens the product, `useScanToOpen`; `SearchInput` has `onEnter` for that) and `/products/:id` (tabs
+  overview, variants, stock by branch, movements; only the overview for a lens ordered from the lab). Products and
+  brands are keyed under `queryKeys.catalog`; whatever carries a branch's quantity (the list, levels, movements) under
+  `branchDomain('stock')`, so a stock write invalidates `stock.all(branchId)`. Cost keys are absent without
+  `costs.view`: draw those columns only with `can('costs.view')`. Ticked variants go to `/labels?variants=a,b&qty=1,1`.
+- Money is text: `formatMoney` / `addMoney` / `mulMoney` (`@/lib/money`, whole piasters). `normaliseScan`
+  (`@/lib/barcode`) mirrors `Ean13::normalise`. `@/lib/optical` (`formatDiopter`, `withMinus`, `signed`, units) is
+  shared by prescriptions and the catalog. `ConfirmDialog` is in `src/components`.
+
 ## HTTP
 
 - Only `src/api/http.ts` calls `fetch`: `apiJson<T>` (returns the whole `{data, meta}`), `apiBlob`, `apiUpload`.
