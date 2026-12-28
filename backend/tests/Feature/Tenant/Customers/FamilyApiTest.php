@@ -406,6 +406,14 @@ describe('lock order', function () {
     })->with(['move', 'remove', 'holder', 'create']);
 });
 
+it('says per member whether their mobile is a checked Egyptian one', function () {
+    $family = familyOf(others: [['name' => 'Mona', 'mobile' => '+442079460958'], ['name' => 'Laila', 'mobile' => null]]);
+
+    familyWrite('PATCH', "/families/{$family->id}", ['name' => 'Hassan family'])->assertOk()
+        ->assertJsonPath('data.members.*.name', ['Hassan', 'Mona', 'Laila'])
+        ->assertJsonPath('data.members.*.mobile_verified', [true, false, false]);
+});
+
 describe('removing a member', function () {
     it('takes out a member with a phone, the family staying', function () {
         $family = familyOf(others: [['name' => 'Mona', 'mobile' => '01223334444'], ['name' => 'Laila', 'mobile' => null]]);

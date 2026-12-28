@@ -25,6 +25,7 @@ const family: NonNullable<Customer['family']> = {
       name: 'أحمد محمود',
       relationship: 'holder',
       mobile: '+201012345678',
+      mobile_verified: true,
       archived_at: null,
     },
     {
@@ -33,6 +34,7 @@ const family: NonNullable<Customer['family']> = {
       name: 'منى أحمد',
       relationship: 'spouse',
       mobile: '+201112345678',
+      mobile_verified: true,
       archived_at: null,
     },
     {
@@ -41,7 +43,26 @@ const family: NonNullable<Customer['family']> = {
       name: 'يوسف أحمد',
       relationship: 'child',
       mobile: null,
+      mobile_verified: false,
       archived_at: '2026-12-01T10:00:00+02:00',
+    },
+    {
+      id: 'c4',
+      code: 'C-2026-000004',
+      name: 'سلمى أحمد',
+      relationship: 'child',
+      mobile: '+442079460958',
+      mobile_verified: false,
+      archived_at: null,
+    },
+    {
+      id: 'c5',
+      code: 'C-2026-000005',
+      name: 'عمر أحمد',
+      relationship: 'child',
+      mobile: null,
+      mobile_verified: false,
+      archived_at: null,
     },
   ],
 }
@@ -69,6 +90,43 @@ describe('the family', () => {
     expect(archived.className).toContain('opacity-60')
   })
 
+  it("flags a member's number that is not a checked mobile", async () => {
+    showCustomer(holder)
+    open()
+
+    expect(within(await member('سلمى أحمد')).getByText(ar.customers.unverified)).toBeTruthy()
+    expect(within(await member('منى أحمد')).queryByText(ar.customers.unverified)).toBeNull()
+  })
+
+  it('does not offer to make holder someone without a mobile', async () => {
+    showCustomer(holder)
+    const { user } = open()
+
+    expect(await rowMenu(user, await member('عمر أحمد'))).toEqual([ar.customers.members.remove])
+  })
+
+  it('renames the family in the active branch', async () => {
+    showCustomer(holder)
+    let sent: { body: unknown; branch: string | null } | null = null
+    server.use(
+      http.patch(url('/api/families/f1'), async ({ request }) => {
+        sent = { body: await request.json(), branch: request.headers.get('X-Branch-Id') }
+        return HttpResponse.json({ data: { ...family, name: 'عائلة أحمد' } })
+      }),
+    )
+    const { user } = open()
+
+    await user.click(await screen.findByRole('button', { name: ar.customers.members.rename }))
+    const dialog = await screen.findByRole('dialog', { name: ar.customers.members.renameTitle })
+    const field = within(dialog).getByLabelText<HTMLInputElement>(ar.customers.members.familyName)
+    expect(field.placeholder).not.toBe('')
+    await user.type(field, '  عائلة أحمد ')
+    await user.click(within(dialog).getByRole('button', { name: ar.common.save }))
+
+    await waitFor(() => expect(sent).toEqual({ body: { name: 'عائلة أحمد' }, branch: 'b1' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('offers no changes without customers.manage', async () => {
     signedIn(counterMe(['customers.view']))
     showCustomer(holder)
@@ -76,6 +134,7 @@ describe('the family', () => {
 
     expect(await rowMenu(user, await member('منى أحمد'))).toEqual([])
     expect(screen.queryByRole('button', { name: ar.customers.members.add })).toBeNull()
+    expect(screen.queryByRole('button', { name: ar.customers.members.rename })).toBeNull()
   })
 
   it('makes another member holder in the active branch; an archived one is not offered', async () => {

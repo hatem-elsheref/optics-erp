@@ -822,7 +822,9 @@
     "file_unreadable": "The file could not be read. Try another picture.",
     "heic_unsupported": "HEIC pictures are not supported here. Send it as JPEG.",
     "dimensions": "The picture is too large. Make it smaller and upload it again.",
-    "mimetypes": "That type of file is not accepted: images or PDF only."
+    "mimetypes": "That type of file is not accepted: images or PDF only.",
+    "file": "Send a valid file.",
+    "uploaded": "The file did not finish uploading. Try again."
   },
   "alerts": {
     "title": "Alerts",
@@ -1033,7 +1035,8 @@
     "birthDate": "Pick a date",
     "customerNotes": "e.g. prefers thin lenses",
     "customerSearch": "Name, mobile or code",
-    "familySearch": "e.g. Sara or 0101"
+    "familySearch": "e.g. Sara or 0101",
+    "familyName": "e.g. The Hosseini family"
   },
   "select": {
     "clear": "Clear choice",
@@ -1323,7 +1326,12 @@
       "moveTitle": "{{name}} is in another family",
       "moveBody": "They will leave their current family and join this one. Move them?",
       "move": "Move to this family",
-      "mobileHint": "Optional: the holder's number is enough."
+      "mobileHint": "Optional: the holder's number is enough.",
+      "rename": "Rename",
+      "renameTitle": "Name the family",
+      "familyName": "Family name",
+      "familyNameHint": "Leave it empty to go by the holder's name.",
+      "renamed": "Family name saved."
     },
     "attachments": {
       "title": "Documents and photos",
@@ -1339,7 +1347,7 @@
       "open": "Open {{name}}",
       "remove": "Delete {{name}}",
       "removeTitle": "Delete {{name}}?",
-      "removeBody": "It leaves the customer's file. You can undo for a few seconds.",
+      "removeBody": "It leaves the customer's file, and its prescription if it is attached to one.",
       "removed": "{{name}} deleted",
       "openFailed": "Could not open the file. Try again.",
       "by": "{{name}} · {{size}}",

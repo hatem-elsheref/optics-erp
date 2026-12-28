@@ -344,11 +344,11 @@ it('shows a customer with their family', function () {
             'members' => [
                 [
                     'id' => $holder->id, 'code' => $holder->code, 'name' => 'حسن محمود', 'relationship' => 'holder',
-                    'mobile' => '+201011112222', 'archived_at' => null,
+                    'mobile' => '+201011112222', 'mobile_verified' => true, 'archived_at' => null,
                 ],
                 [
                     'id' => $child->id, 'code' => $child->code, 'name' => 'ليلى حسن', 'relationship' => 'child',
-                    'mobile' => null, 'archived_at' => now()->toIso8601String(),
+                    'mobile' => null, 'mobile_verified' => false, 'archived_at' => now()->toIso8601String(),
                 ],
             ],
         ]);

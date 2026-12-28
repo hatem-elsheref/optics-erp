@@ -1,6 +1,6 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
@@ -11,7 +11,6 @@ import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 
 import type { Attachment, LatestPrescription } from './api'
-import { UNDO_WINDOW } from './useDeferredRemoval'
 
 const customer = customerOf({ id: 'c1', name: 'أحمد محمود', age: 41 })
 
@@ -212,8 +211,6 @@ describe('attachments', () => {
   const list = (...rows: Attachment[]) =>
     server.use(http.get(url('/api/customers/c1/attachments'), () => paged(rows, { perPage: 25 })))
 
-  afterEach(() => vi.useRealTimers())
-
   it('uploads a document in the active branch, and names a file that is too big without sending it', async () => {
     signedIn(counterMe(['customers.view', 'prescriptions.create']))
     list()
@@ -274,39 +271,66 @@ describe('attachments', () => {
     openWindow.mockRestore()
   })
 
-  it('removes after a confirmation naming the file, and only once the Undo has passed', async () => {
+  it('removes at once after a confirmation naming the file', async () => {
     signedIn(counterMe(['customers.view', 'prescriptions.create']))
-    list(file(), file({ id: 'a2', original_name: 'old.pdf' }))
-    const removed: string[] = []
+    let rows = [file(), file({ id: 'a2', original_name: 'old.pdf' })]
     server.use(
-      http.delete(url('/api/attachments/:id'), ({ params }) => {
-        removed.push(String(params.id))
+      http.get(url('/api/customers/c1/attachments'), () => paged(rows, { perPage: 25 })),
+      http.delete(url('/api/attachments/:id'), ({ params, request }) => {
+        expect(request.headers.get('X-Branch-Id')).toBe('b1')
+        rows = rows.filter((row) => row.id !== params.id)
         return HttpResponse.json({ data: null })
       }),
     )
-    vi.useFakeTimers({ shouldAdvanceTime: true })
     const { user } = open('?tab=attachments')
 
-    // Undone: nothing is sent.
     await user.click(await screen.findByRole('button', { name: 'حذف old.pdf' }))
-    await user.click(
-      within(await screen.findByRole('dialog', { name: 'حذف old.pdf؟' })).getByRole('button', { name: 'حذف old.pdf' }),
-    )
-    expect(screen.queryByRole('button', { name: 'فتح old.pdf' })).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: ar.common.undo }))
-    expect(await screen.findByRole('button', { name: 'فتح old.pdf' })).toBeTruthy()
+    const dialog = await screen.findByRole('dialog', { name: 'حذف old.pdf؟' })
+    await user.click(within(dialog).getByRole('button', { name: 'حذف old.pdf' }))
 
-    // Kept removed: sent when the window ends.
-    await user.click(screen.getByRole('button', { name: 'حذف card.pdf' }))
-    await user.click(
-      within(await screen.findByRole('dialog', { name: 'حذف card.pdf؟' })).getByRole('button', {
-        name: 'حذف card.pdf',
-      }),
-    )
-    expect(screen.queryByRole('button', { name: 'فتح card.pdf' })).toBeNull()
-    expect(removed).toEqual([])
-    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'فتح old.pdf' })).toBeNull())
+    expect(rows.map((row) => row.id)).toEqual(['a1'])
+    expect(screen.queryByRole('button', { name: ar.common.undo })).toBeNull()
+  })
 
-    await waitFor(() => expect(removed).toEqual(['a1']))
+  it('says each file that was uploaded', async () => {
+    signedIn(counterMe(['customers.view', 'prescriptions.create']))
+    list()
+    server.use(
+      http.post(url('/api/customers/c1/attachments'), () => HttpResponse.json({ data: file() }, { status: 201 })),
+    )
+    const { user } = open('?tab=attachments')
+    await screen.findByText(ar.customers.attachments.empty)
+
+    const input = screen.getByLabelText<HTMLInputElement>(ar.customers.attachments.upload, { selector: 'input' })
+    await user.upload(input, [
+      new File(['%PDF'], 'one.pdf', { type: 'application/pdf' }),
+      new File(['%PDF'], 'two.pdf', { type: 'application/pdf' }),
+    ])
+
+    expect(await screen.findByText('تم رفع one.pdf')).toBeTruthy()
+    expect(await screen.findByText('تم رفع two.pdf')).toBeTruthy()
+  })
+
+  it('shows the file icon when a thumbnail does not load', async () => {
+    signedIn(counterMe(['customers.view']))
+    list(file({ mime: 'image/jpeg', original_name: 'eye.jpg' }))
+    server.use(
+      http.get(url('/api/attachments/a1/url'), () =>
+        HttpResponse.json({ data: { url: 'https://shop.test/files/a1', expires_at: 'x' } }),
+      ),
+    )
+    open('?tab=attachments')
+
+    const button = await screen.findByRole('button', { name: 'فتح eye.jpg' })
+    const image = await waitFor(() => {
+      const found = button.querySelector('img')
+      if (!found) throw new Error('no thumbnail yet')
+      return found
+    })
+    fireEvent.error(image)
+
+    await waitFor(() => expect(button.querySelector('img')).toBeNull())
+    expect(button.querySelector('svg')).toBeTruthy()
   })
 })

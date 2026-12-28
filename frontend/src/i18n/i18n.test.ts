@@ -22,7 +22,7 @@ const CODES = [
   ...['contact_required', 'holder_change_required', 'holder_needs_phone', 'member_needs_mobile', 'already_in_family'],
   ...['already_member', 'not_member', 'holder_archived', 'customer_archived', 'try_again', 'before_or_equal'],
   ...['too_many_attachments', 'attachment_unavailable', 'file_unreadable', 'heic_unsupported', 'dimensions'],
-  ...['mimetypes'],
+  ...['mimetypes', 'file', 'uploaded'],
   ...['unknown', 'network'],
 ]
 

@@ -17,7 +17,6 @@ import type { Attachment, Customer } from './api'
 import { AttachmentTile } from './AttachmentTile'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useAttachments, useRemoveAttachment, useUploadAttachment } from './pageHooks'
-import { useDeferredRemoval } from './useDeferredRemoval'
 
 /** The server's limits (backend `AttachmentFiles`), checked here first so a wrong file is named at once. */
 export const MAX_BYTES = 8 * 1024 * 1024
@@ -35,7 +34,7 @@ function uploadFailure(error: Error, file: File): string {
 
 type Removing = { attachment: Attachment; opener: HTMLElement }
 
-/** The customer's documents and prescription photos: open, upload, remove with Undo. */
+/** The customer's documents and prescription photos: open, upload, remove once confirmed. */
 export function AttachmentsPanel({ customer }: { customer: Customer }) {
   const { t } = useTranslation()
   const { can } = useAuth()
@@ -47,12 +46,9 @@ export function AttachmentsPanel({ customer }: { customer: Customer }) {
   const list = useAttachments(customer.id, page)
   const upload = useUploadAttachment((error, file) => toast.error(uploadFailure(error, file)))
   const removal = useRemoveAttachment()
-  const { hidden, remove } = useDeferredRemoval(
-    (id, putBack) => branchId !== null && removal.mutate({ id, branchId }, { onError: putBack }),
-  )
   const canWrite = can('prescriptions.create')
   const canUpload = canWrite && customer.archived_at === null
-  const attachments = list.data?.data.filter((attachment) => !hidden.has(attachment.id))
+  const attachments = list.data?.data
   const paging = { perPage: 25, setPage, setPerPage: () => {} }
 
   const send = (files: FileList | null) => {
@@ -61,11 +57,7 @@ export function AttachmentsPanel({ customer }: { customer: Customer }) {
       if (file.size > MAX_BYTES) toast.error(t('customers.attachments.tooLarge', { name: file.name }))
       else if (!TYPES.includes(file.type) && !isHeic(file))
         toast.error(t('customers.attachments.wrongType', { name: file.name }))
-      else
-        upload.mutate(
-          { customerId: customer.id, file, branchId },
-          { onSuccess: () => toast.success(t('customers.attachments.uploaded', { name: file.name })) },
-        )
+      else upload.mutate({ customerId: customer.id, file, branchId })
     }
   }
 
@@ -134,7 +126,10 @@ export function AttachmentsPanel({ customer }: { customer: Customer }) {
           action={t('customers.attachments.remove', { name: removing.attachment.original_name })}
           returnFocus={removing.opener}
           onClose={() => setRemoving(null)}
-          onConfirm={() => remove({ id: removing.attachment.id, name: removing.attachment.original_name })}
+          onConfirm={() =>
+            branchId !== null &&
+            removal.mutate({ id: removing.attachment.id, name: removing.attachment.original_name, branchId })
+          }
         />
       )}
     </div>

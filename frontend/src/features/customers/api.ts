@@ -15,6 +15,8 @@ export type FamilyMember = {
   name: string
   relationship: Relationship | 'holder' | null
   mobile: string | null
+  /** False for a number that is not a checked Egyptian mobile (shown with "unverified"). */
+  mobile_verified: boolean
   archived_at: string | null
 }
 

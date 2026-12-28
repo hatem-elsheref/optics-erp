@@ -34,7 +34,15 @@ function Thumbnail({ attachment }: { attachment: Attachment }) {
   return (
     <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-t-xl bg-muted text-muted-foreground">
       {src ? (
-        <img src={src} alt="" className="size-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
+        <img
+          src={src}
+          alt=""
+          className="size-full object-cover"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          // Expired or unreadable: the file's icon instead of a broken picture.
+          onError={() => setSrc(null)}
+        />
       ) : (
         <Icon aria-hidden className="size-8" strokeWidth={1.5} />
       )}

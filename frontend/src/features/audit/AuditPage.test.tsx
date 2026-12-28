@@ -99,6 +99,21 @@ describe('activity log', () => {
     for (const name of EVENTS) expect(i18n.exists(`audit.events.${name}`), name).toBe(true)
   })
 
+  it('offers and names every customer, family, prescription and attachment event', async () => {
+    const added = [
+      ...['customer.created', 'customer.updated', 'customer.archived', 'customer.restored'],
+      ...['family.member_added', 'family.member_moved', 'family.member_removed', 'family.holder_changed'],
+      ...['family.renamed', 'prescription.created', 'prescription.corrected'],
+      ...['attachment.uploaded', 'attachment.removed'],
+    ]
+    expect(EVENTS).toEqual(expect.arrayContaining(added))
+    trail(() => page(added.map((name, index) => event({ id: `e${index}`, event: name }))))
+    open()
+
+    await screen.findAllByText('حاتم')
+    for (const name of added) expect(screen.queryByText(name), name).toBeNull()
+  })
+
   it('says why a sign-in failed', async () => {
     trail(() => page([event({ event: 'auth.login_failed', data: { code: 'invalid_credentials' } })]))
     const view = open()

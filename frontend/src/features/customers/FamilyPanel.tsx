@@ -1,4 +1,4 @@
-import { CrownIcon, UserMinusIcon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
+import { CrownIcon, PencilIcon, UserMinusIcon, UserPlusIcon, UsersRoundIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -17,8 +17,10 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { Phone } from './CustomerPhone'
 import { customerPath } from './format'
 import { useMakeHolder, useRemoveFamilyMember } from './pageHooks'
+import { RenameFamilyDialog } from './RenameFamilyDialog'
 
-type Open = { kind: 'add'; opener: HTMLElement } | { kind: 'remove'; member: FamilyMember; opener: HTMLElement }
+type Open =
+  { kind: 'add' | 'rename'; opener: HTMLElement } | { kind: 'remove'; member: FamilyMember; opener: HTMLElement }
 
 type RowProps = {
   member: FamilyMember
@@ -31,6 +33,8 @@ function MemberRow({ member, family, self, actions }: RowProps) {
   const { t } = useTranslation()
   const holder = member.id === family.holder_id
   const archived = member.archived_at !== null
+  // A holder is an active member with a phone (`holder_archived`, `holder_needs_phone`).
+  const canHold = !holder && !archived && member.mobile !== null
   return (
     <li className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3', archived && 'opacity-60')}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -62,12 +66,12 @@ function MemberRow({ member, family, self, actions }: RowProps) {
           {member.code}
         </span>
       </div>
-      <Phone number={member.mobile} verified />
+      <Phone number={member.mobile} verified={member.mobile_verified} />
       {actions && (
         <RowActions
           label={t('customers.members.actionsFor', { name: member.name })}
           actions={[
-            ...(holder || archived
+            ...(!canHold
               ? []
               : [
                   {
@@ -81,7 +85,7 @@ function MemberRow({ member, family, self, actions }: RowProps) {
               label: t('customers.members.remove'),
               icon: UserMinusIcon,
               destructive: true,
-              separated: !holder && !archived,
+              separated: canHold,
               busy: actions.busy,
               onSelect: actions.onRemove,
             },
@@ -124,7 +128,15 @@ export function FamilyPanel({ customer }: { customer: Customer }) {
             <h2 id="family-title" className="text-sm font-bold">
               {family.name ? <bdi>{family.name}</bdi> : t('customers.members.title')}
             </h2>
-            {addButton}
+            <div className="flex flex-wrap items-center gap-2">
+              {canManage && (
+                <Button variant="ghost" onClick={(event) => setOpen({ kind: 'rename', opener: event.currentTarget })}>
+                  <PencilIcon aria-hidden />
+                  {t('customers.members.rename')}
+                </Button>
+              )}
+              {addButton}
+            </div>
           </div>
           <ul className="divide-y">
             {family.members.map((member) => (
@@ -158,6 +170,9 @@ export function FamilyPanel({ customer }: { customer: Customer }) {
         />
       )}
 
+      {open?.kind === 'rename' && family && (
+        <RenameFamilyDialog family={family} returnFocus={open.opener} onClose={() => setOpen(null)} />
+      )}
       {open?.kind === 'add' && (
         <AddMemberDialog customer={customer} returnFocus={open.opener} onClose={() => setOpen(null)} />
       )}

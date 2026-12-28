@@ -1,7 +1,9 @@
 /** The customer page's family, attachment and activity requests. Writes take the `branchId` read when the page rendered. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
 import { queryKeys } from '@/api/queryKeys'
+import i18n from '@/i18n'
 import { listAuditEvents } from '@/lib/audit'
 
 import {
@@ -54,6 +56,18 @@ export function useMakeHolder() {
   })
 }
 
+/** Name the family; empty goes back to the holder's name. */
+export function useRenameFamily(onError: (error: Error) => void) {
+  const refresh = useFamilyRefresh()
+  return useMutation({
+    mutationFn: ({ familyId, name, branchId }: { familyId: string; name: string | null; branchId: string }) =>
+      updateFamily(familyId, { name }, branchId),
+    meta: { done: 'customers.members.renamed', handlesError: true },
+    onSuccess: refresh,
+    onError,
+  })
+}
+
 /** Take a member out. Refusals (`holder_change_required`, `member_needs_mobile`) toast by themselves. */
 export function useRemoveFamilyMember() {
   const refresh = useFamilyRefresh()
@@ -80,24 +94,33 @@ function useAttachmentRefresh() {
   }
 }
 
-/** One file; the panel says what went wrong (a too-big file reads better than the server's kilobytes). */
+/**
+ * One file a call, several at once: each says it was uploaded (here, not per `mutate` call, which only the last one
+ * hears). The panel says what went wrong (a too-big file reads better than the server's kilobytes).
+ */
 export function useUploadAttachment(onError: (error: Error, file: File) => void) {
   const refresh = useAttachmentRefresh()
   return useMutation({
     mutationFn: ({ customerId, file, branchId }: { customerId: string; file: File; branchId: string }) =>
       uploadAttachment(customerId, file, branchId),
     meta: { handlesError: true },
-    onSuccess: refresh,
+    onSuccess: (_data, { file }) => {
+      refresh()
+      toast.success(i18n.t('customers.attachments.uploaded', { name: file.name }))
+    },
     onError: (error, { file }) => onError(error, file),
   })
 }
 
-/** Sent once the undo window has passed; a failure toasts by itself and the file shows again. */
+/** Removes softly once confirmed; a failure toasts by itself. */
 export function useRemoveAttachment() {
   const refresh = useAttachmentRefresh()
   return useMutation({
-    mutationFn: ({ id, branchId }: { id: string; branchId: string }) => removeAttachment(id, branchId),
-    onSettled: refresh,
+    mutationFn: ({ id, branchId }: { id: string; name: string; branchId: string }) => removeAttachment(id, branchId),
+    onSuccess: (_data, { name }) => {
+      refresh()
+      toast.success(i18n.t('customers.attachments.removed', { name }))
+    },
   })
 }
 

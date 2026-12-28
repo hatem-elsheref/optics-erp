@@ -32,6 +32,7 @@ final class FamilyResource extends JsonResource
                 'name' => $member->name,
                 'relationship' => $member->relationship?->value,
                 'mobile' => $member->mobile,
+                'mobile_verified' => $member->mobile_verified,
                 'archived_at' => $member->archived_at?->toIso8601String(),
             ])->values()->all(),
         ];
