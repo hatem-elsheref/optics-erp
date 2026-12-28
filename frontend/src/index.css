@@ -174,6 +174,9 @@
   --text-2xl--line-height: 2rem;
   --text-3xl: 1.75rem;
   --text-3xl--line-height: 2.25rem;
+  /* Display: Home's written headlines only (Brief, Timeline, Launcher). */
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 3.25rem;
   /* Soft offset shadows, for things that float (menus, dialogs). Cards stay flat on hairlines. */
   --shadow-pop: 0 12px 32px -8px rgb(var(--shadow-color) / 0.45), 0 2px 6px -2px rgb(var(--shadow-color) / 0.2);
   --shadow-dialog: 0 24px 64px -16px rgb(var(--shadow-color) / 0.55), 0 4px 12px -4px rgb(var(--shadow-color) / 0.25);
@@ -681,4 +684,23 @@ tr:focus-visible {
     opacity: 0.5;
     animation: none !important;
   }
+}
+
+/*
+ * Home "Branches": each branch is a storefront, its top edge a scalloped awning in two tones of the accent. Drawn
+ * with a mask so it follows the theme colour; it is the only ornament on the page.
+ */
+.awning {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--primary) 0 28px,
+    color-mix(in oklab, var(--primary) 55%, var(--card)) 28px 56px
+  );
+  -webkit-mask: radial-gradient(14px 10px at 14px 4px, #000 98%, transparent) 0 0 / 28px 100% repeat-x;
+  mask: radial-gradient(14px 10px at 14px 4px, #000 98%, transparent) 0 0 / 28px 100% repeat-x;
+  opacity: 0.85;
+}
+.awning[data-muted] {
+  background: repeating-linear-gradient(90deg, var(--muted-foreground) 0 28px, var(--muted) 28px 56px);
+  opacity: 0.45;
 }

@@ -1,14 +1,4 @@
-import {
-  ArrowLeftIcon,
-  BuildingIcon,
-  CircleCheckIcon,
-  HourglassIcon,
-  KeyRoundIcon,
-  ShieldAlertIcon,
-  UsersIcon,
-  UserXIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowLeftIcon, CircleCheckIcon } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -17,42 +7,13 @@ import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
-import type { Attention, AttentionCode } from './api'
+import type { Attention, AttentionCode } from '../../api'
+import { ATTENTION_KINDS, isKnown, type KnownAttention } from '../../shared/attention'
 
-type Kind = {
-  icon: LucideIcon
-  warning: boolean
-  /** Where the fix is, and what opening it needs. None for the trial: only the platform can extend it. */
-  fix?: { to: string; permission: string }
-}
-
-const KINDS: Record<AttentionCode, Kind> = {
-  trial_ending: { icon: HourglassIcon, warning: true },
-  failed_logins: {
-    icon: ShieldAlertIcon,
-    warning: true,
-    fix: { to: '/audit?event=auth.login_failed', permission: 'audit.view' },
-  },
-  users_without_branch: { icon: UserXIcon, warning: false, fix: { to: '/users', permission: 'users.manage' } },
-  limit_users_near: { icon: UsersIcon, warning: true, fix: { to: '/users', permission: 'users.manage' } },
-  password_reset_requests: {
-    icon: KeyRoundIcon,
-    warning: true,
-    fix: { to: '/users?view=requests', permission: 'users.manage' },
-  },
-  limit_branches_reached: {
-    icon: BuildingIcon,
-    warning: true,
-    fix: { to: '/branches', permission: 'branches.manage' },
-  },
-}
-
-const known = (item: Attention): item is Attention & { code: AttentionCode } => item.code in KINDS
-
-function Item({ item }: { item: Attention & { code: AttentionCode } }) {
+function Item({ item }: { item: KnownAttention }) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const kind = KINDS[item.code]
+  const kind = ATTENTION_KINDS[item.code]
   const { days = 0, count = 0, active = 0, max = 0 } = item.params
   const Icon = kind.icon
   return (
@@ -88,7 +49,7 @@ function Item({ item }: { item: Attention & { code: AttentionCode } }) {
 export function NeedsAttention({ items, className }: { items: Attention[]; className?: string }) {
   const { t } = useTranslation()
   const titleId = useId()
-  const shown = items.filter(known)
+  const shown = items.filter(isKnown)
 
   return (
     <section aria-labelledby={titleId} className={cn('flex flex-col rounded-2xl border bg-card', className)}>

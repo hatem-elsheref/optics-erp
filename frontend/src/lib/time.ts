@@ -1,4 +1,5 @@
 /** Times as the shops read them: in Cairo, whatever the computer is set to, with Latin digits. */
+import { periodOf } from './clock'
 
 const CAIRO = 'Africa/Cairo'
 
@@ -71,3 +72,31 @@ export function dayLabel(language: string, date: string, now = new Date()): stri
 
 /** Milliseconds until a moment; negative once it has passed. */
 export const msUntil = (iso: string, now = Date.now()) => Date.parse(iso) - now
+
+/** "9:02 ص" / "9:02 AM": a moment's time of day in Cairo, 12-hour, Latin digits. */
+export const cairoClock = (iso: string, language: string) =>
+  new Intl.DateTimeFormat(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
+    timeZone: CAIRO,
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date(iso))
+
+/** "9 ص" / "9 AM": an hour of the Cairo day (0–23) as an axis label. */
+export const hourLabel = (hour: number, language: string) => {
+  const h = ((hour % 24) + 24) % 24
+  const twelve = h % 12 === 0 ? 12 : h % 12
+  return `${twelve} ${periodOf(h, language)}`
+}
+
+/** Minutes since midnight in Cairo for a moment (0–1439). */
+export function cairoMinutes(at: string | number | Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CAIRO,
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(at))
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0)
+  return value('hour') * 60 + value('minute')
+}

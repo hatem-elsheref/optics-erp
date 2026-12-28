@@ -1,5 +1,6 @@
 /**
- * How this browser looks (Settings): mode, theme colour, font, sidebar style and width, density and text size. Kept in
+ * How this browser looks (Settings): mode, theme colour, font, sidebar style and width, density, text size and the
+ * layout of Home. Kept in
  * localStorage, not on the account, because the counter screen and the owner's phone need not match. Applied to
  * <html> (class `light`, `data-density`, `data-font`, `--text-scale`, an accent <style>), and before the first paint by the inline
  * script in index.html, which reads the same keys: keep the two in step.
@@ -17,6 +18,8 @@ export type Density = 'comfortable' | 'compact'
 export type TextScale = 90 | 100 | 110 | 125
 /** Tajawal is the house font (owner, 2026-12-28); Cairo the alternative. Both self-hosted, Arabic and Latin. */
 export type Font = 'tajawal' | 'cairo'
+/** What Home looks like (owner, 2026-12-28): a written brief, the day on a time axis, a launcher, the branches, or the classic dashboard. */
+export type HomeLayout = 'brief' | 'timeline' | 'launcher' | 'branches' | 'classic'
 
 /** `theme` is a preset id (accent.ts) or a "#rrggbb" colour. */
 export type Appearance = {
@@ -27,6 +30,7 @@ export type Appearance = {
   density: Density
   textScale: TextScale
   font: Font
+  homeLayout: HomeLayout
 }
 
 export const MODES: readonly Mode[] = ['dark', 'light', 'system']
@@ -35,6 +39,7 @@ export const SIDE_MODES: readonly SideMode[] = ['normal', 'rail', 'hover']
 export const DENSITIES: readonly Density[] = ['comfortable', 'compact']
 export const TEXT_SCALES: readonly TextScale[] = [90, 100, 110, 125]
 export const FONTS: readonly Font[] = ['tajawal', 'cairo']
+export const HOME_LAYOUTS: readonly HomeLayout[] = ['brief', 'timeline', 'launcher', 'branches', 'classic']
 /**
  * Tajawal reads about one step smaller than Cairo at the same size, so the whole interface is drawn that much larger
  * with it. Applied in index.css (`--font-scale` per `data-font`); kept here as the one place that names the numbers.
@@ -49,6 +54,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   density: 'comfortable',
   textScale: 100,
   font: 'tajawal',
+  homeLayout: 'brief',
 }
 
 export const APPEARANCE_KEY = 'optics.appearance'
@@ -81,6 +87,7 @@ export function parseAppearance(raw: string | null, legacy: { theme?: string | n
     density: pick(DENSITIES, value.density, d.density),
     textScale: pick(TEXT_SCALES, value.textScale, d.textScale),
     font: pick(FONTS, value.font, d.font),
+    homeLayout: pick(HOME_LAYOUTS, value.homeLayout, d.homeLayout),
   } satisfies Appearance
 }
 

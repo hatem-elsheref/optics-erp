@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
+import { setAppearance } from '@/lib/appearance'
 import type { AuditEvent } from '@/lib/audit'
 import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
@@ -74,6 +75,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-27T07:00:00Z'))
   signedIn(makeMe({ name: 'منى سعيد' }))
+  // These are the classic dashboard's tests; the other layouts have theirs in layouts/.
+  setAppearance({ homeLayout: 'classic' })
 })
 
 afterEach(() => vi.useRealTimers())
@@ -349,7 +352,7 @@ describe('first steps', () => {
 
   it('goes away by itself once every step is done', async () => {
     localStorage.setItem('optics.onboarding.rolesReviewed', '1')
-    localStorage.setItem('optics.appearance', JSON.stringify({ mode: 'light' }))
+    localStorage.setItem('optics.appearance', JSON.stringify({ mode: 'light', homeLayout: 'classic' }))
     serve(full)
     open()
     await tiles()

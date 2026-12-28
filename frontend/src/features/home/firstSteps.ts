@@ -27,8 +27,9 @@ export function onboardingSteps({ data, can, appearance, rolesReviewed }: State)
     steps.push({ id: 'staff', done: data.staff.active >= 2, to: '/users' })
   }
   if (can('roles.manage')) steps.push({ id: 'roles', done: rolesReviewed, to: '/roles' })
+  // The look of the interface; Home's layout is a choice of its own, not part of this step.
   const changed = (Object.keys(DEFAULT_APPEARANCE) as (keyof Appearance)[]).some(
-    (key) => appearance[key] !== DEFAULT_APPEARANCE[key],
+    (key) => key !== 'homeLayout' && appearance[key] !== DEFAULT_APPEARANCE[key],
   )
   steps.push({ id: 'appearance', done: changed, to: '/settings/appearance' })
   return steps
