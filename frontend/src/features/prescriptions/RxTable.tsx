@@ -38,23 +38,24 @@ type Props = {
   className?: string
 }
 
-/** One kind's two eyes as a small table: a row per eye, a column per value; a value not given is an em dash. */
+/** One kind's two eyes as a small left-to-right table: a row per eye, a column per value; a value not given is an em dash. */
 export function RxTable({ kind, lines, transposed, className }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const ofKind = lines.filter((line) => line.kind === kind)
   const columns = columnsOf(kind, ofKind)
   return (
-    <table className={cn('w-full text-sm tabular-nums', className)}>
-      <caption className="pb-1.5 text-start text-xs font-medium text-muted-foreground">
+    // Left to right in every language, as paper prescriptions and labs write them; the caption reads with the page.
+    <table dir="ltr" className={cn('w-full text-sm tabular-nums', className)}>
+      <caption dir={i18n.dir()} className="pb-1.5 text-start text-xs font-medium text-muted-foreground">
         {t(`prescriptions.kinds.${kind}`)}
       </caption>
       <thead>
         <tr className="text-xs text-muted-foreground">
-          <th scope="col" className="py-1 pe-2 text-start font-medium">
+          <th scope="col" className="px-2 py-1 text-start font-medium">
             <span className="sr-only">{t('prescriptions.print.eye')}</span>
           </th>
           {columns.map((column) => (
-            <th key={column} scope="col" className="px-1 py-1 text-end font-medium">
+            <th key={column} scope="col" className="px-1 py-1 text-end font-medium last:pe-2">
               {t(`prescriptions.values.${column}`)}
             </th>
           ))}
@@ -66,11 +67,11 @@ export function RxTable({ kind, lines, transposed, className }: Props) {
           const line = found && transposed ? transpose(found) : found
           return (
             <tr key={eye}>
-              <th scope="row" className="py-1.5 pe-2 text-start font-medium whitespace-nowrap">
+              <th scope="row" dir={i18n.dir()} className="px-2 py-1.5 text-start font-medium whitespace-nowrap">
                 {t(`prescriptions.eyesShort.${eye}`)}
               </th>
               {columns.map((column) => (
-                <td key={column} dir="ltr" className="px-1 py-1.5 text-end">
+                <td key={column} className="px-1 py-1.5 text-end last:pe-2">
                   <Cell column={column} value={line ? line[column] : null} />
                 </td>
               ))}

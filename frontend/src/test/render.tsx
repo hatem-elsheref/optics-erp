@@ -11,6 +11,9 @@ type Route = string | { pathname: string; state: unknown }
 /**
  * Renders a screen as the app does: fresh query cache, a data router (as `App`'s, so `useBlocker` works) at `route`,
  * toasts.
+ *
+ * The returned `rerender` is Testing Library's own: `rerender(ui)` draws `ui` bare, without the Providers and the router
+ * wrapped here. Render again, or move with `router.navigate`, instead.
  */
 export function renderApp(ui: ReactElement, { route = '/', ...options }: { route?: Route } & RenderOptions = {}) {
   const client = createQueryClient()

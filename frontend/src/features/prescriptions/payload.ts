@@ -3,7 +3,7 @@ import { ApiError } from '@/api/http'
 import { cairoToday } from '@/lib/time'
 
 import type { Line, LineInput, Prescription, PrescriptionInput } from './api'
-import { canonical, normalize, type OpticalField } from './optical'
+import { canonical, exact, normalize, type OpticalField } from './optical'
 import {
   emptyLine,
   EYES,
@@ -84,7 +84,9 @@ export function toPayload(
       const line: LineInput = { eye, kind }
       for (const key of LINE_VALUES[kind]) {
         if (key === 'pd' && values.pd_mode !== 'mono') continue
-        const value = canonical(values[kind][eye][key])
+        const typed = values[kind][eye][key]
+        // Optical values are written to their places here too, not only when the field is left (Enter saves in place).
+        const value = key === 'axis' || OPTICAL.has(key) ? exact(key as OpticalField, typed) : canonical(typed)
         if (value === null) continue
         if (key === 'axis') line.axis = Number(value)
         else line[key] = value
@@ -109,7 +111,7 @@ export function toPayload(
       ...source,
       purpose: PURPOSES.filter((purpose) => values.purpose.includes(purpose)),
       recall_months: values.recall_months.trim() === '' ? null : Number(values.recall_months),
-      pd_binocular: values.pd_mode === 'bino' ? canonical(values.pd_binocular) : null,
+      pd_binocular: values.pd_mode === 'bino' ? exact('pd_binocular', values.pd_binocular) : null,
       notes: values.notes.trim() || null,
       lines,
       attachment_ids: attachmentIds,
@@ -129,5 +131,6 @@ export function onFormPaths(error: unknown, paths: string[]): unknown {
       return [/^purpose\.\d+$/.test(key) ? 'purpose' : key, entries]
     }),
   )
-  return Object.assign(Object.create(Object.getPrototypeOf(error) as object) as ApiError, error, { errors })
+  // `message` is the Error's own field, not an enumerable one, so it is passed on by name.
+  return new ApiError(error.status, error.message, errors, error.retryAfter)
 }

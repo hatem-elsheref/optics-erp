@@ -1,6 +1,7 @@
-import { GitCompareArrowsIcon, GlassesIcon } from 'lucide-react'
+import { GitCompareArrowsIcon, GlassesIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import { TableFooter } from '@/components/data/TableChrome'
 import { ListPager, ListStatus } from '@/components/ListStatus'
@@ -79,6 +80,16 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
           icon={GlassesIcon}
           title={t('prescriptions.timeline.empty')}
           description={t('prescriptions.timeline.emptyHint')}
+          action={
+            can('prescriptions.create') && (
+              <Button asChild>
+                <Link to={`/customers/${customer.id}/prescriptions/new`}>
+                  <PlusIcon aria-hidden />
+                  {t('prescriptions.timeline.new')}
+                </Link>
+              </Button>
+            )
+          }
         />
       )}
       <ListStatus list={list} paging={paging} columns={3} fixedSize pager={false} />

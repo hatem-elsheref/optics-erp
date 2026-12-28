@@ -59,6 +59,38 @@ describe('the exam card', () => {
     expect(screen.getByRole('button', { name: p.print })).toBeTruthy()
   })
 
+  it('writes every value left to right, the sign first, under its own heading', async () => {
+    showPrescription(
+      rxFull({
+        id: 'p1',
+        lines: [
+          rxLine({ eye: 'od', sph: '-2.75', cyl: '-0.75', axis: 90, add: '1.25', va: '6/6', pd: '31.5' }),
+          rxLine({ eye: 'os', sph: '-2.00', add: '1.25', va: '6/9', pd: '32.0' }),
+        ],
+      }),
+    )
+    renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })
+    const card = within(await screen.findByRole('article', { name: p.title }))
+    const table = card.getByRole('table')
+    expect(table.getAttribute('dir')).toBe('ltr')
+
+    const value = within(table).getByText('\u22122.75')
+    expect(value.textContent!.startsWith('\u2212')).toBe(true)
+    const heads = [...table.querySelectorAll('thead th')]
+    const alignOf = (element: Element) => /text-(start|end|center)/.exec(element.className)?.[0]
+    for (const [text, heading] of [
+      ['\u22122.75', 'SPH'],
+      ['90°', 'AXIS'],
+      ['6/6', ar.prescriptions.values.va],
+      ['31.5', 'PD'],
+    ] as const) {
+      const cell = within(table).getByText(text).closest('td')!
+      const head = heads[[...cell.parentElement!.children].indexOf(cell)]!
+      expect(head.textContent).toBe(heading)
+      expect(alignOf(head)).toBe(alignOf(cell))
+    }
+  })
+
   it('names the doctor and clinic of an outside prescription', async () => {
     showPrescription(
       rxFull({ id: 'p1', source: 'external', examiner: null, doctor_name: 'د. هالة', clinic_name: 'عيادة النور' }),

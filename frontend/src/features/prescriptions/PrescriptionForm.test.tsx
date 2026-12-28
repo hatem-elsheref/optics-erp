@@ -8,17 +8,23 @@ import { cairoToday } from '@/lib/time'
 import { customerOf, showCustomer } from '@/test/customers'
 import { csrf, signedIn } from '@/test/me'
 import { option, picker } from '@/test/pick'
-import { examinersAre, historyIs, recorderMe, rxFull, rxLine, showPrescription } from '@/test/prescriptions'
+import {
+  examinersAre,
+  historyIs,
+  recorderMe,
+  rxCell,
+  rxFull,
+  rxLine,
+  rxSaves,
+  showPrescription,
+} from '@/test/prescriptions'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 
 const f = ar.prescriptions.form
 const customer = customerOf({ id: 'c1', name: 'أحمد محمود' })
 
-const cell = (value: keyof typeof ar.prescriptions.values, eye: 'od' | 'os') =>
-  screen.getByRole('textbox', {
-    name: f.cell.replace('{{value}}', ar.prescriptions.values[value]).replace('{{eye}}', ar.prescriptions.eyes[eye]),
-  }) as HTMLInputElement
+const cell = rxCell
 
 const open = async (route = '/customers/c1/prescriptions/new') => {
   const view = renderApp(<AppRoutes />, { route })
@@ -26,23 +32,7 @@ const open = async (route = '/customers/c1/prescriptions/new') => {
   return view
 }
 
-/** Answers saves with `answer` and keeps what was sent. */
-function saves(answer: () => Response = () => HttpResponse.json({ data: rxFull({ id: 'p9' }) }, { status: 201 })) {
-  const sent: { body: Record<string, unknown>; branch: string | null; path: string }[] = []
-  const take = async ({ request }: { request: Request }) => {
-    sent.push({
-      body: (await request.json()) as Record<string, unknown>,
-      branch: request.headers.get('X-Branch-Id'),
-      path: new URL(request.url).pathname,
-    })
-    return answer()
-  }
-  server.use(
-    http.post(url('/api/customers/c1/prescriptions'), take),
-    http.post(url('/api/prescriptions/:id/correct'), take),
-  )
-  return sent
-}
+const saves = rxSaves
 
 beforeEach(() => {
   server.use(csrf())
@@ -203,7 +193,7 @@ describe('recording a prescription', () => {
           number: 'RX-MAA-2026-000004',
           examined_on: '2026-11-02',
           source: 'in_shop',
-          purpose: 'distance',
+          purpose: ['distance'],
           lines: [rxLine({ eye: 'od', sph: '-2.00' }), rxLine({ eye: 'os', sph: '-1.75' })],
         },
       }),

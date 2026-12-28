@@ -10,18 +10,19 @@ import { isOverdue, shortDate } from './format'
 
 const VALUES = ['sph', 'cyl', 'axis', 'add'] as const
 
-/** One kind's two eyes as a compact grid: SPH CYL AXIS ADD. A value not given is an em dash. */
+/** One kind's two eyes as a compact left-to-right grid: SPH CYL AXIS ADD. A value not given is an em dash. */
 function LinesGrid({ kind, lines }: { kind: PrescriptionLine['kind']; lines: PrescriptionLine[] }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const rows = (['od', 'os'] as const).map((eye) => ({ eye, line: lines.find((line) => line.eye === eye) }))
   return (
-    <table className="w-full text-sm tabular-nums">
-      <caption className="pb-1.5 text-start text-xs font-medium text-muted-foreground">
+    // Left to right in every language, as paper prescriptions; the caption reads with the page.
+    <table dir="ltr" className="w-full text-sm tabular-nums">
+      <caption dir={i18n.dir()} className="pb-1.5 text-start text-xs font-medium text-muted-foreground">
         {t(`customers.overview.${kind}`)}
       </caption>
       <thead>
         <tr className="text-xs text-muted-foreground">
-          <th scope="col" className="py-1 text-start font-medium">
+          <th scope="col" dir={i18n.dir()} className="py-1 text-start font-medium">
             {t('customers.overview.eye')}
           </th>
           {VALUES.map((value) => (
@@ -34,7 +35,7 @@ function LinesGrid({ kind, lines }: { kind: PrescriptionLine['kind']; lines: Pre
       <tbody className="divide-y">
         {rows.map(({ eye, line }) => (
           <tr key={eye}>
-            <th scope="row" className="py-1.5 text-start font-medium">
+            <th scope="row" dir={i18n.dir()} className="py-1.5 text-start font-medium">
               {t(`customers.overview.${eye}`)}
             </th>
             {VALUES.map((value) => (

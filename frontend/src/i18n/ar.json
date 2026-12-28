@@ -1467,6 +1467,7 @@
       "pdBino": "للعينين",
       "pdBinocular": "PD للعينين",
       "cell": "{{value}} — {{eye}}",
+      "tabHasErrors": "يحتوي على أخطاء",
       "stepUp": "زيادة {{label}}",
       "stepDown": "نقص {{label}}",
       "before": "قبل",
@@ -1514,7 +1515,8 @@
       "transpose": "عكس الأسطوانة",
       "transposeHint": "عرض فقط: SPH+CYL، −CYL، AXIS±90. لا يغيّر المحفوظ.",
       "recall": "الكشف القادم: {{date}}",
-      "pdBinocular": "PD للعينين: {{value}}"
+      "pdBinocular": "PD للعينين: {{value}}",
+      "new": "وصفة جديدة"
     },
     "compare": {
       "title": "مقارنة وصفتين",

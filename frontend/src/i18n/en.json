@@ -1467,6 +1467,7 @@
       "pdBino": "Both eyes",
       "pdBinocular": "Binocular PD",
       "cell": "{{value}} — {{eye}}",
+      "tabHasErrors": "has errors",
       "stepUp": "Increase {{label}}",
       "stepDown": "Decrease {{label}}",
       "before": "was",
@@ -1514,7 +1515,8 @@
       "transpose": "Transpose",
       "transposeHint": "Display only: SPH+CYL, −CYL, AXIS±90. Nothing saved changes.",
       "recall": "Next exam: {{date}}",
-      "pdBinocular": "Binocular PD: {{value}}"
+      "pdBinocular": "Binocular PD: {{value}}",
+      "new": "New prescription"
     },
     "compare": {
       "title": "Compare two prescriptions",

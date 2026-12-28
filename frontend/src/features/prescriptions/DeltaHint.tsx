@@ -29,7 +29,7 @@ function changeOf(field: OpticalField, previous: string | null, current: string)
  * in warning with words when SPH moved by 1.00 or more.
  */
 export function DeltaHint({ id, field, previous, current }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   if (previous === undefined || (previous === null && current.trim() === '')) return null
   const valid = opticalIssue(t, field, current) === null
   const change = valid ? changeOf(field, previous, current) : null
@@ -39,6 +39,8 @@ export function DeltaHint({ id, field, previous, current }: Props) {
   return (
     <p
       id={id}
+      // The grid is left to right; the words read with the page.
+      dir={i18n.dir()}
       className="flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted-foreground tabular-nums"
     >
       <span>{t('prescriptions.form.before')}</span>

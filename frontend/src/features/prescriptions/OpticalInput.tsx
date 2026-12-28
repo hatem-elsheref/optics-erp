@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 import { DeltaHint } from './DeltaHint'
-import { FIELDS, fromUnits, normalize, step, toUnits, type OpticalField } from './optical'
+import { FIELDS, fromUnits, normalize, onStep, step, toUnits, type OpticalField } from './optical'
 import type { PrescriptionFormValues } from './schema'
 
 type Props = {
@@ -21,9 +21,13 @@ type Props = {
   className?: string
 }
 
-/** `value` one step up or down, kept inside the field's range, written as the field shows it. */
+/**
+ * `value` one step up or down, kept inside the field's range, written as the field shows it. A value that is not a
+ * number on the step ("-2.3") is left as it is, for the person to fix, not rounded somewhere they did not mean.
+ */
 function stepped(field: OpticalField, value: string, dir: 1 | -1): string {
   const spec = FIELDS[field]
+  if (value.trim() !== '' && !onStep(field, value)) return value
   const next = step(normalize(field, value) || value, dir, Number(spec.step))
   const units = toUnits(next, spec.places) ?? 0
   const min = toUnits(spec.min, spec.places)!
@@ -37,7 +41,7 @@ function stepped(field: OpticalField, value: string, dir: 1 | -1): string {
  * The small ± buttons step with the pointer and are not in the Tab order, which stays row by row.
  */
 export function OpticalInput({ name, field, label, previous, className }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { control } = useFormContext<PrescriptionFormValues>()
   const { field: input, fieldState } = useController({ control, name: name as 'notes' })
   const id = useId()
@@ -104,7 +108,7 @@ export function OpticalInput({ name, field, label, previous, className }: Props)
       </div>
       <DeltaHint id={hintId} field={field} previous={previous} current={value} />
       {fieldState.error?.message && (
-        <p id={errorId} className="text-xs font-medium text-destructive">
+        <p id={errorId} dir={i18n.dir()} className="text-xs font-medium text-destructive">
           {fieldState.error.message}
         </p>
       )}

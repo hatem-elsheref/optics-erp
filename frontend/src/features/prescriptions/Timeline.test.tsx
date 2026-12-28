@@ -75,6 +75,24 @@ describe('the prescription timeline', () => {
     historyIs()
     open()
     expect(await screen.findByText(tl.empty)).toBeTruthy()
+    const panel = within(screen.getByRole('tabpanel'))
+    expect(panel.getByRole('link', { name: tl.new }).getAttribute('href')).toBe('/customers/c1/prescriptions/new')
+  })
+
+  it('offers no new prescription on an empty history to someone who only views', async () => {
+    signedIn(counterMe(['customers.view']))
+    historyIs()
+    open()
+    expect(await screen.findByText(tl.empty)).toBeTruthy()
+    expect(within(screen.getByRole('tabpanel')).queryByRole('link', { name: tl.new })).toBeNull()
+  })
+
+  it('lays the values out left to right, as on paper', async () => {
+    signedIn(recorderMe())
+    historyIs(oldest)
+    open()
+    const only = await card('RX-MAA-2026-000004')
+    expect(only.getByRole('table').getAttribute('dir')).toBe('ltr')
   })
 
   it('transposes a card for display only', async () => {
@@ -130,6 +148,7 @@ describe('the prescription timeline', () => {
     expect(await sheet.findByText('\u22121.25')).toBeTruthy()
     expect(sheet.getByText('+1.75')).toBeTruthy()
     expect(sheet.getAllByText(ar.prescriptions.form.bigChange)).toHaveLength(2)
+    expect(sheet.getByRole('table').getAttribute('dir')).toBe('ltr')
 
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: tl.clear }))

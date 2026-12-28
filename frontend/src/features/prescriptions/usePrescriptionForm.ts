@@ -6,15 +6,25 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
+import { ApiError } from '@/api/http'
 import { useAuth } from '@/lib/session'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import type { PendingAttachment, Prescription } from './api'
 import { useExaminers, useSavePrescription } from './hooks'
 import { blankValues, onFormPaths, toPayload, valuesFrom } from './payload'
-import { prescriptionSchema, type PrescriptionFormValues } from './schema'
+import { KINDS, prescriptionSchema, type Kind, type PrescriptionFormValues } from './schema'
 
 export type After = 'page' | 'print'
+
+/**
+ * The values tab that holds the first refused field, by the page's order (glasses, with the binocular PD, before
+ * contact lenses); undefined when no refused field is in a tab. `keys` are form paths or their first part.
+ */
+export function tabOf(keys: string[]): Kind | undefined {
+  const roots = new Set(keys.map((key) => (key === 'pd_binocular' ? 'spectacle' : key.split('.')[0])))
+  return KINDS.find((kind) => roots.has(kind))
+}
 
 /** Where to go once saved: the customer's history, or the new card's print page (which opens the print dialog). */
 export const afterSave = (after: After, customerId: string, id: string) =>
@@ -40,8 +50,16 @@ export function usePrescriptionForm({ customerId, original }: { customerId: stri
   const examiners = useExaminers(branchId, true)
   const paths = useRef<string[]>([])
   const saved = useRef(false)
+  const [tab, setTab] = useState<Kind>('spectacle')
+  // A refused save opens the tab with the first refused value: the other tab's fields are not even drawn.
+  const showTabOf = (keys: string[]) => {
+    const kind = tabOf(keys)
+    if (kind) setTab(kind)
+  }
   const save = useSavePrescription((error) => {
-    const rest = applyServerErrors(form, onFormPaths(error, paths.current))
+    const moved = onFormPaths(error, paths.current)
+    const rest = applyServerErrors(form, moved)
+    if (moved instanceof ApiError) showTabOf(Object.keys(moved.errors))
     if (rest) toast.error(rest)
   })
 
@@ -52,23 +70,26 @@ export function usePrescriptionForm({ customerId, original }: { customerId: stri
   }, [examiners.data, original, form, me.id])
 
   const submit = (after: After) =>
-    form.handleSubmit((values) => {
-      if (save.isPending || branchId === null) return
-      const payload = toPayload(
-        values,
-        photos.map((photo) => photo.id),
-      )
-      paths.current = payload.paths
-      save.mutate(
-        { customerId, correctsId: original?.id ?? null, input: payload.input, branchId },
-        {
-          onSuccess: ({ data }) => {
-            saved.current = true
-            void navigate(afterSave(after, customerId, data.id))
+    form.handleSubmit(
+      (values) => {
+        if (save.isPending || branchId === null) return
+        const payload = toPayload(
+          values,
+          photos.map((photo) => photo.id),
+        )
+        paths.current = payload.paths
+        save.mutate(
+          { customerId, correctsId: original?.id ?? null, input: payload.input, branchId },
+          {
+            onSuccess: ({ data }) => {
+              saved.current = true
+              void navigate(afterSave(after, customerId, data.id))
+            },
           },
-        },
-      )
-    })
+        )
+      },
+      (errors) => showTabOf(Object.keys(errors)),
+    )
 
   return {
     form,
@@ -77,6 +98,9 @@ export function usePrescriptionForm({ customerId, original }: { customerId: stri
     examiners: examiners.data,
     submit,
     busy: save.isPending,
+    /** The values tab shown (glasses or contact lenses). */
+    tab,
+    setTab,
     branchId,
     /** Unsaved work: leaving asks first (`LeaveGuard` lets the move after a save through, by `saved`). */
     dirty: form.formState.isDirty || photos.length > 0,

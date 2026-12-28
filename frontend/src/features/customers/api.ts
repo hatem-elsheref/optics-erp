@@ -63,7 +63,8 @@ export type LatestPrescription = {
   number: string
   examined_on: string
   source: 'in_shop' | 'external'
-  purpose: string
+  /** One or more of distance, near, intermediate, progressive, contact. */
+  purpose: string[]
   lines: PrescriptionLine[]
 }
 

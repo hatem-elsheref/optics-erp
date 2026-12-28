@@ -6,7 +6,7 @@
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
-import { canonical, FIELDS, normalize, toUnits, type OpticalField } from './optical'
+import { exact, FIELDS, normalize, toUnits, type OpticalField } from './optical'
 
 export const PURPOSES = ['distance', 'near', 'intermediate', 'progressive', 'contact'] as const
 export type Purpose = (typeof PURPOSES)[number]
@@ -96,7 +96,8 @@ const line = z.object({
 
 /** The message for a value outside its field's rules, or null when it is fine (or empty). */
 export function opticalIssue(t: TFunction, field: OpticalField, text: string): string | null {
-  const value = canonical(text)
+  // Checked as it will be sent, so "٢٫٢٥", "−1" and "pl" pass whether or not the field was left.
+  const value = exact(field, text)
   if (value === null) return null
   const spec = FIELDS[field]
   if (!/^-?\d+(\.\d+)?$/.test(value)) return t('errors.numeric')
@@ -169,7 +170,7 @@ function checkLines(t: TFunction, values: PrescriptionFormValues, issue: (path: 
         const message = opticalIssue(t, 'pd', lineValues.pd)
         if (message) issue(`${at}.pd`, message)
       }
-      const cyl = canonical(lineValues.cyl)
+      const cyl = exact('cyl', lineValues.cyl)
       if (cyl !== null && toUnits(cyl, 2) === 0) issue(`${at}.cyl`, t('errors.not_zero'))
       if (cyl !== null && lineValues.axis.trim() === '') issue(`${at}.axis`, t('errors.required'))
       if (cyl === null && lineValues.axis.trim() !== '') issue(`${at}.axis`, t('errors.prohibited'))

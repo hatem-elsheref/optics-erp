@@ -13,6 +13,9 @@ import { EYES, KINDS, type Kind } from './schema'
 
 const VALUES = ['sph', 'cyl', 'axis', 'add'] as const
 
+/** A server delta ("0.00", "-1.25", "0") that is not zero, read as text, never as a float. */
+const moved = (change: string) => (toUnits(change, change.split('.')[1]?.length ?? 0) ?? 0) !== 0
+
 function Change({ value, field }: { value: string | null; field: (typeof VALUES)[number] }) {
   const { t } = useTranslation()
   if (value === null) return <span className="text-muted-foreground">—</span>
@@ -44,8 +47,11 @@ function KindTable({ kind, data }: { kind: Kind; data: Compared }) {
     </span>
   )
   return (
-    <table className="w-full text-sm tabular-nums">
-      <caption className="pb-2 text-start text-sm font-bold">{t(`prescriptions.kinds.${kind}`)}</caption>
+    // Left to right in every language, as the grid on paper; the caption reads with the page.
+    <table dir="ltr" className="w-full text-sm tabular-nums">
+      <caption dir={i18n.dir()} className="pb-2 text-start text-sm font-bold">
+        {t(`prescriptions.kinds.${kind}`)}
+      </caption>
       <thead>
         <tr className="border-b text-xs text-muted-foreground">
           <th scope="col" className="py-2 text-start font-medium">
@@ -68,7 +74,7 @@ function KindTable({ kind, data }: { kind: Kind; data: Compared }) {
         return (
           <tbody key={eye} className="border-b last:border-b-0">
             <tr>
-              <th colSpan={4} scope="rowgroup" className="pt-3 pb-1 text-start text-xs font-bold">
+              <th colSpan={4} scope="rowgroup" dir={i18n.dir()} className="pt-3 pb-1 text-start text-xs font-bold">
                 {t(`prescriptions.eyes.${eye}`)}
               </th>
             </tr>
@@ -79,7 +85,7 @@ function KindTable({ kind, data }: { kind: Kind; data: Compared }) {
                   : t('prescriptions.compare.noLine')
               const change = data.deltas[eye][kind][value]
               return (
-                <tr key={value} className={cn(change !== null && Number(change) !== 0 && 'bg-primary/6')}>
+                <tr key={value} className={cn(change !== null && moved(change) && 'bg-primary/6')}>
                   <th scope="row" className="py-1.5 ps-2 text-start font-medium">
                     {t(`prescriptions.values.${value}`)}
                   </th>

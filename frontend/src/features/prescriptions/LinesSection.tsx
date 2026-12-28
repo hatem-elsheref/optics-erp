@@ -10,7 +10,7 @@ import type { Line } from './api'
 import { ContactLinesGrid } from './ContactLinesGrid'
 import { LinesGrid } from './LinesGrid'
 import { OpticalInput } from './OpticalInput'
-import { PURPOSES, type Purpose, type PrescriptionFormValues } from './schema'
+import { EYES, PURPOSES, type Kind, type Purpose, type PrescriptionFormValues } from './schema'
 
 /** One or more purposes, as chips that press on and off. */
 export function PurposeField() {
@@ -97,25 +97,52 @@ function PdField({ baseline }: { baseline: string | null | undefined }) {
   )
 }
 
+/** A tab's label with the number of its refused values, said as "has errors" to a screen reader. */
+function TabLabel({ kind }: { kind: Kind }) {
+  const { t } = useTranslation()
+  const { formState } = useFormContext<PrescriptionFormValues>()
+  const errors = formState.errors
+  const count =
+    EYES.reduce((sum, eye) => sum + Object.keys(errors[kind]?.[eye] ?? {}).length, 0) +
+    (kind === 'spectacle' && errors.pd_binocular ? 1 : 0)
+  return (
+    <>
+      {t(`prescriptions.kinds.${kind}`)}
+      {count > 0 && (
+        <>
+          <span
+            aria-hidden
+            className="grid h-5 min-w-5 place-items-center rounded-full bg-destructive/12 px-1.5 text-xs font-bold text-destructive tabular-nums"
+          >
+            {count}
+          </span>
+          <span className="sr-only">{t('prescriptions.form.tabHasErrors')}</span>
+        </>
+      )}
+    </>
+  )
+}
+
 type Props = {
+  tab: Kind
+  onTab: (tab: Kind) => void
   baseline: Line[] | null
   /** The baseline's binocular PD; undefined with no baseline. */
   baselinePd: string | null | undefined
 }
 
-/** The values: glasses and contact lenses in tabs, then the PD. */
-export function LinesSection({ baseline, baselinePd }: Props) {
-  const { t } = useTranslation()
+/** The values: glasses and contact lenses in tabs (each marked with its refused values), then the PD. */
+export function LinesSection({ tab, onTab, baseline, baselinePd }: Props) {
   return (
-    <Tabs defaultValue="spectacle" className="flex flex-col gap-4">
+    <Tabs value={tab} onValueChange={(next) => onTab(next as Kind)} className="flex flex-col gap-4">
       <TabsList>
         <TabsTrigger value="spectacle">
           <GlassesIcon aria-hidden />
-          {t('prescriptions.kinds.spectacle')}
+          <TabLabel kind="spectacle" />
         </TabsTrigger>
         <TabsTrigger value="contact">
           <ContactIcon aria-hidden />
-          {t('prescriptions.kinds.contact')}
+          <TabLabel kind="contact" />
         </TabsTrigger>
       </TabsList>
       <TabsContent value="spectacle" className="flex flex-col gap-4">

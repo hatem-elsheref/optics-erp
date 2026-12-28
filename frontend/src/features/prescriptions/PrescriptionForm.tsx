@@ -92,7 +92,12 @@ export function PrescriptionForm({ customer, original }: Props) {
           <PurposeField />
         </Card>
         <Card title={t('prescriptions.form.values')} hint={t('prescriptions.form.valuesHint')}>
-          <LinesSection baseline={baseline} baselinePd={original ? original.pd_binocular : undefined} />
+          <LinesSection
+            tab={rx.tab}
+            onTab={rx.setTab}
+            baseline={baseline}
+            baselinePd={original ? original.pd_binocular : undefined}
+          />
         </Card>
         <Card title={t('prescriptions.form.more')}>
           <div className="grid gap-5 lg:grid-cols-2">

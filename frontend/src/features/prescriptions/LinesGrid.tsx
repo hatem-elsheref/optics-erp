@@ -27,7 +27,7 @@ const valueOf = (line: Line | undefined, column: Column): string | null => {
 
 /** A text value of a line (VA, brand) or the prism base: kept on the form, not stepped. */
 function PlainCell({ kind, eye, column, label }: { kind: Kind; eye: Eye; column: Column; label: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { control, register, getFieldState, formState } = useFormContext<PrescriptionFormValues>()
   const name = `${kind}.${eye}.${column}` as const
   const error = getFieldState(name, formState).error?.message
@@ -63,7 +63,11 @@ function PlainCell({ kind, eye, column, label }: { kind: Kind; eye: Eye; column:
           placeholder={t(`prescriptions.placeholders.${column === 'va' ? 'va' : 'brand'}`)}
         />
       )}
-      {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+      {error && (
+        <p dir={i18n.dir()} className="text-xs font-medium text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
@@ -73,12 +77,14 @@ function PlainCell({ kind, eye, column, label }: { kind: Kind; eye: Eye; column:
  * the row; below: each eye is a block of labelled fields (the phone stacks OD then OS).
  */
 export function EyeGrid({ kind, columns, baseline }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const dir = i18n.dir()
   const template = { gridTemplateColumns: `6.5rem repeat(${columns.length}, minmax(4.75rem, 1fr))` }
   const short = (column: Column) => t(`prescriptions.values.${column}`)
 
   return (
-    <div className="flex flex-col gap-3 md:gap-2">
+    // Left to right in every language, as paper prescriptions and labs write them (OD first, SPH CYL AXIS …).
+    <div dir="ltr" className="flex flex-col gap-3 md:gap-2">
       <div aria-hidden className="hidden gap-2 px-1 text-xs font-medium text-muted-foreground md:grid" style={template}>
         <span />
         {columns.map((column) => (
@@ -99,6 +105,7 @@ export function EyeGrid({ kind, columns, baseline }: Props) {
             <legend className="sr-only">{eyeLabel}</legend>
             <span
               aria-hidden
+              dir={dir}
               className="col-span-full flex h-(--control-h) items-center text-sm font-bold md:col-span-1"
             >
               {eyeLabel}
@@ -107,7 +114,7 @@ export function EyeGrid({ kind, columns, baseline }: Props) {
               const label = t('prescriptions.form.cell', { value: short(column), eye: eyeLabel })
               return (
                 <div key={column} className="flex min-w-0 flex-col gap-1">
-                  <span aria-hidden className="text-xs font-medium text-muted-foreground md:hidden">
+                  <span aria-hidden dir={dir} className="text-xs font-medium text-muted-foreground md:hidden">
                     {short(column)}
                   </span>
                   {column === 'prism_base' || column === 'va' || column === 'brand' ? (

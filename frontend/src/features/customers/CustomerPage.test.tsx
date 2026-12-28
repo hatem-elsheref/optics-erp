@@ -26,7 +26,7 @@ const latest: LatestPrescription = {
   number: 'RX-MAA-2026-000004',
   examined_on: '2026-11-02',
   source: 'in_shop',
-  purpose: 'distance',
+  purpose: ['distance'],
   lines: [
     { ...line(), id: 'l1', eye: 'od', sph: '-2.25', cyl: '-0.50', axis: 90 },
     { ...line(), id: 'l2', eye: 'os', sph: '-1.75' },
@@ -155,6 +155,7 @@ describe('the overview', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual(['-2.25', '-0.50', '90', '—'])
+    expect(within(card).getByRole('table').getAttribute('dir')).toBe('ltr')
     expect(within(card).getByText('RX-MAA-2026-000004')).toBeTruthy()
     expect(screen.getByText(ar.customers.overview.nextExam)).toBeTruthy()
   })

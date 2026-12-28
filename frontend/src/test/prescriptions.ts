@@ -1,6 +1,8 @@
+import { screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import type { Line, Prescription, PrescriptionItem } from '@/features/prescriptions/api'
+import ar from '@/i18n/ar.json'
 
 import { makeMe, maadi } from './me'
 import { paged } from './paged'
@@ -79,3 +81,33 @@ export const historyIs = (...items: PrescriptionItem[]) =>
 
 export const showPrescription = (prescription: Prescription) =>
   server.use(http.get(url(`/api/prescriptions/${prescription.id}`), () => HttpResponse.json({ data: prescription })))
+
+/** A value's input on the prescription form, by its accessible name ("SPH — العين اليمنى (OD)"). */
+export const rxCell = (value: keyof typeof ar.prescriptions.values, eye: 'od' | 'os') =>
+  screen.getByRole('textbox', {
+    name: ar.prescriptions.form.cell
+      .replace('{{value}}', ar.prescriptions.values[value])
+      .replace('{{eye}}', ar.prescriptions.eyes[eye]),
+  }) as HTMLInputElement
+
+type Sent = { body: Record<string, unknown>; branch: string | null; path: string }
+
+/** Answers prescription saves (record and correct) with `answer` and keeps what was sent. */
+export function rxSaves(
+  answer: () => Response = () => HttpResponse.json({ data: rxFull({ id: 'p9' }) }, { status: 201 }),
+): Sent[] {
+  const sent: Sent[] = []
+  const take = async ({ request }: { request: Request }) => {
+    sent.push({
+      body: (await request.json()) as Record<string, unknown>,
+      branch: request.headers.get('X-Branch-Id'),
+      path: new URL(request.url).pathname,
+    })
+    return answer()
+  }
+  server.use(
+    http.post(url('/api/customers/:id/prescriptions'), take),
+    http.post(url('/api/prescriptions/:id/correct'), take),
+  )
+  return sent
+}

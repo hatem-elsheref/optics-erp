@@ -136,6 +136,16 @@ export function canonical(value: string): string | null {
   return text === '' ? null : text.replace(/^\+/, '')
 }
 
+/** What is sent for what was typed: written to the field's places, without a plus ("٢٫٢٥" → "2.25"); null for nothing. */
+export const exact = (field: OpticalField, typed: string): string | null => canonical(normalize(field, typed))
+
+/** Typed text that is a number on the field's step ("" is not). */
+export function onStep(field: OpticalField, typed: string): boolean {
+  const { places, step: size } = FIELDS[field]
+  const units = toUnits(normalize(field, typed), places)
+  return units !== null && units % toUnits(size, places)! === 0
+}
+
 /** A bare date plus whole months, the last day of a shorter month when the day does not exist (as the server). */
 export function addMonths(date: string, months: number): string {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number]
