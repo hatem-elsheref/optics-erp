@@ -1953,5 +1953,24 @@
     "number": "Number",
     "user": "Recorded by",
     "linesCount": "Lines"
+  },
+  "labels": {
+    "title": "Print labels",
+    "print": "Print labels",
+    "back": "Back",
+    "layout": "Label size",
+    "thermal": "Thermal 38×25 mm",
+    "a4": "A4 sheet (65 labels)",
+    "quantity": "Labels each",
+    "quantityOf": "Labels for {{name}}",
+    "quantityExample": "e.g. 3",
+    "total": "Labels in total: {{n}}",
+    "page": "Page {{n}}",
+    "vatIncluded": "VAT included",
+    "currency": "EGP",
+    "empty": "No labels to print",
+    "emptyHint": "Tick variants on a product's page, then choose “Print labels”.",
+    "archivedLeftOut": "Archived variants left out: {{n}}",
+    "noBarcodeLeftOut": "Variants without a barcode left out: {{n}} — generate them on the product page."
   }
 }

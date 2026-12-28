@@ -9,8 +9,7 @@ use App\Modules\Catalog\Actions\GenerateBarcodes;
 use App\Modules\Catalog\Queries\LookupBarcode;
 use App\Modules\Catalog\Requests\GenerateBarcodesRequest;
 use App\Modules\Catalog\Requests\LookupBarcodeRequest;
-use App\Modules\Catalog\Resources\BrandResource;
-use App\Modules\Catalog\Resources\VariantResource;
+use App\Modules\Catalog\Resources\VariantWithProductResource;
 use Illuminate\Http\JsonResponse;
 
 final class BarcodeController extends Controller
@@ -21,16 +20,8 @@ final class BarcodeController extends Controller
         $found = $lookupBarcode->handle($request->validated('barcode'));
         abort_if($found === null, 404);
 
-        $product = $found['variant']->product;
-
         return response()->json(['data' => [
-            ...(new VariantResource($found['variant']))->resolve($request),
-            'product' => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'kind' => $product->kind->value,
-                'brand' => $product->brand === null ? null : (new BrandResource($product->brand))->toArray($request),
-            ],
+            ...(new VariantWithProductResource($found['variant']))->resolve($request),
             'quantity_here' => $found['quantity_here'],
         ]]);
     }

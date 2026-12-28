@@ -179,6 +179,12 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 - `ScanLineEntry` (`src/components`) is how a document takes lines: barcode + Enter adds at once (scans are applied in
   order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
   scan, so the parent adds a line or one more to it. Supplier receipts reuse it.
+- Labels (`/labels?variants=a,b&qty=1,2`, `products.view`): outside the shell and printed like the exam card
+  (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
+  200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,
+  and A4 of 65 (5 × 13, 38.1×21.2 mm; VAT is said only here). Quantities are editable (0 leaves a variant out);
+  archived variants and ones without a barcode are not printed, and the page says so. `Barcode` draws SVG with
+  `jsbarcode` (EAN-13 when `isEan13`, else CODE128); only this lazy chunk carries the library. Label sizes are in mm.
 
 ## HTTP
 

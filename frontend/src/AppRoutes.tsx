@@ -29,6 +29,8 @@ const EditProductPage = lazy(async () => ({
 }))
 const ProductPage = lazy(async () => ({ default: (await import('@/features/catalog/ProductPage')).ProductPage }))
 const StockPage = lazy(async () => ({ default: (await import('@/features/stock/StockPage')).StockPage }))
+// Its own chunk, with the barcode library.
+const LabelsPage = lazy(async () => ({ default: (await import('@/features/stock/LabelsPage')).LabelsPage }))
 const NewAdjustmentPage = lazy(async () => ({
   default: (await import('@/features/stock/AdjustmentPage')).NewAdjustmentPage,
 }))
@@ -79,6 +81,17 @@ export function AppRoutes() {
             element={
               <Suspense fallback={<Loader />}>
                 <PrintCardPage />
+              </Suspense>
+            }
+          />
+        </Route>
+        {/* Labels print alone too. */}
+        <Route element={<RequirePermission permission="products.view" />}>
+          <Route
+            path="/labels"
+            element={
+              <Suspense fallback={<Loader />}>
+                <LabelsPage />
               </Suspense>
             }
           />

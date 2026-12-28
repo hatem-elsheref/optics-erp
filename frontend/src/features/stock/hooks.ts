@@ -11,6 +11,7 @@ import {
   recordAdjustment,
   type AdjustmentBody,
   type StockQuery,
+  variantsByIds,
 } from './api'
 
 /** A branch's levels, its value and its documents: all invalidated by a stock write (`stock.all(branchId)`). */
@@ -68,3 +69,11 @@ export function useRecordAdjustment() {
     },
   })
 }
+
+/** The variants chosen for labels. The catalog is shop-wide, so the key is too. */
+export const useLabelVariants = (ids: string[]) =>
+  useQuery({
+    queryKey: queryKeys.catalog.list({ labels: ids }),
+    queryFn: ({ signal }) => variantsByIds(ids, signal),
+    enabled: ids.length > 0,
+  })

@@ -4,7 +4,7 @@
  */
 import { apiJson } from '@/api/http'
 import { withQuery, type PageMeta, type Paged } from '@/lib/paging'
-import type { ProductKind, StockStatus } from '@/lib/variants'
+import type { ProductKind, StockStatus, VariantLookup } from '@/lib/variants'
 
 export const STATUSES = ['in', 'low', 'out'] as const
 
@@ -89,3 +89,19 @@ export const recordAdjustment = (body: AdjustmentBody, branchId: string) =>
 
 export const getAdjustment = (id: string, signal: AbortSignal) =>
   apiJson<{ data: Adjustment }>(`/api/stock/adjustments/${id}`, { signal })
+
+/** `GET /api/variants?ids=` takes this many at once. */
+const IDS_PER_REQUEST = 200
+
+/** These variants with their products, archived ones too; unknown ids are left out. One request per 200. */
+export async function variantsByIds(ids: string[], signal?: AbortSignal): Promise<VariantLookup[]> {
+  const blocks = Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, i) =>
+    ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST),
+  )
+  const answers = await Promise.all(
+    blocks.map((block) =>
+      apiJson<{ data: VariantLookup[] }>(withQuery('/api/variants', { ids: block.join(',') }), { signal }),
+    ),
+  )
+  return answers.flatMap((answer) => answer.data)
+}

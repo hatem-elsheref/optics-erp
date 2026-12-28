@@ -178,6 +178,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `POST /api/variants/barcodes {product_id?}` → `meta.generated` (archived variants and products skipped).
 - `GET /api/variants/lookup?barcode=` (`products.view`): exact after `Ean13::normalise`, archived too (`archived_at`);
   `VariantResource` plus `product {id, name, kind, brand}` and `quantity_here`; else 404 `not_found`.
+- `GET /api/variants?ids=a,b,c` (`products.view`, at most 200, no branch): `VariantResource` plus `product {id, name,
+  kind, brand}` (as the lookup, `VariantWithProductResource`), in the order asked, archived ones too, unknown ids
+  skipped. For printing labels.
 - Fields of another kind are `prohibited` (an empty one passes and is stored null); `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
   `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
   locks that row first). A `solution`/`accessory` gets one default variant (no label, no barcode) so it can be stocked.

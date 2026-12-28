@@ -31,10 +31,12 @@ Route::middleware('staff')->group(function (): void {
     | GET /brands?q=            Every brand (products.view)
     | GET /products             Paged list and search (q, kind, brand_id, stock, archived, page, per_page) (products.view)
     | GET /products/{product}   Show, with the variants (products.view)
+    | GET /variants?ids=a,b     These variants (at most 200), each with its product, for labels (products.view)
     | GET /variants/lookup      The variant with this exact barcode (?barcode=), for scanners (products.view)
     |
     */
     Route::get('brands', [BrandController::class, 'index'])->name('brands.index');
+    Route::get('variants', [VariantController::class, 'index'])->name('variants.index');
     Route::middleware('branch:optional')->group(function (): void {
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
         Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
