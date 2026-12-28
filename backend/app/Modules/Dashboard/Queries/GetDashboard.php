@@ -105,7 +105,7 @@ final class GetDashboard
 
         // Of the current branch, so there is none without one.
         if ($this->currentBranch->has() && $viewer->can('viewAny', StockLevel::class)) {
-            $dashboard['low_stock'] = $this->branchStock->reorderCount();
+            $dashboard['low_stock'] = $this->branchStock->lowCount();
         }
 
         $dashboard['attention'] = $this->attention($viewer, $tenant, $now, $dashboard);

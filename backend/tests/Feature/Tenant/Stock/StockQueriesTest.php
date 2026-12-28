@@ -72,6 +72,36 @@ describe('GET /api/stock', function () {
         stockGet('/stock?status=low')->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.reorder_point', 25);
     });
 
+    it('lists as out what never moved here but has a reorder point', function () {
+        $never = shelfVariant('V-4', ['name' => 'Never', 'reorder_point' => 1]);
+        $own = shelfVariant('V-5', ['name' => 'Own'], ['reorder_point' => 0]);
+        shelfVariant('V-6', ['name' => 'Unwanted']);
+        shelfVariant('V-7', ['name' => 'Gone', 'reorder_point' => 1], ['archived_at' => now()]);
+        shelfVariant('V-8', ['name' => 'Dropped', 'reorder_point' => 1, 'archived_at' => now()]);
+        shelfVariant('V-9', ['name' => 'Ordered', 'kind' => 'spectacle_lens', 'stock_mode' => 'ordered', 'reorder_point' => 1]);
+
+        DB::connection('tenant')->enableQueryLog();
+        $response = stockGet('/stock?status=out')->assertOk()->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.variant.id', $this->mid->id)
+            ->assertJsonPath('data.1.variant.id', $never->id)
+            ->assertJsonPath('data.1.quantity', 0)
+            ->assertJsonPath('data.1.status', 'out')
+            ->assertJsonPath('data.1.reorder_point', 1)
+            ->assertJsonPath('data.1.avg_cost', '0.0000')
+            ->assertJsonPath('data.1.value', '0.00')
+            ->assertJsonPath('data.2.variant.id', $own->id)
+            ->assertJsonPath('data.2.reorder_point', 0);
+        $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'stock_levels'));
+
+        // The count and the page, however many rows.
+        expect($reads)->toHaveCount(2)->and($response->json('data'))->toHaveCount(3);
+
+        foreach (['', '?status=in', '?status=low'] as $query) {
+            $skus = array_column(array_column(stockGet('/stock'.$query)->json('data'), 'variant'), 'sku');
+            expect(array_intersect($skus, ['V-4', 'V-5', 'V-6']))->toBe([], $query);
+        }
+    });
+
     it('needs a branch and products.view', function () {
         $this->getJson($this->tenantUrl('/api/stock'))->assertUnprocessable();
         $this->actingAs(stockClerk(['stock.adjust']), 'sanctum');
@@ -158,15 +188,16 @@ describe('valuation', function () {
 });
 
 describe('the home page\'s low-stock count', function () {
-    it('counts the current branch\'s variants at or under their reorder point', function () {
+    it('counts exactly what the low list shows: some left, at or under the reorder point', function () {
+        // One low (Zed, 2 of 3) and one at zero with a reorder point (Mid), which is out, not low.
+        $this->mid->update(['reorder_point' => 2]);
+
         stockGet('/dashboard')->assertOk()->assertJsonPath('data.low_stock', 1);
+        stockGet('/stock?status=low')->assertJsonCount(1, 'data')->assertJsonPath('data.0.variant.sku', 'V-1');
 
-        $this->mid->update(['reorder_point' => 0]);
-        stockGet('/dashboard')->assertJsonPath('data.low_stock', 2);
-
-        $this->mid->update(['archived_at' => now()]);
         $this->zed->product->update(['archived_at' => now()]);
         stockGet('/dashboard')->assertJsonPath('data.low_stock', 0);
+        stockGet('/stock?status=low')->assertJsonCount(0, 'data');
     });
 
     it('is left out without a branch or products.view', function () {

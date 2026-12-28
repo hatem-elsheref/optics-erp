@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Stock\Resources;
 
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\VariantLabel;
 use App\Modules\Stock\Enums\StockStatus;
-use App\Modules\Stock\Models\StockLevel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A row of the branch's stock list. Needs what BranchStock selects and loads.
  *
- * @property-read StockLevel $resource
+ * @property-read ProductVariant $resource
  */
 final class StockLevelResource extends JsonResource
 {
@@ -22,10 +22,11 @@ final class StockLevelResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $level = $this->resource;
-        $variant = $level->variant;
+        $variant = $this->resource;
         $product = $variant->product;
-        $reorderPoint = $level->getAttribute('effective_reorder_point');
+        $quantity = (int) $variant->getAttribute('quantity');
+        $average = (string) $variant->getAttribute('avg_cost');
+        $reorderPoint = $variant->getAttribute('effective_reorder_point');
         $reorderPoint = $reorderPoint === null ? null : (int) $reorderPoint;
 
         return [
@@ -42,10 +43,10 @@ final class StockLevelResource extends JsonResource
                 'kind' => $product->kind->value,
                 'brand' => $product->brand === null ? null : ['id' => $product->brand->id, 'name' => $product->brand->name],
             ],
-            'quantity' => $level->quantity,
+            'quantity' => $quantity,
             'reorder_point' => $reorderPoint,
-            'status' => StockStatus::of($level->quantity, $reorderPoint, (bool) $level->getAttribute('is_archived'))->value,
-            ...$this->costs($request, ['avg_cost' => $level->avg_cost, 'value' => self::value($level->quantity, $level->avg_cost)]),
+            'status' => StockStatus::of($quantity, $reorderPoint, (bool) $variant->getAttribute('is_archived'))->value,
+            ...$this->costs($request, ['avg_cost' => $average, 'value' => self::value($quantity, $average)]),
         ];
     }
 }

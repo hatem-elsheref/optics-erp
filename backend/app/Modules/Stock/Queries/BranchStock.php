@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Stock\Queries;
 
+use App\Modules\Catalog\Enums\StockMode;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Data\StockFilters;
 use App\Modules\Stock\Enums\StockStatus;
-use App\Modules\Stock\Models\StockLevel;
+use App\Shared\Branching\CurrentBranch;
 use App\Shared\Database\Like;
 use App\Shared\Documents\Ean13;
 use App\Shared\Http\PageList;
@@ -14,90 +16,110 @@ use App\Shared\Phone\Phone;
 use App\Shared\Text\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * What the current branch holds: a row for every variant that has ever moved there, except archived ones with nothing
- * left. The reorder point is the branch's, else the variant's, else the product's (`effective_reorder_point`).
+ * left. `status=out` also lists what never moved there but is meant to be kept: active variants of active stocked
+ * products with a reorder point. The reorder point is the branch's, else the variant's, else the product's.
+ *
+ * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them.
  *
  * A search finds a barcode or SKU exactly, a product code by its start and the name however its Arabic is written.
  */
 final class BranchStock
 {
-    private const REORDER_POINT = 'coalesce(stock_levels.reorder_point, v.reorder_point, p.reorder_point)';
+    private const QUANTITY = 'coalesce(l.quantity, 0)';
 
-    private const ARCHIVED = '(v.archived_at is not null or p.archived_at is not null)';
+    private const REORDER_POINT = 'coalesce(l.reorder_point, product_variants.reorder_point, p.reorder_point)';
 
-    /** @return LengthAwarePaginator<int, StockLevel> */
+    private const ARCHIVED = '(product_variants.archived_at is not null or p.archived_at is not null)';
+
+    public function __construct(private readonly CurrentBranch $branch) {}
+
+    /** @return LengthAwarePaginator<int, ProductVariant> */
     public function handle(StockFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
     {
-        $levels = $this->levels()
-            ->select('stock_levels.*')
+        $rows = $this->rows($filters->status)
+            ->select('product_variants.*')
+            ->selectRaw(self::QUANTITY.' as quantity')
+            ->selectRaw('coalesce(l.avg_cost, 0.0000) as avg_cost')
             ->selectRaw(self::REORDER_POINT.' as effective_reorder_point')
             ->selectRaw(self::ARCHIVED.' as is_archived')
-            ->with('variant.product.brand:id,name')
-            ->where(fn (Builder $query) => $query->where('stock_levels.quantity', '>', 0)->orWhereRaw('not '.self::ARCHIVED));
+            ->with('product.brand:id,name');
 
         if ($filters->kind !== null) {
-            $levels->where('p.kind', $filters->kind->value);
+            $rows->where('p.kind', $filters->kind->value);
         }
 
         if ($filters->brandId !== null) {
-            $levels->where('p.brand_id', $filters->brandId);
+            $rows->where('p.brand_id', $filters->brandId);
         }
-
-        match ($filters->status) {
-            StockStatus::In => $levels->where('stock_levels.quantity', '>', 0),
-            StockStatus::Out => $levels->where('stock_levels.quantity', 0),
-            StockStatus::Low => $levels->where('stock_levels.quantity', '>', 0)
-                ->whereRaw('not '.self::ARCHIVED)
-                ->whereRaw('stock_levels.quantity <= '.self::REORDER_POINT),
-            null => null,
-        };
 
         $search = trim($filters->search ?? '');
 
         if ($search !== '') {
-            $this->search($levels, $search);
+            $this->search($rows, $search);
         }
 
-        $column = $filters->sort->column === 'quantity' ? 'stock_levels.quantity' : 'p.name';
+        $column = $filters->sort->column === 'quantity' ? 'quantity' : 'p.name';
 
-        return $levels->orderBy($column, $filters->sort->direction)->orderBy('stock_levels.variant_id')->paginate($perPage);
+        return $rows->orderBy($column, $filters->sort->direction)->orderBy('product_variants.id')->paginate($perPage);
+    }
+
+    /** How many variants are running low in the current branch: the rows `status=low` lists. */
+    public function lowCount(): int
+    {
+        return $this->rows(StockStatus::Low)->count();
     }
 
     /**
-     * How many variants still in use are at or under their reorder point in the current branch, those with nothing left
-     * included: what needs ordering.
+     * The variants of one status (null: all that have moved here).
+     *
+     * @return Builder<ProductVariant>
      */
-    public function reorderCount(): int
+    private function rows(?StockStatus $status): Builder
     {
-        return $this->levels()
-            ->whereRaw('not '.self::ARCHIVED)
-            ->whereRaw('stock_levels.quantity <= '.self::REORDER_POINT)
-            ->count();
+        $rows = ProductVariant::query()
+            ->join('products as p', 'p.id', '=', 'product_variants.product_id')
+            // A raw join: it narrows to the branch itself.
+            ->leftJoin('stock_levels as l', fn (JoinClause $join) => $join
+                ->on('l.variant_id', '=', 'product_variants.id')
+                ->where('l.branch_id', $this->branch->id()))
+            ->where(fn (Builder $query) => $query->where('l.quantity', '>', 0)->orWhereRaw('not '.self::ARCHIVED));
+
+        if ($status !== StockStatus::Out) {
+            $rows->whereNotNull('l.variant_id');
+        }
+
+        match ($status) {
+            StockStatus::In => $rows->where('l.quantity', '>', 0),
+            StockStatus::Low => $rows->where('l.quantity', '>', 0)
+                ->whereRaw('not '.self::ARCHIVED)
+                ->whereRaw('l.quantity <= '.self::REORDER_POINT),
+            StockStatus::Out => $rows->whereRaw(self::QUANTITY.' = 0')
+                ->where(fn (Builder $query) => $query->whereNotNull('l.variant_id')->orWhere(fn (Builder $never) => $never
+                    ->where('p.stock_mode', StockMode::Stocked->value)
+                    ->whereRaw(self::REORDER_POINT.' is not null'))),
+            null => null,
+        };
+
+        return $rows;
     }
 
-    /** @return Builder<StockLevel> */
-    private function levels(): Builder
-    {
-        return StockLevel::query()
-            ->join('product_variants as v', 'v.id', '=', 'stock_levels.variant_id')
-            ->join('products as p', 'p.id', '=', 'v.product_id');
-    }
-
-    /** @param  Builder<StockLevel>  $levels */
-    private function search(Builder $levels, string $search): void
+    /** @param  Builder<ProductVariant>  $rows */
+    private function search(Builder $rows, string $search): void
     {
         $typed = Phone::asciiDigits($search);
         // Only what reads as a barcode: a name with digits in it must not be taken for one.
         $barcode = preg_match('/^[\p{Nd}\s-]+$/u', $search) === 1 ? Ean13::normalise($search) : null;
         $name = ArabicSearch::normalise($search);
 
-        $levels->where(function (Builder $query) use ($typed, $barcode, $name): void {
-            $query->where('v.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%');
+        $rows->where(function (Builder $query) use ($typed, $barcode, $name): void {
+            $query->where('product_variants.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%');
 
             if ($barcode !== null) {
-                $query->orWhere('v.barcode', $barcode);
+                $query->orWhere('product_variants.barcode', $barcode);
             }
 
             if ($name !== '') {

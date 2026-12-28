@@ -214,7 +214,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Reads (`products.view`). Cost keys (`avg_cost`, `unit_cost`, `value`, `avg_cost_after`) are absent without
   `costs.view` (`Resources\CostFields`). `GET /api/stock` (`X-Branch-Id`; `q, kind, brand_id, status=in|low|out,
   sort=name|quantity` with `-`, paged): one row per variant that has moved in the branch, archived ones only while some
-  is left; `reorder_point` = branch's, else variant's, else product's; `status` as the catalog's `stock` filter (`low`:
+  is left (`status=out` also lists never-moved active variants of active stocked products that have a reorder point); `reorder_point` = branch's, else variant's, else product's; `status` as the catalog's `stock` filter (`low`:
   some, at or under it; `in` filter includes low). `GET /api/variants/{id}/stock`: one row per branch the person may
   work in, zeros included. `GET /api/variants/{id}/movements?branch_id=` (default the current branch; not allowed: 403
   `branch_forbidden`; paged, newest first): `source {type, id, number, date}`, read once per type. `GET
@@ -224,8 +224,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),
   `activity {today, failed_logins_24h, latest[6]}` (`audit.view`), `low_stock` (`products.view` and a current branch:
-  variants in use there at or under their reorder point, those with none left included; only variants that have moved
-  there). Without `branches.all` counts cover the reader's reach.
+  how many rows `GET /api/stock?status=low` lists there). Without `branches.all` counts cover the reader's reach.
   `X-Branch-Id` narrows `activity`, `today` and `failed_logins` only; limits are the tenant's. "Today" and hours are
   Cairo; 24h is rolling. Home-page blocks (contract `../.superpowers/home-layouts-contract.md`):
   - `today {first_event_at, events[≤300] {id, event, occurred_at, actor {id, name}|null, subject_label, subject_type,
