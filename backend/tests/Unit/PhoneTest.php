@@ -16,6 +16,10 @@ it('parses accepted numbers', function (string $raw, string $value, bool $verifi
     ['(010) 1234-5678', '+201012345678', true],
     ["\u{200F}01012345678", '+201012345678', true],
     ['+44 20 7946 0958', '+442079460958', false],
+    // Arabic keyboards: Arabic-Indic (U+0660–0669) and extended (U+06F0–06F9) digits.
+    ['٠١٠١٢٣٤٥٦٧٨', '+201012345678', true],
+    ['۰۱۰ ۱۲۳۴ ۵۶۷۸', '+201012345678', true],
+    ['+٤٤ ٢٠ ٧٩٤٦ ٠٩٥٨', '+442079460958', false],
     ['0223456789', '0223456789', false],
     ['123456', '123456', false],
     ['12345678901234567890', '12345678901234567890', false],
@@ -29,6 +33,8 @@ it('reduces a number to the digits to search for', function (string $raw, string
     expect(Phone::searchDigits($raw))->toBe($expected);
 })->with([
     ['+20 101-234-5678', '1012345678'],
+    ['+٢٠ ١٠١-٢٣٤-٥٦٧٨', '1012345678'],
+    ['۰۱۰۱ ۲۳', '10123'],
     ['010 1234 5678', '1012345678'],
     ['201012345678', '1012345678'],
     ['00201012345678', '1012345678'],

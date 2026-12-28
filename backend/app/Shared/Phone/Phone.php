@@ -12,11 +12,15 @@ use App\Modules\Auth\Support\PhoneNumber;
  */
 final readonly class Phone
 {
+    /** Arabic-Indic and extended Arabic-Indic digits, each in the order 0 to 9. */
+    private const OTHER_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
     private function __construct(public string $value, public bool $verified) {}
 
     /** Null when it is not a phone number: 6 to 20 characters, digits after an optional +. */
     public static function parse(string $raw): ?self
     {
+        $raw = self::asciiDigits($raw);
         // Separators, and the invisible direction marks that come along when a number is copied from Arabic text.
         $value = (string) preg_replace('/[\s\p{Cf}().-]+/u', '', $raw);
         $mobile = PhoneNumber::normalise((string) preg_replace('/^00/', '+', $value));
@@ -34,9 +38,15 @@ final readonly class Phone
      */
     public static function searchDigits(string $raw): string
     {
+        $raw = self::asciiDigits($raw);
         $digits = (string) preg_replace('/\D+/', '', $raw);
         $prefix = str_starts_with(ltrim($raw), '+') ? '20|0020|0' : '0020|0|20(?=1[0125]\d{8}\z)';
 
         return (string) preg_replace('/^(?:'.$prefix.')(?=1[0125])/', '', $digits);
+    }
+
+    private static function asciiDigits(string $raw): string
+    {
+        return str_replace(self::OTHER_DIGITS, [...range('0', '9'), ...range('0', '9')], $raw);
     }
 }
