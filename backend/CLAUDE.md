@@ -155,6 +155,19 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Numbers: `DocumentNumber::product` `P-2027-000001` (shop-wide per year), `variant` `V-0000001` (shop-wide, never
   resets: allocate on a fixed date), `adjustment` `ADJ-<BRANCH>-2027-000001`.
 - Optical ranges, steps and places: `App\Shared\Optics\OpticalRanges` (prescriptions' `OpticalRules` uses it).
+- API (`staff`; `X-Branch-Id` optional on reads — it is whose stock is shown — and required on writes):
+  `GET /api/brands?q=` (all, by name; `products.view`), `POST /api/brands {name}` (`products.manage`; the same name
+  after Arabic folding is `unique`). `GET /api/products` (`q, kind, brand_id, stock=in|low|out, archived, page,
+  per_page`): `q` = barcode (digits only as typed; `Ean13::normalise`) or SKU exactly, product code prefix, folded
+  name; ranked in that order, then newest. `POST /api/products`, `GET|PATCH /api/products/{id}`,
+  `POST /api/products/{id}/archive|restore` (`products.manage`); show and writes answer with `variants[]`
+  (`VariantResource`, label from `VariantLabel`).
+- Fields of another kind are `prohibited`; `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
+  `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
+  locks that row first). A `solution`/`accessory` gets one default variant (no label, no barcode) so it can be stocked.
+- Stock on the list (`quantity_here`, `stock`) reads `stock_levels` when `StockTable::exists()`; without the table or a
+  branch everything is `out`.
+- Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created`.
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,

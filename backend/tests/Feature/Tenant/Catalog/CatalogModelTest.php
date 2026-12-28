@@ -124,3 +124,9 @@ it('gives new shops inventory permissions by role', function () {
         ->and($held('optometrist'))->toBe(['products.view'])
         ->and($held('lab_technician'))->toBe(['products.view']);
 });
+
+it('keeps a signature of 255 characters', function () {
+    $signature = str_repeat('ص', 255);
+
+    expect(catalogVariant(catalogProduct(), ['signature' => $signature])->refresh()->signature)->toBe($signature);
+});

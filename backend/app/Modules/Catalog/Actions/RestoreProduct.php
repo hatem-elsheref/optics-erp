@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Catalog\Actions;
+
+use App\Modules\Audit\Actions\RecordAudit;
+use App\Modules\Audit\Data\AuditEntry;
+use App\Modules\Catalog\Models\Product;
+use Illuminate\Support\Facades\DB;
+
+/** Brings an archived product back. Restoring one that is not archived changes and records nothing. */
+final class RestoreProduct
+{
+    public function __construct(private readonly RecordAudit $audit) {}
+
+    public function handle(Product $product): Product
+    {
+        return DB::transaction(function () use ($product): Product {
+            $product = Product::query()->lockForUpdate()->findOrFail($product->id);
+
+            if ($product->archived_at === null) {
+                return $product;
+            }
+
+            $product->update(['archived_at' => null]);
+
+            $this->audit->handle(new AuditEntry(event: 'product.restored', subject: $product, subjectLabel: $product->name));
+
+            return $product;
+        }, attempts: 3);
+    }
+}
