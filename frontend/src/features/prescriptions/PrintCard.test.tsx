@@ -125,6 +125,14 @@ describe('the exam card', () => {
     expect(card.queryByText(/41/)).toBeNull()
   })
 
+  it('marks an age from an estimated birth date as approximate', async () => {
+    showCustomer(customerOf({ id: 'c1', birth_date: '1992-01-01', birth_date_estimated: true, age: 34 }))
+    showPrescription(rxFull({ id: 'p1', examined_on: '2026-11-02' }))
+    renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })
+    const card = within(await screen.findByRole('article', { name: p.title }))
+    expect(await card.findByText(p.yearsApprox.replace('{{count}}', '34'))).toBeTruthy()
+  })
+
   it("says the age is today's when the birth date is not known", async () => {
     showPrescription(rxFull({ id: 'p1' }))
     renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })

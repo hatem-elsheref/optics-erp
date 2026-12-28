@@ -494,6 +494,13 @@
     "deactivated": "{{name}} was closed"
   },
   "roles": {
+    "defaults": {
+      "owner": "Owner",
+      "optometrist": "Optometrist",
+      "cashier": "Cashier",
+      "storekeeper": "Storekeeper",
+      "lab_technician": "Lab technician"
+    },
     "add": "Add role",
     "edit": "Edit role",
     "details": "Role details",
@@ -1511,9 +1518,9 @@
       "empty": "No prescriptions yet",
       "emptyHint": "Record the first exam or transcribe a doctor's prescription with “New prescription”.",
       "corrected": "Corrected",
-      "seeCorrection": "See the correction",
+      "compareCorrection": "Compare with correction",
       "correction": "Corrects an earlier one",
-      "seeOriginal": "Original",
+      "compareOriginal": "Compare with original",
       "correct": "Correct",
       "print": "Print",
       "select": "Choose {{number}} to compare",
@@ -1546,6 +1553,7 @@
       "code": "Code",
       "age": "Age",
       "ageNow": "{{age}} (current age)",
+      "yearsApprox": "≈ {{count}} years",
       "examiner": "Examiner",
       "doctor": "Doctor",
       "clinic": "Clinic",

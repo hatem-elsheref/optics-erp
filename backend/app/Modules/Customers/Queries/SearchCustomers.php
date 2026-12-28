@@ -115,9 +115,10 @@ final class SearchCustomers
             }
         });
 
+        // Without a code number the second test is the code as typed, its wildcards escaped: "%" is not exact.
         $customers->orderByRaw(
             'case when code = ? or code like ? or mobile_search = ? or mobile_alt_search = ? then 0 else 1 end',
-            [$search, $codeNumber ?? $search, $digits, $digits],
+            [$search, $codeNumber ?? addcslashes($search, '%_\\'), $digits, $digits],
         );
     }
 

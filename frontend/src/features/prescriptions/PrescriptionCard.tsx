@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, PaperclipIcon, PencilLineIcon, PrinterIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, GitCompareArrowsIcon, PaperclipIcon, PencilLineIcon, PrinterIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -14,6 +14,19 @@ import { displayValue, addMonths } from './optical'
 import { RxTable } from './RxTable'
 import { KINDS } from './schema'
 
+function CompareButton({
+  label,
+  pair,
+  onCompare,
+}: { label: string; pair: [string, string] } & Pick<Props, 'onCompare'>) {
+  return (
+    <Button variant="ghost" size="sm" onClick={(event) => onCompare(pair, event.currentTarget)}>
+      <GitCompareArrowsIcon aria-hidden />
+      {label}
+    </Button>
+  )
+}
+
 type Props = {
   item: PrescriptionItem
   selected: boolean
@@ -21,10 +34,15 @@ type Props = {
   full: boolean
   onSelect: (selected: boolean) => void
   canCorrect: boolean
+  /** Opens the compare sheet for a pair, older first; `opener` gets the focus back. */
+  onCompare: (pair: [string, string], opener: HTMLElement) => void
 }
 
-/** One prescription in the history: when, from whom, what for, its values; correct, print, pick for compare. */
-export function PrescriptionCard({ item, selected, full, onSelect, canCorrect }: Props) {
+/**
+ * One prescription in the history: when, from whom, what for, its values; correct, print, pick for compare, and compare
+ * with its original or its correction (wherever in the history that one is: the sheet fetches the pair).
+ */
+export function PrescriptionCard({ item, selected, full, onSelect, canCorrect, onCompare }: Props) {
   const { t, i18n } = useTranslation()
   const [transposed, setTransposed] = useState(false)
   const corrected = item.corrected_by !== null
@@ -86,14 +104,18 @@ export function PrescriptionCard({ item, selected, full, onSelect, canCorrect }:
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {item.corrects_id && (
-            <Button asChild variant="ghost" size="sm">
-              <a href={`#rx-${item.corrects_id}`}>{t('prescriptions.timeline.seeOriginal')}</a>
-            </Button>
+            <CompareButton
+              label={t('prescriptions.timeline.compareOriginal')}
+              pair={[item.corrects_id, item.id]}
+              onCompare={onCompare}
+            />
           )}
-          {corrected && (
-            <Button asChild variant="ghost" size="sm">
-              <a href={`#rx-${item.corrected_by}`}>{t('prescriptions.timeline.seeCorrection')}</a>
-            </Button>
+          {item.corrected_by && (
+            <CompareButton
+              label={t('prescriptions.timeline.compareCorrection')}
+              pair={[item.id, item.corrected_by]}
+              onCompare={onCompare}
+            />
           )}
           {canCorrect && !corrected && (
             <Button asChild variant="ghost" size="sm">

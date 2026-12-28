@@ -132,6 +132,14 @@ it('finds the number part in every year, exact code first', function () {
         ->and(customersFound('12'))->toBe([]);
 });
 
+it('takes LIKE wildcards in a search as written when ranking exact matches first', function () {
+    Customer::factory()->create(['name' => 'Rate %1', 'code' => 'C-2027-000001']);
+    Customer::factory()->create(['name' => 'Promo %1', 'code' => 'C-2027-000002']);
+
+    expect(customersFound('%1', '&sort=name'))->toBe(['Promo %1', 'Rate %1'])
+        ->and(customersFound('_1', '&sort=name'))->toBe([]);
+});
+
 it('brings the whole family when one member matches by phone, exact phone matches first', function () {
     $holder = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
     $family = Family::query()->create(['holder_customer_id' => $holder->id]);

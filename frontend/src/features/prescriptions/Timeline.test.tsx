@@ -29,6 +29,18 @@ const open = () => renderApp(<AppRoutes />, { route: '/customers/c1?tab=prescrip
 const card = async (number: string) => within(await screen.findByRole('article', { name: new RegExp(number) }))
 const choose = (number: string) => screen.getByRole('checkbox', { name: tl.select.replace('{{number}}', number) })
 
+/** The query of each compare asked for (answered with a failure: only the pair matters here). */
+const compareAsks = () => {
+  const asked: Record<string, string>[] = []
+  server.use(
+    http.get(url('/api/prescriptions/compare'), ({ request }) => {
+      asked.push(Object.fromEntries(new URL(request.url).searchParams))
+      return HttpResponse.json({ message: 'x', errors: {} }, { status: 500 })
+    }),
+  )
+  return asked
+}
+
 beforeEach(() => {
   server.use(csrf())
   showCustomer(customerOf({ id: 'c1' }))
@@ -54,13 +66,33 @@ describe('the prescription timeline', () => {
 
     const old = await card('RX-MAA-2026-000008')
     expect(old.getByText(tl.corrected)).toBeTruthy()
-    expect(old.getByRole('link', { name: tl.seeCorrection }).getAttribute('href')).toBe('#rx-p3')
+    expect(old.getByRole('button', { name: tl.compareCorrection })).toBeTruthy()
     expect(old.queryByRole('link', { name: tl.correct })).toBeNull()
     // Still printable: the card it leads to is marked as corrected.
     expect(old.getByRole('link', { name: tl.print }).getAttribute('href')).toBe('/prescriptions/p2/print')
 
     expect(latest.getByRole('link', { name: tl.correct }).getAttribute('href')).toBe('/prescriptions/p3/correct')
     expect(latest.getByRole('link', { name: tl.print }).getAttribute('href')).toBe('/prescriptions/p3/print')
+  })
+
+  it('compares a correction with its original, and back, even when the other is on another page', async () => {
+    signedIn(recorderMe())
+    historyIs(newest)
+    const asked = compareAsks()
+    const { user } = open()
+    await user.click((await card('RX-MAA-2026-000009')).getByRole('button', { name: tl.compareOriginal }))
+    expect(await screen.findByRole('dialog', { name: ar.prescriptions.compare.title })).toBeTruthy()
+    await waitFor(() => expect(asked[0]).toEqual({ a: 'p2', b: 'p3' }))
+  })
+
+  it('compares an original with its correction, the original first', async () => {
+    signedIn(recorderMe())
+    historyIs(corrected)
+    const asked = compareAsks()
+    const { user } = open()
+    await user.click((await card('RX-MAA-2026-000008')).getByRole('button', { name: tl.compareCorrection }))
+    expect(await screen.findByRole('dialog', { name: ar.prescriptions.compare.title })).toBeTruthy()
+    await waitFor(() => expect(asked[0]).toEqual({ a: 'p2', b: 'p3' }))
   })
 
   it('offers no correction to someone who only views', async () => {

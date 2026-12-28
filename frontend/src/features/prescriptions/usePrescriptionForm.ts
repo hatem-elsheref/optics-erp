@@ -50,7 +50,12 @@ export function usePrescriptionForm({ customerId, original }: { customerId: stri
   const examiners = useExaminers(branchId, true)
   const paths = useRef<string[]>([])
   const saved = useRef(false)
-  const [tab, setTab] = useState<Kind>('spectacle')
+  // A correction opens on the kind its original has: glasses if any, else contact lenses.
+  const [tab, setTab] = useState<Kind>(() =>
+    original && !original.lines.some((line) => line.kind === 'spectacle') && original.lines.length > 0
+      ? 'contact'
+      : 'spectacle',
+  )
   // A refused save opens the tab with the first refused value: the other tab's fields are not even drawn.
   const showTabOf = (keys: string[]) => {
     const kind = tabOf(keys)

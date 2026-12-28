@@ -494,6 +494,13 @@
     "deactivated": "تم إغلاق {{name}}"
   },
   "roles": {
+    "defaults": {
+      "owner": "المدير",
+      "optometrist": "أخصائي بصريات",
+      "cashier": "كاشير",
+      "storekeeper": "أمين مخزن",
+      "lab_technician": "فني معمل"
+    },
     "add": "إضافة دور",
     "edit": "تعديل الدور",
     "details": "تفاصيل الدور",
@@ -1511,9 +1518,9 @@
       "empty": "لا توجد وصفات بعد",
       "emptyHint": "سجّل أول كشف أو انقل وصفة الطبيب من زر «وصفة جديدة».",
       "corrected": "مُصحَّحة",
-      "seeCorrection": "عرض التصحيح",
+      "compareCorrection": "قارن بالتصحيح",
       "correction": "تصحيح لوصفة سابقة",
-      "seeOriginal": "الأصلية",
+      "compareOriginal": "قارن بالأصل",
       "correct": "تصحيح",
       "print": "طباعة",
       "select": "اختر {{number}} للمقارنة",
@@ -1546,6 +1553,7 @@
       "code": "الكود",
       "age": "السن",
       "ageNow": "{{age}} (السن الحالي)",
+      "yearsApprox": "≈ {{count}} سنة",
       "examiner": "الفاحص",
       "doctor": "الطبيب",
       "clinic": "العيادة",

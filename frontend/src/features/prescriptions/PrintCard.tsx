@@ -22,10 +22,18 @@ type Props = { prescription: Prescription; customer: CustomerBrief | undefined; 
 /** A prescription number inside a sentence, kept whole and left to right in Arabic too (Unicode isolates). */
 const isolated = (number: string) => `\u2068${number}\u2069`
 
-/** The age on the exam date from the birth date; else today's age, said to be today's; else a dash. */
+/**
+ * The age on the exam date from the birth date (approximate when that date came from a typed age); else today's age,
+ * said to be today's; else a dash.
+ */
 function Age({ customer, on }: { customer: CustomerBrief | undefined; on: string }) {
   const { t } = useTranslation()
-  if (customer?.birth_date) return <>{t('customers.page.years', { count: ageOn(customer.birth_date, on) })}</>
+  if (customer?.birth_date) {
+    const count = ageOn(customer.birth_date, on)
+    return (
+      <>{t(customer.birth_date_estimated ? 'prescriptions.print.yearsApprox' : 'customers.page.years', { count })}</>
+    )
+  }
   if (customer?.age != null) {
     return <>{t('prescriptions.print.ageNow', { age: t('customers.page.years', { count: customer.age }) })}</>
   }

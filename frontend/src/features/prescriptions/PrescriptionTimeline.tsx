@@ -24,7 +24,7 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
   const { can } = useAuth()
   const [page, setPage] = useState(1)
   const [chosen, setChosen] = useState<PrescriptionItem[]>([])
-  const [comparing, setComparing] = useState<HTMLElement | null>(null)
+  const [comparing, setComparing] = useState<{ pair: [string, string]; opener: HTMLElement } | null>(null)
   const list = usePrescriptionHistory(customer.id, page)
   const items = list.data?.data
   const paging = { perPage: 10, setPage, setPerPage: () => {} }
@@ -46,7 +46,7 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
           <Button
             size="sm"
             aria-disabled={pair === null || undefined}
-            onClick={(event) => pair && setComparing(event.currentTarget)}
+            onClick={(event) => pair && setComparing({ pair, opener: event.currentTarget })}
           >
             <GitCompareArrowsIcon aria-hidden />
             {t('prescriptions.timeline.compare')}
@@ -65,6 +65,7 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
                 full={!selected && chosen.length === 2}
                 onSelect={(on) => select(item, on)}
                 canCorrect={can('prescriptions.create')}
+                onCompare={(pair, opener) => setComparing({ pair, opener })}
               />
             )
           })}
@@ -93,7 +94,9 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
         />
       )}
       <ListStatus list={list} paging={paging} columns={3} fixedSize pager={false} />
-      {comparing && pair && <CompareView pair={pair} returnFocus={comparing} onClose={() => setComparing(null)} />}
+      {comparing && (
+        <CompareView pair={comparing.pair} returnFocus={comparing.opener} onClose={() => setComparing(null)} />
+      )}
     </div>
   )
 }

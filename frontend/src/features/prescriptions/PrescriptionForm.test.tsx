@@ -326,6 +326,24 @@ describe('correcting a prescription', () => {
     })
   })
 
+  it('opens on the contact lenses tab when the original has only contact lenses', async () => {
+    signedIn(recorderMe(true))
+    showPrescription(
+      rxFull({
+        id: 'p1',
+        purpose: ['contact'],
+        lines: [
+          rxLine({ eye: 'od', kind: 'contact', sph: '-2.00' }),
+          rxLine({ eye: 'os', kind: 'contact', sph: '-1.75' }),
+        ],
+      }),
+    )
+    await open('/prescriptions/p1/correct')
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { selected: true }).textContent).toContain(ar.prescriptions.kinds.contact),
+    )
+  })
+
   it('says when the prescription was already corrected', async () => {
     signedIn(recorderMe(true))
     showPrescription(rxFull({ id: 'p1', corrected_by: { id: 'p2', number: 'RX-MAA-2026-000005' } }))
