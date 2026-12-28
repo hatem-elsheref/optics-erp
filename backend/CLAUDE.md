@@ -36,7 +36,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
-  `invalid` (no rule name to give).
+  `stock_insufficient` (`params.available`), `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -181,10 +181,23 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Fields of another kind are `prohibited` (an empty one passes and is stored null); `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
   `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
   locks that row first). A `solution`/`accessory` gets one default variant (no label, no barcode) so it can be stocked.
-- Stock on the list (`quantity_here`, `stock`) reads `stock_levels` when `StockTable::exists()`; without the table or a
-  branch everything is `out`. `ordered` products match no `stock` value.
+- Stock on the list (`quantity_here`, `stock`) reads the current branch's `stock_levels`; without a branch everything
+  is `out`. `ordered` products match no `stock` value.
 - Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
   `variants.generated {count}` (subject the product), `barcodes.generated {count}`.
+
+## Stock
+- Module `Stock`: `stock_levels` (per branch and variant: `quantity` ≥ 0 by CHECK, `avg_cost`, `reorder_point`;
+  key `(branch_id, variant_id)`) and `stock_movements` (signed, `Immutable`, never audited: they are the record). Both
+  `BelongsToBranch`. Only `Actions\MoveStock` writes `quantity`, `avg_cost` and movements.
+- `MoveStock::handle(currentBranchId, list<Move>)` inside the document's transaction (`attempts: 3`), all of a
+  document's moves in one call (rows are locked in variant id order). Inbound types (`MovementType::isInbound()`:
+  `opening`, `receipt`, `adjustment_in`) need a `unitCost` and are weighed into the average (4 places, half up); outbound
+  (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`) carry the average (`unitCost: null`), or their own
+  cost, taken back out of it (kept at quantity 0, never below 0).
+- Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (index); `->forField('lines.0.quantity')` renames
+  the field: `StockInsufficient` `stock_insufficient` (`params.available`, field `quantity`), `VariantNotStockable`
+  `product_ordered_no_stock` / `product_archived` (field `variant_id`).
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,

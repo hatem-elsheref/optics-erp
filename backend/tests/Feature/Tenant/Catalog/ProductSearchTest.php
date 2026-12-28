@@ -7,9 +7,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
-use App\Modules\Catalog\Support\StockTable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->branch = Branch::factory()->create();
@@ -118,23 +116,7 @@ it('validates the filters', function (string $query, string $field) {
     $this->getJson($this->tenantUrl('/api/products?'.$query))->assertUnprocessable()->assertJsonPath("errors.{$field}.0.code", 'in');
 })->with([['stock=none', 'stock'], ['kind=watch', 'kind'], ['archived=yes', 'archived'], ['per_page=11', 'per_page']]);
 
-it('counts everything as out while there is no stock table', function () {
-    $this->mock(StockTable::class)->shouldReceive('exists')->andReturn(false);
-    searchable('Any');
-
-    expect(found('stock=out'))->toBe(['Any'])
-        ->and(found('stock=in'))->toBe([])
-        ->and(found('stock=low'))->toBe([]);
-});
-
-it('leaves lenses ordered from the lab out of every stock filter, not out of the list', function (bool $table) {
-    $this->mock(StockTable::class)->shouldReceive('exists')->andReturn($table);
-
-    if ($table) {
-        DB::statement('CREATE TEMPORARY TABLE stock_levels (branch_id CHAR(26), variant_id CHAR(26), '
-            .'quantity INT, reorder_point INT NULL)');
-    }
-
+it('leaves lenses ordered from the lab out of every stock filter, not out of the list', function () {
     searchable('Ordered lens', ['kind' => 'spectacle_lens', 'stock_mode' => 'ordered'], []);
     searchable('Frame');
 
@@ -142,19 +124,9 @@ it('leaves lenses ordered from the lab out of every stock filter, not out of the
         ->and(found('stock=out'))->toBe(['Frame'])
         ->and(found('stock=in'))->toBe([])
         ->and(found('stock=low'))->toBe([]);
-
-    DB::statement('DROP TEMPORARY TABLE IF EXISTS stock_levels');
-})->with(['without a stock table' => false, 'with one' => true]);
+});
 
 describe('with stock levels', function () {
-    // A temporary table: creating it commits nothing, and it stands in front of a real one.
-    beforeEach(function () {
-        DB::statement('CREATE TEMPORARY TABLE stock_levels (branch_id CHAR(26), variant_id CHAR(26), '
-            .'quantity INT, reorder_point INT NULL)');
-        $this->mock(StockTable::class)->shouldReceive('exists')->andReturn(true);
-    });
-    afterEach(fn () => DB::statement('DROP TEMPORARY TABLE IF EXISTS stock_levels'));
-
     function level(Product $product, int $quantity, ?int $reorderPoint = null, ?string $branchId = null, int $variant = 0): void
     {
         DB::table('stock_levels')->insert([
@@ -166,7 +138,7 @@ describe('with stock levels', function () {
     }
 
     it('sums the current branch and filters on it', function () {
-        $elsewhere = (string) Str::ulid();
+        $elsewhere = Branch::factory()->create(['code' => 'ELSEWHERE'])->id;
         $low = searchable('Low by product', ['reorder_point' => 2], [[], []]);
         level($low, 2);
         level($low, 9, variant: 1);

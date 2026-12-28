@@ -8,7 +8,6 @@ use App\Modules\Catalog\Data\ProductFilters;
 use App\Modules\Catalog\Enums\StockMode;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
-use App\Modules\Catalog\Support\StockTable;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Database\Like;
 use App\Shared\Documents\Ean13;
@@ -28,15 +27,12 @@ use Illuminate\Support\Facades\DB;
  *
  * Stock is the current branch's: `quantity_here` on each row, and the `stock` filter. `in`: something is there; `out`:
  * nothing is; `low`: a variant still in use has some, at or under its reorder point (the branch's, else the variant's,
- * else the product's). Without a current branch, or before there are stock levels, everything is out. A lens ordered from
- * the lab holds no stock: no `stock` value finds it.
+ * else the product's). Without a current branch everything is out. A lens ordered from the lab holds no stock: no `stock`
+ * value finds it.
  */
 final class SearchProducts
 {
-    public function __construct(
-        private readonly CurrentBranch $branch,
-        private readonly StockTable $stockTable,
-    ) {}
+    public function __construct(private readonly CurrentBranch $branch) {}
 
     /** @return LengthAwarePaginator<int, Product> */
     public function handle(ProductFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
@@ -77,7 +73,7 @@ final class SearchProducts
             $products->where('stock_mode', StockMode::Stocked->value);
         }
 
-        if (! $this->branch->has() || ! $this->stockTable->exists()) {
+        if (! $this->branch->has()) {
             $products->selectRaw('0 as quantity_here');
 
             if ($filter === 'in' || $filter === 'low') {

@@ -9,11 +9,8 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
-use App\Modules\Catalog\Support\StockTable;
 use App\Shared\Documents\Ean13;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -86,19 +83,10 @@ it('needs a barcode and products.view', function () {
 
 it('shows what the current branch holds', function () {
     $variant = barcodeVariant($this->product, 'V-0000001', '12345678');
-    // Shadows the real table if there is one, so the test stands on either schema.
-    Schema::create('stock_levels', function (Blueprint $table): void {
-        $table->temporary();
-        $table->ulid('branch_id');
-        $table->ulid('variant_id');
-        $table->unsignedInteger('quantity');
-        $table->unsignedInteger('reorder_point')->nullable();
-    });
     DB::table('stock_levels')->insert([
         ['branch_id' => $this->branch->id, 'variant_id' => $variant->id, 'quantity' => 4],
         ['branch_id' => Branch::factory()->create(['code' => 'OTHER'])->id, 'variant_id' => $variant->id, 'quantity' => 9],
     ]);
-    $this->partialMock(StockTable::class)->shouldReceive('exists')->andReturnTrue();
 
     lookUp('12345678')->assertOk()->assertJsonPath('data.quantity_here', 4);
 });

@@ -8,13 +8,14 @@ use RuntimeException;
 
 /**
  * A refusal the client can act on, rendered by ErrorEnvelope as {message, errors: {field: [{code, params}]}}.
+ * A module may subclass it for a refusal its callers need to catch and read.
  */
-final class ApiError extends RuntimeException
+class ApiError extends RuntimeException
 {
     /**
      * @param  array<string, mixed>  $params
      */
-    private function __construct(
+    protected function __construct(
         public readonly string $field,
         public readonly string $errorCode,
         public readonly array $params,
