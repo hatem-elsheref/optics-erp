@@ -20,7 +20,7 @@ export function EventTicker({ today }: { today: Today }) {
         <span aria-hidden className="size-2 rounded-full bg-primary motion-safe:animate-pulse" />
         {t('home.launcher.live')}
       </span>
-      <ol className="flex min-w-0 flex-1 items-center gap-6 overflow-hidden mask-x-from-90% text-muted-foreground">
+      <ol className="flex min-w-0 flex-1 items-center gap-6 overflow-hidden ltr:mask-r-from-85% rtl:mask-l-from-85% text-muted-foreground">
         {today.events.length === 0 && <li>{t('home.timeline.empty')}</li>}
         {today.events.slice(0, 6).map((event) => (
           <li key={event.id} className="flex shrink-0 items-center gap-2">

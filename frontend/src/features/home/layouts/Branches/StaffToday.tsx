@@ -57,8 +57,12 @@ export function StaffToday({ staff }: { staff: Person[] }) {
                 )}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <bdi className="truncate text-sm font-medium">{person.name}</bdi>
-                <bdi className="truncate text-xs text-muted-foreground">{person.role.name}</bdi>
+                <span className="truncate text-sm font-medium">
+                  <bdi>{person.name}</bdi>
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  <bdi>{person.role.name}</bdi>
+                </span>
               </span>
               <Status person={person} />
             </li>

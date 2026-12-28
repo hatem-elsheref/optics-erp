@@ -13,7 +13,7 @@ export function HourBars({ hours }: { hours: BranchToday['hours'] }) {
   const top = Math.max(1, ...bars.map((bar) => bar.events))
   const every = bars.length > 8 ? 3 : 1
   return (
-    <div className="flex h-40 items-end gap-1.5 border-b pb-px">
+    <div className="mb-6 flex h-40 items-end gap-1.5 border-b pb-px">
       {bars.map((bar, index) => {
         const current = index === bars.length - 1
         const label = t('home.branches.hour', { hour: hourLabel(bar.hour, i18n.language), count: bar.events })
@@ -22,7 +22,7 @@ export function HourBars({ hours }: { hours: BranchToday['hours'] }) {
             <span className="sr-only">{label}</span>
             <span
               aria-hidden
-              className="flex flex-col justify-end overflow-hidden rounded-t-md"
+              className="mx-auto flex w-full max-w-10 flex-col justify-end overflow-hidden rounded-t-md"
               style={{ height: `${(bar.events / top) * 100}%` }}
             >
               {bar.failed > 0 && <span className="bg-warning" style={{ flexGrow: bar.failed }} />}

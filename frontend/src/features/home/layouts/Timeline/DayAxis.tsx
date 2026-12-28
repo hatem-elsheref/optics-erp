@@ -36,7 +36,7 @@ export function DayAxis({ timeline }: { timeline: Timeline }) {
         <span className="absolute -top-3 -bottom-1 w-0.5 bg-primary" style={at(timeline.nowPos)}>
           <b
             className={cn(
-              'absolute -top-4 start-0 rounded-md bg-primary px-1.5 text-xs font-extrabold text-primary-foreground tabular-nums',
+              'absolute -top-4 start-0 rounded-md bg-primary px-1.5 whitespace-nowrap text-xs font-extrabold text-primary-foreground tabular-nums',
               centre,
             )}
           >

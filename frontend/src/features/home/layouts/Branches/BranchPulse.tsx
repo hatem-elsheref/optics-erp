@@ -36,7 +36,7 @@ export function BranchPulse({ branch, events }: { branch: BranchToday; events: D
             <HourBars hours={branch.hours} />
           )}
           {last && (
-            <p className="mt-8 flex items-center gap-2 text-xs text-muted-foreground">
+            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
               <LogInIcon aria-hidden className="size-3.5 text-primary" />
               <span className="flex-1 truncate">
                 <Trans

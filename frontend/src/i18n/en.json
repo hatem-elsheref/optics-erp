@@ -265,7 +265,13 @@
       "clear": "nothing needs you right now",
       "sep": ", ",
       "and": ", and ",
-      "end": "."
+      "end": ".",
+      "moreInHour_zero": "",
+      "moreInHour_one": "and one more this hour",
+      "moreInHour_two": "and {{count}} more this hour",
+      "moreInHour_few": "and {{count}} more this hour",
+      "moreInHour_many": "and {{count}} more this hour",
+      "moreInHour_other": "and {{count}} more this hour"
     },
     "launcher": {
       "title": "What do you want to do?",

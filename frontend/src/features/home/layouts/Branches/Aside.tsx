@@ -70,7 +70,9 @@ export function UnassignedStrip({ people }: { people: NonNullable<Dashboard['una
           <li key={person.id} className="flex items-center gap-3 py-2.5">
             <Avatar name={person.name} tone="neutral" className="size-9" />
             <span className="flex min-w-0 flex-1 flex-col">
-              <bdi className="truncate text-sm font-bold">{person.name}</bdi>
+              <span className="truncate text-sm font-bold">
+                <bdi>{person.name}</bdi>
+              </span>
               <span className="text-xs text-muted-foreground">
                 {person.created_at ? <RelativeTime at={person.created_at} /> : null} · {t('home.branches.noBranch')}
               </span>

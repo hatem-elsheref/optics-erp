@@ -265,7 +265,13 @@
       "clear": "لا شيء يحتاجك الآن",
       "sep": "، ",
       "and": "، و",
-      "end": "."
+      "end": ".",
+      "moreInHour_zero": "",
+      "moreInHour_one": "وحدث آخر في هذه الساعة",
+      "moreInHour_two": "وحدثان آخران في هذه الساعة",
+      "moreInHour_few": "و{{count}} أحداث أخرى في هذه الساعة",
+      "moreInHour_many": "و{{count}} حدثًا آخر في هذه الساعة",
+      "moreInHour_other": "و{{count}} حدث آخر في هذه الساعة"
     },
     "launcher": {
       "title": "ماذا تريد أن تفعل؟",
