@@ -127,6 +127,25 @@ it('counts everything as out while there is no stock table', function () {
         ->and(found('stock=low'))->toBe([]);
 });
 
+it('leaves lenses ordered from the lab out of every stock filter, not out of the list', function (bool $table) {
+    $this->mock(StockTable::class)->shouldReceive('exists')->andReturn($table);
+
+    if ($table) {
+        DB::statement('CREATE TEMPORARY TABLE stock_levels (branch_id CHAR(26), variant_id CHAR(26), '
+            .'quantity INT, reorder_point INT NULL)');
+    }
+
+    searchable('Ordered lens', ['kind' => 'spectacle_lens', 'stock_mode' => 'ordered'], []);
+    searchable('Frame');
+
+    expect(found(''))->toEqualCanonicalizing(['Ordered lens', 'Frame'])
+        ->and(found('stock=out'))->toBe(['Frame'])
+        ->and(found('stock=in'))->toBe([])
+        ->and(found('stock=low'))->toBe([]);
+
+    DB::statement('DROP TEMPORARY TABLE IF EXISTS stock_levels');
+})->with(['without a stock table' => false, 'with one' => true]);
+
 describe('with stock levels', function () {
     // A temporary table: creating it commits nothing, and it stands in front of a real one.
     beforeEach(function () {

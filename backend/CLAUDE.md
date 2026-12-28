@@ -166,7 +166,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
   locks that row first). A `solution`/`accessory` gets one default variant (no label, no barcode) so it can be stocked.
 - Stock on the list (`quantity_here`, `stock`) reads `stock_levels` when `StockTable::exists()`; without the table or a
-  branch everything is `out`.
+  branch everything is `out`. `ordered` products match no `stock` value.
 - Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created`.
 
 ## Dashboard

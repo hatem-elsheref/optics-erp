@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Queries;
 
 use App\Modules\Catalog\Data\ProductFilters;
+use App\Modules\Catalog\Enums\StockMode;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\StockTable;
@@ -27,7 +28,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Stock is the current branch's: `quantity_here` on each row, and the `stock` filter. `in`: something is there; `out`:
  * nothing is; `low`: a variant still in use has some, at or under its reorder point (the branch's, else the variant's,
- * else the product's). Without a current branch, or before there are stock levels, everything is out.
+ * else the product's). Without a current branch, or before there are stock levels, everything is out. A lens ordered from
+ * the lab holds no stock: no `stock` value finds it.
  */
 final class SearchProducts
 {
@@ -70,6 +72,11 @@ final class SearchProducts
      */
     private function stock(Builder $products, ?string $filter): void
     {
+        // A lens ordered from the lab holds no stock, so it is neither in, low nor out.
+        if ($filter !== null) {
+            $products->where('stock_mode', StockMode::Stocked->value);
+        }
+
         if (! $this->branch->has() || ! $this->stockTable->exists()) {
             $products->selectRaw('0 as quantity_here');
 
