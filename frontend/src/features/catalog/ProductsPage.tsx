@@ -29,7 +29,7 @@ export function ProductsPage() {
   const list = useProducts(params.request)
   const products = list.data?.data
   const scan = useScanToOpen()
-  const columns = useColumns('products', useProductColumns(params.values.stock), products ?? [], rowId)
+  const columns = useColumns('products', useProductColumns(), products ?? [], rowId)
 
   const add = can('products.manage') && (
     <Button asChild>

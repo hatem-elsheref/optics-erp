@@ -108,7 +108,7 @@ it('pages the rows with their brand and counts', function () {
         ->assertJsonPath('data.0', [
             'id' => $product->id, 'code' => $product->code, 'kind' => 'frame', 'name' => 'Row',
             'brand' => ['id' => $brand->id, 'name' => 'Ray-Ban'], 'price' => '100.00', 'stock_mode' => 'stocked',
-            'variants_count' => 2, 'quantity_here' => 0, 'archived_at' => null,
+            'variants_count' => 2, 'quantity_here' => 0, 'stock_status' => 'out', 'archived_at' => null,
         ]);
 });
 
@@ -163,6 +163,52 @@ describe('with stock levels', function () {
 
         expect($rows['Low by product'])->toBe(11)
             ->and($rows['Only elsewhere'])->toBe(0);
+    });
+
+    it('says how each row stands here, and nothing for a lens ordered from the lab', function () {
+        $low = searchable('Low', ['reorder_point' => 2], [[], []]);
+        level($low, 2);
+        level($low, 9, variant: 1);
+        level(searchable('In', ['reorder_point' => 1]), 5);
+        level(searchable('Empty', ['reorder_point' => 2]), 0);
+        level(searchable('Archived variant low', ['reorder_point' => 2], [['archived_at' => now()], []]), 1);
+        level(searchable('Archived', ['reorder_point' => 2, 'archived_at' => now()]), 1);
+        searchable('Never stocked');
+        searchable('Ordered', ['kind' => 'spectacle_lens', 'stock_mode' => 'ordered'], []);
+
+        $rows = fn (string $query) => collect($this->withHeader('X-Branch-Id', $this->branch->id)
+            ->getJson($this->tenantUrl('/api/products?'.$query))->assertOk()->json('data'))->pluck('stock_status', 'name')->all();
+
+        expect($rows(''))->toEqualCanonicalizing([
+            'Low' => 'low', 'In' => 'in', 'Empty' => 'out', 'Archived variant low' => 'in', 'Never stocked' => 'out', 'Ordered' => null,
+        ])
+            ->and($rows('archived=1'))->toBe(['Archived' => 'in'])
+            ->and($rows('archived=1&stock=low'))->toBe([]);
+    });
+
+    it('gives each variant of a product its quantity and status here', function () {
+        $elsewhere = Branch::factory()->create(['code' => 'ELSEWHERE'])->id;
+        $product = searchable('Frame', ['reorder_point' => 2], [[], ['reorder_point' => 6], [], [], [], ['archived_at' => now()]]);
+        level($product, 9);
+        level($product, 5, variant: 1);
+        level($product, 3, 3, variant: 2);
+        level($product, 0, variant: 3);
+        level($product, 7, branchId: $elsewhere, variant: 4);
+        level($product, 1, variant: 5);
+        $url = $this->tenantUrl("/api/products/{$product->id}");
+
+        $without = $this->getJson($url)->assertOk()->json('data.variants.0');
+
+        expect($without)->not->toHaveKeys(['quantity_here'])->not->toHaveKey('stock_status');
+
+        DB::enableQueryLog();
+        $variants = $this->withHeader('X-Branch-Id', $this->branch->id)->getJson($url)->assertOk()->json('data.variants');
+        $levelReads = array_filter(DB::getQueryLog(), fn (array $query) => str_contains($query['query'], 'stock_levels'));
+        DB::disableQueryLog();
+
+        expect(array_map(fn (array $v) => [$v['quantity_here'], $v['stock_status']], $variants))->toBe([
+            [9, 'in'], [5, 'low'], [3, 'low'], [0, 'out'], [0, 'out'], [1, 'in'],
+        ])->and($levelReads)->toHaveCount(1);
     });
 
     it('has nothing here without a current branch', function () {

@@ -3,7 +3,6 @@
  * as X-Branch-Id), a write the one it is made in. Cost keys are absent without `costs.view`.
  */
 import { apiJson } from '@/api/http'
-import { allPages } from '@/lib/allPages'
 import { withQuery, type Paged } from '@/lib/paging'
 
 export const KINDS = ['frame', 'sunglasses', 'spectacle_lens', 'contact_lens', 'solution', 'accessory'] as const
@@ -27,6 +26,8 @@ export type ProductRow = {
   stock_mode: 'stocked' | 'ordered'
   variants_count: number
   quantity_here: number
+  /** The branch's; null for a lens ordered from the lab. */
+  stock_status: StockStatus | null
   archived_at: string | null
 }
 
@@ -41,6 +42,9 @@ export type Variant = {
   price_override: string | null
   reorder_point: number | null
   archived_at: string | null
+  /** The branch asked for; both absent when the product was read without one. */
+  quantity_here?: number
+  stock_status?: StockStatus
 }
 
 /** Backend `ProductResource`: the page's product with every variant, archived ones too. */
@@ -67,15 +71,6 @@ export type Product = {
   pack_size: number | null
   variants: Variant[]
   archived_at: string | null
-}
-
-/** A row of `GET /api/stock`, the parts the product page shows. */
-export type StockRow = {
-  variant: { id: string }
-  product: { id: string }
-  quantity: number
-  reorder_point: number | null
-  status: StockStatus
 }
 
 export type BranchHolding = {
@@ -105,8 +100,8 @@ const at = (branchId: string | null) => branchId ?? undefined
 export const listProducts = (query: ProductQuery, branchId: string | null, signal: AbortSignal) =>
   apiJson<Paged<ProductRow>>(withQuery('/api/products', query), { branchId: at(branchId), signal })
 
-export const getProduct = (id: string, signal: AbortSignal) =>
-  apiJson<{ data: Product }>(`/api/products/${id}`, { signal })
+export const getProduct = (id: string, branchId: string | null, signal: AbortSignal) =>
+  apiJson<{ data: Product }>(`/api/products/${id}`, { branchId: at(branchId), signal })
 
 export const listBrands = (signal: AbortSignal) => apiJson<{ data: Brand[] }>('/api/brands', { signal })
 
@@ -118,17 +113,6 @@ export const lookupBarcode = (barcode: string, branchId: string | null) =>
   apiJson<{ data: { product: { id: string } } }>(withQuery('/api/variants/lookup', { barcode }), {
     branchId: at(branchId),
   })
-
-/**
- * What the branch holds of each of one product's variants that ever moved there: the stock list searched by the
- * product's code, every page (a lens grid has many variants).
- */
-export const listProductStock = async (productId: string, code: string, branchId: string, signal: AbortSignal) => {
-  const rows = await allPages((page) =>
-    apiJson<Paged<StockRow>>(withQuery('/api/stock', { q: code, page, per_page: 100 }), { branchId, signal }),
-  )
-  return rows.filter((row) => row.product.id === productId)
-}
 
 export const getVariantStock = (variantId: string, signal: AbortSignal) =>
   apiJson<{ data: BranchHolding[] }>(`/api/variants/${variantId}/stock`, { signal })

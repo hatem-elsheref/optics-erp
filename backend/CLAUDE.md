@@ -181,8 +181,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Fields of another kind are `prohibited` (an empty one passes and is stored null); `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
   `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
   locks that row first). A `solution`/`accessory` gets one default variant (no label, no barcode) so it can be stocked.
-- Stock on the list (`quantity_here`, `stock`) reads the current branch's `stock_levels`; without a branch everything
-  is `out`. `ordered` products match no `stock` value.
+- Stock on the list (`quantity_here`, `stock_status`, `stock`) reads the current branch's `stock_levels`; without a
+  branch everything is `out`. `stock_status`: `out` when `quantity_here` is 0, else `low` when an active variant (of an
+  active product) has some at or under its reorder point, else `in`; null for `ordered` products, which match no `stock`
+  value. With `X-Branch-Id`, each of the product's `variants[]` (show and writes) also has `quantity_here` and
+  `stock_status` (as `GET /api/stock` counts them); without it both keys are absent.
 - Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
   `variants.generated {count}` (subject the product), `barcodes.generated {count}`.
 

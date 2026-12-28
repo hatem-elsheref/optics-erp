@@ -1,5 +1,5 @@
 import { LayersIcon, PrinterIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
@@ -12,7 +12,6 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { usePageSize } from '@/lib/pageSize'
 
 import type { Product, Variant } from './api'
-import { useProductStock } from './hooks'
 import { useVariantColumns } from './useVariantColumns'
 
 const rowId = (variant: Variant) => variant.id
@@ -24,8 +23,6 @@ const rowId = (variant: Variant) => variant.id
 export function VariantsTable({ product }: { product: Product }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const stock = useProductStock(product)
-  const levels = useMemo(() => stock.data && new Map(stock.data.map((row) => [row.variant.id, row])), [stock.data])
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [perPage, setPerPage] = usePageSize()
   const [asked, setPage] = useState(1)
@@ -44,7 +41,7 @@ export function VariantsTable({ product }: { product: Product }) {
     })
   const columns = useColumns(
     'product-variants',
-    useVariantColumns({ product, levels, selected, onSelect: (id, on) => select([id], on) }),
+    useVariantColumns({ product, selected, onSelect: (id, on) => select([id], on) }),
     rows,
     rowId,
   )

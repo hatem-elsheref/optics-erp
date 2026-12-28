@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
-import { holding, movement, productOf, showProduct, stockMe, stockRow, variantOf } from '@/test/catalog'
+import { holding, movement, productOf, showProduct, stockMe, variantOf } from '@/test/catalog'
 import { csrf, nasrCity, signedIn } from '@/test/me'
 import { paged } from '@/test/paged'
 import { pick } from '@/test/pick'
@@ -12,7 +12,18 @@ import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 
 const product = productOf({
-  variants: [variantOf(), variantOf({ id: 'v2', sku: 'V-0000002', barcode: null, label: 'Brown', price: '1300.00' })],
+  variants: [
+    variantOf(),
+    variantOf({
+      id: 'v2',
+      sku: 'V-0000002',
+      barcode: null,
+      label: 'Brown',
+      price: '1300.00',
+      quantity_here: 1,
+      stock_status: 'low',
+    }),
+  ],
 })
 
 const open = (tab = '') => renderApp(<AppRoutes />, { route: `/products/p1${tab}` })
@@ -21,7 +32,7 @@ const table = (name: string) => screen.findByRole('table', { name })
 describe('a product page', () => {
   beforeEach(() => {
     signedIn(stockMe())
-    showProduct(product, stockRow())
+    showProduct(product)
   })
 
   it('shows the price with VAT and the facts of its kind', async () => {
@@ -32,6 +43,20 @@ describe('a product page', () => {
     expect(screen.getByText(ar.catalog.inclVat)).toBeTruthy()
     expect(screen.getByText(ar.catalog.materials.acetate)).toBeTruthy()
     expect(screen.queryByRole('button', { name: ar.catalog.archive })).toBeNull()
+  })
+
+  it('asks for the product as the active branch stocks it', async () => {
+    let branch: string | null = null
+    server.use(
+      http.get(url('/api/products/p1'), ({ request }) => {
+        branch = request.headers.get('X-Branch-Id')
+        return HttpResponse.json({ data: product })
+      }),
+    )
+    open()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(branch).toBe('b1')
   })
 
   it('lists the variants with this branch’s quantity, and prints labels for the ticked ones', async () => {

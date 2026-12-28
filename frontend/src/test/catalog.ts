@@ -1,9 +1,8 @@
 import { http, HttpResponse } from 'msw'
 
-import type { BranchHolding, Movement, Product, ProductRow, StockRow, Variant } from '@/features/catalog/api'
+import type { BranchHolding, Movement, Product, ProductRow, Variant } from '@/features/catalog/api'
 
 import { maadi, makeMe } from './me'
-import { paged } from './paged'
 import { server, url } from './server'
 
 /** Someone who may see products (by default nothing else: no costs, no writes). */
@@ -20,6 +19,7 @@ export const productRow = (over: Partial<ProductRow> = {}): ProductRow => ({
   stock_mode: 'stocked',
   variants_count: 2,
   quantity_here: 3,
+  stock_status: 'in',
   archived_at: null,
   ...over,
 })
@@ -34,6 +34,8 @@ export const variantOf = (over: Partial<Variant> = {}): Variant => ({
   price_override: null,
   reorder_point: null,
   archived_at: null,
+  quantity_here: 5,
+  stock_status: 'in',
   ...over,
 })
 
@@ -64,15 +66,6 @@ export const productOf = (over: Partial<Product> = {}): Product => ({
   ...over,
 })
 
-export const stockRow = (over: Partial<StockRow> = {}): StockRow => ({
-  variant: { id: 'v1' },
-  product: { id: 'p1' },
-  quantity: 2,
-  reorder_point: 2,
-  status: 'low',
-  ...over,
-})
-
 /** A branch's holding as sent with `costs.view`; leave the cost keys out for someone without it. */
 export const holding = (over: Partial<BranchHolding> = {}): BranchHolding => ({
   branch: { id: maadi.id, name: maadi.name, code: maadi.code },
@@ -97,9 +90,6 @@ export const movement = (over: Partial<Movement> = {}): Movement => ({
 export const listBrandsAnswer = () =>
   server.use(http.get(url('/api/brands'), () => HttpResponse.json({ data: [{ id: 'br1', name: 'Ray-Ban' }] })))
 
-/** A product's page and this branch's levels of it. */
-export const showProduct = (product: Product, ...levels: StockRow[]) =>
-  server.use(
-    http.get(url(`/api/products/${product.id}`), () => HttpResponse.json({ data: product })),
-    http.get(url('/api/stock'), () => paged(levels, { perPage: 100 })),
-  )
+/** `GET /api/products/:id` answers this product. */
+export const showProduct = (product: Product) =>
+  server.use(http.get(url(`/api/products/${product.id}`), () => HttpResponse.json({ data: product })))

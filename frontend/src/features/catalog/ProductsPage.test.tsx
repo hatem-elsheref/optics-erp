@@ -27,7 +27,16 @@ describe('the products list', () => {
         expect(request.headers.get('X-Branch-Id')).toBe('b1')
         return paged([
           productRow(),
-          productRow({ id: 'p2', name: 'عدسة', kind: 'spectacle_lens', stock_mode: 'ordered', brand: null }),
+          productRow({
+            id: 'p2',
+            name: 'عدسة',
+            kind: 'spectacle_lens',
+            stock_mode: 'ordered',
+            stock_status: null,
+            brand: null,
+          }),
+          productRow({ id: 'p3', name: 'محلول', kind: 'solution', quantity_here: 1, stock_status: 'low', brand: null }),
+          productRow({ id: 'p4', name: 'جراب', kind: 'accessory', quantity_here: 0, stock_status: 'out', brand: null }),
         ])
       }),
     )
@@ -40,8 +49,10 @@ describe('the products list', () => {
     expect(rows.getByRole('link', { name: 'راي بان RB5154' }).getAttribute('href')).toBe('/products/p1')
     expect(rows.getByText('Ray-Ban')).toBeTruthy()
     expect(rows.getByText(ar.catalog.kinds.frame)).toBeTruthy()
-    expect(rows.getAllByText('1,250.00')).toHaveLength(2)
+    expect(rows.getAllByText('1,250.00')).toHaveLength(4)
     expect(rows.getByText(ar.catalog.stockStatus.in)).toBeTruthy()
+    expect(rows.getByText(ar.catalog.stockStatus.low)).toBeTruthy()
+    expect(rows.getByText(ar.catalog.stockStatus.out)).toBeTruthy()
     expect(rows.getByText(ar.catalog.ordered)).toBeTruthy()
   })
 

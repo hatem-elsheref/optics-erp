@@ -6,32 +6,20 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyValue } from '@/components/ui/empty-value'
 import { formatMoney } from '@/lib/money'
 
-import type { Product, StockRow, StockStatus, Variant } from './api'
+import type { Product, Variant } from './api'
 import { variantName } from './format'
 import { StockDot } from './StockDot'
 
 type Options = {
   product: Product
-  /** The active branch's levels by variant id; undefined while they are read. */
-  levels: Map<string, StockRow> | undefined
   selected: ReadonlySet<string>
   onSelect: (id: string, on: boolean) => void
 }
 
 /** A variant row: pick it, what it is, barcode, price, and what this branch holds against its reorder point. */
-export function useVariantColumns({ product, levels, selected, onSelect }: Options): Column<Variant>[] {
+export function useVariantColumns({ product, selected, onSelect }: Options): Column<Variant>[] {
   const { t, i18n } = useTranslation()
   const name = (variant: Variant) => variantName(variant, product.kind, t('catalog.variants.default'))
-
-  /** A variant that never moved here holds nothing and takes its own or the product's reorder point. */
-  const here = (variant: Variant) => {
-    const level = levels?.get(variant.id)
-    return {
-      quantity: level?.quantity ?? 0,
-      status: level?.status ?? ('out' as StockStatus),
-      reorderPoint: level ? level.reorder_point : (variant.reorder_point ?? product.reorder_point),
-    }
-  }
 
   return [
     {
@@ -90,10 +78,8 @@ export function useVariantColumns({ product, levels, selected, onSelect }: Optio
       id: 'quantity',
       header: t('catalog.stockHere'),
       hideable: true,
-      cell: (variant) => {
-        const { quantity, status } = here(variant)
-        return levels ? <StockDot status={status} quantity={quantity} words={status === 'low'} /> : <EmptyValue />
-      },
+      cell: ({ quantity_here: quantity, stock_status: status }) =>
+        status ? <StockDot status={status} quantity={quantity} words={status === 'low'} /> : <EmptyValue />,
     },
     {
       id: 'reorder',
@@ -101,7 +87,7 @@ export function useVariantColumns({ product, levels, selected, onSelect }: Optio
       numeric: true,
       hideBelow: 'md',
       hideable: true,
-      cell: (variant) => here(variant).reorderPoint ?? <EmptyValue />,
+      cell: (variant) => variant.reorder_point ?? product.reorder_point ?? <EmptyValue />,
     },
   ]
 }

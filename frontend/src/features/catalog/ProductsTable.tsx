@@ -5,18 +5,15 @@ import type { Column } from '@/components/data/columns'
 import { Badge } from '@/components/ui/badge'
 import { formatMoney } from '@/lib/money'
 
-import type { ProductRow, StockStatus } from './api'
+import type { ProductRow } from './api'
 import { productPath } from './format'
 import { StockDot } from './StockDot'
 
 /**
- * The product table: code, name and brand (opens the product), kind, price, the branch's stock, variants. A row only
- * says whether something is there; that it runs low is known when the list is filtered to low stock.
+ * The product table: code, name and brand (opens the product), kind, price, the branch's stock, variants.
  */
-export function useProductColumns(stockFilter: string): Column<ProductRow>[] {
+export function useProductColumns(): Column<ProductRow>[] {
   const { t, i18n } = useTranslation()
-  const status = (product: ProductRow): StockStatus =>
-    stockFilter === 'low' ? 'low' : product.quantity_here > 0 ? 'in' : 'out'
 
   return [
     {
@@ -69,10 +66,10 @@ export function useProductColumns(stockFilter: string): Column<ProductRow>[] {
       header: t('catalog.stockHere'),
       hideable: true,
       cell: (product) =>
-        product.stock_mode === 'ordered' ? (
+        product.stock_status === null ? (
           <span className="text-muted-foreground">{t('catalog.ordered')}</span>
         ) : (
-          <StockDot status={status(product)} quantity={product.quantity_here} />
+          <StockDot status={product.stock_status} quantity={product.quantity_here} />
         ),
     },
     {

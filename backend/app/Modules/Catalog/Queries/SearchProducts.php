@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\DB;
  * nothing is; `low`: a variant still in use has some, at or under its reorder point (the branch's, else the variant's,
  * else the product's). Without a current branch everything is out. A lens ordered from the lab holds no stock: no `stock`
  * value finds it.
+ *
+ * Each row also gets `low_here`: how many of its variants are running low here (none for an archived product).
  */
 final class SearchProducts
 {
@@ -74,7 +76,7 @@ final class SearchProducts
         }
 
         if (! $this->branch->has()) {
-            $products->selectRaw('0 as quantity_here');
+            $products->selectRaw('0 as quantity_here, 0 as low_here');
 
             if ($filter === 'in' || $filter === 'low') {
                 $products->whereRaw('0 = 1');
@@ -85,7 +87,7 @@ final class SearchProducts
 
         // Joined once, one row per product, so that one read of the levels serves the column and the filter.
         $products->leftJoinSub($this->levels(), 'here', 'here.product_id', '=', 'products.id')
-            ->selectRaw('coalesce(here.quantity, 0) as quantity_here');
+            ->selectRaw('coalesce(here.quantity, 0) as quantity_here, coalesce(here.low, 0) as low_here');
 
         match ($filter) {
             'in' => $products->where('here.quantity', '>', 0),
@@ -105,7 +107,7 @@ final class SearchProducts
             ->groupBy('v.product_id')
             ->select('v.product_id')
             ->selectRaw('sum(l.quantity) as quantity')
-            ->selectRaw('sum(v.archived_at is null and l.quantity > 0'
+            ->selectRaw('sum(p.archived_at is null and v.archived_at is null and l.quantity > 0'
                 .' and l.quantity <= coalesce(l.reorder_point, v.reorder_point, p.reorder_point)) as low');
     }
 

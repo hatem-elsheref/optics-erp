@@ -11,9 +11,7 @@ import {
   listBrands,
   listMovements,
   listProducts,
-  listProductStock,
   setProductArchived,
-  type Product,
   type ProductQuery,
 } from './api'
 
@@ -30,28 +28,21 @@ export function useProducts(query: ProductQuery) {
   })
 }
 
-export const useProduct = (id: string) =>
-  useQuery({
-    queryKey: queryKeys.catalog.detail(id),
-    queryFn: async ({ signal }) => (await getProduct(id, signal)).data,
+/** A product with what the active branch holds of each variant. */
+export function useProduct(id: string) {
+  const branchId = useActiveBranch()
+  return useQuery({
+    queryKey: stock.detail(branchId ?? '', id),
+    queryFn: async ({ signal }) => (await getProduct(id, branchId, signal)).data,
     enabled: id !== '',
   })
+}
 
 export const useBrands = () =>
   useQuery({
     queryKey: queryKeys.catalog.list({ brands: true }),
     queryFn: async ({ signal }) => (await listBrands(signal)).data,
   })
-
-/** The active branch's level of each variant of a product. */
-export function useProductStock(product: Pick<Product, 'id' | 'code'>) {
-  const branchId = useActiveBranch()
-  return useQuery({
-    queryKey: stock.list(branchId ?? '', { product: product.id }),
-    queryFn: ({ signal }) => listProductStock(product.id, product.code, branchId!, signal),
-    enabled: branchId !== null,
-  })
-}
 
 /** One variant in each branch the person may work in. */
 export function useVariantStock(variantId: string) {
