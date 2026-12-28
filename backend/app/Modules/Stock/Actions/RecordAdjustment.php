@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Records an adjustment in the current branch and moves the stock at once, all or nothing. Numbered in that branch's
- * sequence of the document date's year. A move refused (`stock_insufficient`, `product_archived`) is answered on its
- * line.
+ * sequence of the document date's year. A move refused (`stock_insufficient`, `variant_archived`, `cost_required`, …) is
+ * answered on its line.
  */
 final class RecordAdjustment
 {

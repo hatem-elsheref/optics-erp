@@ -45,6 +45,7 @@ final class AdjustmentResource extends JsonResource
                     'id' => $line->variant->product->id,
                     'code' => $line->variant->product->code,
                     'name' => $line->variant->product->name,
+                    'kind' => $line->variant->product->kind->value,
                 ],
                 'quantity' => $line->quantity,
                 ...$this->costs($request, ['unit_cost' => $line->unit_cost]),

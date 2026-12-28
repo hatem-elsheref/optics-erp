@@ -12,6 +12,7 @@ use App\Modules\Stock\Enums\MovementType;
 use App\Modules\Stock\Models\StockLevel;
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Stock\StockInsufficient;
+use App\Modules\Stock\StockRefusal;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Http\ApiError;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -27,6 +28,8 @@ beforeEach(function () {
     $this->actingAs($this->user, 'sanctum');
     $this->variant = stocked('V-0000001');
 });
+
+afterEach(fn () => expectStockConsistent());
 
 /** @param  array<string, mixed>  $product */
 function stocked(string $sku, array $product = []): ProductVariant
@@ -186,6 +189,49 @@ it('lets what is left of an archived product go out', function (MovementType $ty
     expect(levelOf()->quantity)->toBe(0)->and(StockMovement::query()->count())->toBe(2);
 })->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => ! $type->isInbound())));
 
+it('takes nothing more into an archived variant', function (MovementType $type) {
+    $this->variant->update(['archived_at' => now()]);
+
+    expect(fn () => moveStock(move($type, 1, '1.0000')))
+        ->toThrow(fn (ApiError $e) => expect([$e->errorCode, $e->field])->toBe(['variant_archived', 'variant_id']));
+    expect(levelOf())->toBeNull()->and(StockMovement::query()->count())->toBe(0);
+})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => $type->isInbound())));
+
+it('lets what is left of an archived variant go out', function (MovementType $type) {
+    moveStock(move(MovementType::Receipt, 2, '10.0000'));
+    $this->variant->update(['archived_at' => now()]);
+
+    moveStock(move($type, 2));
+
+    expect(levelOf()->quantity)->toBe(0)->and(StockMovement::query()->count())->toBe(2);
+})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => ! $type->isInbound())));
+
+it('needs a cost where nothing is held at no average', function () {
+    $other = stocked('V-0000002');
+
+    expect(fn () => moveStock(move(MovementType::Receipt, 1, '1.0000'), move(MovementType::AdjustmentIn, 2, variant: $other)))
+        ->toThrow(function (StockRefusal $e) {
+            expect([$e->errorCode, $e->field, $e->move])->toBe(['cost_required', 'unit_cost', 1])
+                ->and($e->forField('lines.1.unit_cost')->field)->toBe('lines.1.unit_cost');
+        });
+    expect(StockMovement::query()->count())->toBe(0);
+});
+
+it('comes in without a cost after an earlier move of the call gave one, or an average is left', function () {
+    moveStock(move(MovementType::Receipt, 1, '4.0000'), move(MovementType::AdjustmentIn, 1));
+    moveStock(move(MovementType::Damaged, 2));
+    moveStock(move(MovementType::AdjustmentIn, 1));
+
+    expect(levelOf()->quantity)->toBe(1)->and(levelOf()->avg_cost)->toBe('4.0000');
+});
+
+it('takes free stock back in without a cost while some is held', function () {
+    moveStock(move(MovementType::Receipt, 1, '0'));
+    moveStock(move(MovementType::AdjustmentIn, 1));
+
+    expect(levelOf()->quantity)->toBe(2);
+});
+
 it('refuses a move that makes no sense', function (Closure $move) {
     expect(fn () => moveStock($move()))->toThrow(InvalidArgumentException::class);
 })->with([
@@ -256,11 +302,11 @@ it('keeps every level equal to the sum of its movements', function () {
 it('saves a level as that branch’s row only', function () {
     $elsewhere = Branch::factory()->create(['code' => 'NASR']);
     moveStock(move(MovementType::Receipt, 1, '1.0000'));
-    DB::table('stock_levels')->insert(['branch_id' => $elsewhere->id, 'variant_id' => $this->variant->id, 'quantity' => 7]);
+    DB::table('stock_levels')->insert(['branch_id' => $elsewhere->id, 'variant_id' => $this->variant->id]);
 
     levelOf()->update(['reorder_point' => 3]);
 
-    expect(DB::table('stock_levels')->orderBy('quantity')->pluck('reorder_point')->all())->toBe([3, null]);
+    expect(DB::table('stock_levels')->orderBy('quantity')->pluck('reorder_point')->all())->toBe([null, 3]);
 });
 
 it('cannot hold less than nothing, even past the model', function () {

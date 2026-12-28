@@ -10,9 +10,9 @@ use App\Modules\Catalog\Data\VariantData;
 use App\Modules\Catalog\Enums\ProductKind;
 use App\Modules\Catalog\Requests\Concerns\ValidatesVariantInput;
 use App\Modules\Catalog\Support\PowerGrid;
+use App\Shared\Http\ApiError;
 use App\Shared\Optics\OpticalRanges;
 use Brick\Math\BigDecimal;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -40,7 +40,7 @@ final class AddVariantsRequest extends FormRequest
 
         // Refused before thousands of rules are written for them.
         if (is_array($variants) && count($variants) > AddVariants::MAX_NEW) {
-            return ['variants' => [static fn (string $attribute, mixed $value, Closure $fail) => $fail('grid_too_large')]];
+            return ['variants' => [static fn () => ApiError::make('variants', 'grid_too_large', ['max' => AddVariants::MAX_NEW])]];
         }
 
         $lens = in_array($this->kind(), [ProductKind::SpectacleLens, ProductKind::ContactLens], true);

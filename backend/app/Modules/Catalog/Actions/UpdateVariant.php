@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Changes the fields sent. A change of colour, size or size label must not make it another variant of the product
- * (`variant_duplicate`); a barcode typed in is a supplier's. Archiving is recorded as its own event.
+ * (`variant_duplicate`); a barcode typed in is a supplier's. Archiving is recorded as its own event. On an archived
+ * product only archiving is taken (`product_archived`).
  */
 final class UpdateVariant
 {
@@ -41,6 +42,11 @@ final class UpdateVariant
         // The product first, as whoever adds variants: two writes cannot end up with one signature.
         $product = Product::query()->lockForUpdate()->findOrFail($variant->product_id);
         $variant = ProductVariant::query()->lockForUpdate()->findOrFail($variant->id)->setRelation('product', $product);
+        // Nothing of an archived product changes; a variant of it can still be archived.
+        if ($product->archived_at !== null && $data->values !== ['archived' => true]) {
+            ApiError::make('product', 'product_archived');
+        }
+
         $before = $this->values($variant);
         $wasArchived = $variant->archived_at !== null;
 

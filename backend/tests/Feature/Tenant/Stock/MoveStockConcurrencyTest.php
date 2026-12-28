@@ -27,6 +27,8 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    expectStockConsistent();
+
     DB::table('stock_movements')->where('branch_id', $this->branch->id)->delete();
     DB::table('stock_levels')->where('branch_id', $this->branch->id)->delete();
     DB::table('product_variants')->where('product_id', $this->product->id)->delete();

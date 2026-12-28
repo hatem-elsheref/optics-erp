@@ -12,6 +12,8 @@ beforeEach(function () {
         ->assertCreated()->json('data.id');
 });
 
+afterEach(fn () => expectStockConsistent());
+
 /** @return list<string> every key anywhere in the answer */
 function keysIn(mixed $json): array
 {

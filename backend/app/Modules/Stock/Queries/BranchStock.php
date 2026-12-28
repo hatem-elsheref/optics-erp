@@ -58,14 +58,9 @@ final class BranchStock
         return $rows->orderBy($column, $filters->sort->direction)->orderBy('product_variants.id')->paginate($perPage);
     }
 
-    /** How many variants are running low in the current branch: the rows `status=low` lists. */
-    public function lowCount(): int
-    {
-        return $this->rows(StockStatus::Low)->count();
-    }
-
     /**
-     * `lowCount()` of each of these branches, in one read; every branch asked for is there.
+     * How many variants are running low in each of these branches (the rows `status=low` lists there), in one read; every
+     * branch asked for is there.
      *
      * @param  list<string>  $branchIds
      * @return array<string, int>

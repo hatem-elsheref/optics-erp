@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Stock;
 
 /**
- * The variant's product takes no such move, on field `variant_id`: `product_ordered_no_stock` (holds no stock at all) or
- * `product_archived` (nothing more comes in; what is there may still go out).
+ * The variant takes no such move, on field `variant_id`: `product_ordered_no_stock` (holds no stock at all),
+ * `product_archived` or `variant_archived` (nothing more comes in; what is there may still go out).
  */
 final class VariantNotStockable extends StockRefusal
 {

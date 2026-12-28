@@ -27,6 +27,7 @@ final class VariantWithProductResource extends JsonResource
                 'id' => $product->id,
                 'name' => $product->name,
                 'kind' => $product->kind->value,
+                'archived_at' => $product->archived_at?->toIso8601String(),
                 'brand' => $product->brand === null ? null : (new BrandResource($product->brand))->toArray($request),
             ],
         ];

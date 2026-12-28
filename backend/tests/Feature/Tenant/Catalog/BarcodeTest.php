@@ -62,7 +62,7 @@ it('finds a variant however its barcode is typed', function (string $typed) {
         ->assertJsonPath('data.label', 'Black 52')
         ->assertJsonPath('data.price', '500.00')
         ->assertJsonPath('data.product', [
-            'id' => $this->product->id, 'name' => 'RB 5154', 'kind' => 'frame',
+            'id' => $this->product->id, 'name' => 'RB 5154', 'kind' => 'frame', 'archived_at' => null,
             'brand' => ['id' => $this->brand->id, 'name' => 'Ray-Ban'],
         ])
         ->assertJsonPath('data.quantity_here', 0);

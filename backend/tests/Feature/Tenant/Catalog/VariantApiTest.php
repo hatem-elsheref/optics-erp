@@ -177,10 +177,12 @@ describe('lenses', function () {
         // 143 spheres × 7 cylinders = 1001.
         addVariants($id, ['grid' => [
             'sph_from' => '-30.00', 'sph_to' => '5.50', 'cyl_from' => '0', 'cyl_to' => '-1.50', 'axis' => 90,
-        ]])->assertUnprocessable()->assertJsonPath('errors.grid.0.code', 'grid_too_large');
+        ]])->assertUnprocessable()->assertJsonPath('errors.grid.0.code', 'grid_too_large')
+            ->assertJsonPath('errors.grid.0.params.max', 1000);
 
         addVariants($id, ['variants' => array_fill(0, 1001, ['sph' => '1.00'])])->assertUnprocessable()
-            ->assertJsonPath('errors.variants.0.code', 'grid_too_large');
+            ->assertJsonPath('errors.variants.0.code', 'grid_too_large')
+            ->assertJsonPath('errors.variants.0.params.max', 1000);
         expect(ProductVariant::query()->count())->toBe(0);
     });
 
@@ -392,6 +394,17 @@ describe('changing a variant', function () {
         variantWrite('PATCH', "/variants/{$this->first}", ['archived' => false])->assertOk()
             ->assertJsonPath('data.archived_at', null);
         expect(AuditEvent::query()->where('event', 'variant.updated')->count())->toBe(1);
+    });
+
+    it('changes nothing of an archived product but archiving a variant', function () {
+        variantWrite('POST', "/products/{$this->productId}/archive")->assertOk();
+
+        foreach ([['price' => '1'], ['archived' => false], ['archived' => true, 'price' => '1'], []] as $body) {
+            variantWrite('PATCH', "/variants/{$this->first}", $body)->assertUnprocessable()
+                ->assertJsonPath('errors.product.0.code', 'product_archived');
+        }
+
+        variantWrite('PATCH', "/variants/{$this->first}", ['archived' => true])->assertOk();
     });
 
     it('needs products.manage', function () {

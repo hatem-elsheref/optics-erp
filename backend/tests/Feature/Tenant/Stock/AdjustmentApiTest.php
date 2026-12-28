@@ -18,6 +18,8 @@ beforeEach(function () {
     $this->second = shelfVariant('V-2');
 });
 
+afterEach(fn () => expectStockConsistent());
+
 it('records opening stock: numbered, moved, audited', function () {
     $response = adjust('opening', [
         ['variant_id' => $this->first->id, 'quantity' => 5, 'unit_cost' => '100'],
@@ -30,7 +32,8 @@ it('records opening stock: numbered, moved, audited', function () {
         ->assertJsonPath('data.lines.0.quantity', 5)
         ->assertJsonPath('data.lines.0.unit_cost', '100.0000')
         ->assertJsonPath('data.lines.1.unit_cost', '12.3456')
-        ->assertJsonPath('data.lines.0.variant.sku', 'V-1');
+        ->assertJsonPath('data.lines.0.variant.sku', 'V-1')
+        ->assertJsonPath('data.lines.0.product.kind', 'frame');
 
     expect(levelAt($this->branch, $this->first))->quantity->toBe(5)->avg_cost->toBe('100.0000')
         ->and(levelAt($this->branch, $this->second))->quantity->toBe(2)
@@ -94,13 +97,15 @@ it('moves out what is damaged or lost, and signs corrections', function () {
 
 it('takes an inbound correction without a cost at the branch average', function () {
     stockUp($this->branch, $this->first, 3, '40');
+    // Emptied, its average left behind.
+    stockUp($this->branch, $this->second, 1, '5', false);
 
     adjust('count_correction', [
         ['variant_id' => $this->first->id, 'quantity' => 2],
         ['variant_id' => $this->second->id, 'quantity' => 1],
     ])->assertCreated()
         ->assertJsonPath('data.lines.0.unit_cost', '40.0000')
-        ->assertJsonPath('data.lines.1.unit_cost', '0.0000');
+        ->assertJsonPath('data.lines.1.unit_cost', '5.0000');
 
     expect(levelAt($this->branch, $this->first))->quantity->toBe(5)->avg_cost->toBe('40.0000');
 });
@@ -145,6 +150,29 @@ it('names the line of a variant that cannot take stock', function () {
         ['variant_id' => $this->second->id, 'quantity' => 1, 'unit_cost' => '1'],
     ]), 'lines.1.variant_id', 'product_archived');
     expect(StockMovement::query()->acrossBranches()->count())->toBe(0);
+});
+
+it('takes nothing into an archived variant, and lets what is left go', function () {
+    stockUp($this->branch, $this->second, 2, '10');
+    $this->second->update(['archived_at' => now()]);
+
+    expectCode(adjust('count_correction', [
+        ['variant_id' => $this->first->id, 'quantity' => 1, 'unit_cost' => '1'],
+        ['variant_id' => $this->second->id, 'quantity' => 1],
+    ]), 'lines.1.variant_id', 'variant_archived');
+    expect(levelAt($this->branch, $this->first))->toBeNull();
+
+    adjust('count_correction', [['variant_id' => $this->second->id, 'quantity' => -2]])->assertCreated();
+});
+
+it('asks a cost on the line when there is no average to come in at', function () {
+    $line = ['variant_id' => $this->first->id, 'quantity' => 3];
+
+    expectCode(adjust('count_correction', [$line]), 'lines.0.unit_cost', 'cost_required');
+    expect(levelAt($this->branch, $this->first))->toBeNull()
+        ->and(StockAdjustment::query()->acrossBranches()->count())->toBe(0);
+
+    adjust('count_correction', [[...$line, 'unit_cost' => '7']])->assertCreated();
 });
 
 it('checks what it is sent', function (string $reason, array $line, string $field, string $code) {

@@ -20,6 +20,8 @@ beforeEach(function () {
     stockUp($this->other, $this->zed, 9, '11');
 });
 
+afterEach(fn () => expectStockConsistent());
+
 describe('GET /api/stock', function () {
     it('lists the current branch\'s levels by name, with status and value', function () {
         stockGet('/stock')->assertOk()->assertJsonPath('meta.total', 3)

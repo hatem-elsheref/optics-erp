@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Actions;
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Stock\CostRequired;
 use App\Modules\Stock\Data\Move;
 use App\Modules\Stock\Models\StockLevel;
 use App\Modules\Stock\Models\StockMovement;
@@ -28,7 +29,7 @@ use LogicException;
  *
  * Average cost (4 places, half up): goods coming in are weighed into it; goods going out leave it as it is, unless they
  * go at their own cost, which is then taken back out (kept when nothing is left, never below zero). A move without a
- * cost is made at the average and leaves it.
+ * cost is made at the average and leaves it; coming in where nothing is held at no average, it is refused.
  */
 final class MoveStock
 {
@@ -44,6 +45,7 @@ final class MoveStock
      * @return list<StockMovement> one per move, in the same order
      *
      * @throws StockInsufficient
+     * @throws CostRequired
      * @throws VariantNotStockable
      */
     public function handle(string $branchId, array $moves): array
@@ -74,16 +76,19 @@ final class MoveStock
      */
     private function guardStockable(array $ids, array $moves): void
     {
-        $productOf = ProductVariant::query()->whereKey($ids)->pluck('product_id', 'id');
-        // Shared, so that the products cannot be archived under the movements; taken before any level, as the catalog
-        // locks a product before its variants.
-        $products = Product::query()->whereKey($productOf->values()->unique()->all())
-            ->orderBy('id')->sharedLock()->get()->keyBy('id');
+        $productIds = ProductVariant::query()->whereKey($ids)->distinct()->pluck('product_id')->all();
+        // Shared, so that nothing can be archived under the movements; taken before any level, and the products before
+        // their variants, as the catalog locks them. The variants are read locking too: a plain read could still show
+        // them as they were before the products were locked.
+        $products = Product::query()->whereKey($productIds)->orderBy('id')->sharedLock()->get()->keyBy('id');
+        $variants = ProductVariant::query()->whereKey($ids)->orderBy('id')->sharedLock()
+            ->get(['id', 'product_id', 'archived_at'])->keyBy('id');
 
         foreach ($moves as $i => $move) {
-            $product = $products->get($productOf->get($move->variantId, ''));
+            $variant = $variants->get($move->variantId);
+            $product = $variant === null ? null : $products->get($variant->product_id);
 
-            if ($product === null) {
+            if ($variant === null || $product === null) {
                 throw new InvalidArgumentException("No variant {$move->variantId}.");
             }
 
@@ -91,9 +96,17 @@ final class MoveStock
                 throw new VariantNotStockable($move->variantId, 'product_ordered_no_stock', $i);
             }
 
-            // What is left of an archived product can still be taken out.
-            if ($product->archived_at !== null && $move->type->isInbound()) {
+            // What is left of something archived can still be taken out.
+            if (! $move->type->isInbound()) {
+                continue;
+            }
+
+            if ($product->archived_at !== null) {
                 throw new VariantNotStockable($move->variantId, 'product_archived', $i);
+            }
+
+            if ($variant->archived_at !== null) {
+                throw new VariantNotStockable($move->variantId, 'variant_archived', $i);
             }
         }
     }
@@ -142,6 +155,11 @@ final class MoveStock
 
             if ($after < 0) {
                 throw new StockInsufficient($move->variantId, $quantity, $i);
+            }
+
+            // Nothing held and no average: there is no cost to come in at.
+            if ($move->unitCost === null && $move->type->isInbound() && $quantity === 0 && $average->isZero()) {
+                throw new CostRequired($move->variantId, $i);
             }
 
             $cost = $move->unitCost === null ? $average : BigDecimal::of($move->unitCost);

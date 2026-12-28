@@ -36,7 +36,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
-  `stock_insufficient` (`params.available`), `date_in_future`, `invalid` (no rule name to give).
+  `stock_insufficient` (`params.available`), `variant_archived`, `cost_required`, `date_in_future`, `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -170,16 +170,17 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   others `variant_label`; all: `barcode, price, reorder_point`) or, lenses only, `{grid: {sph_from, sph_to, cyl_from?,
   cyl_to?, axis?, add?, bc?, dia?}}` (`PowerGrid`: 0.25 steps, CYL 0 = none) → 201 `{data: created variants, meta:
   {created, skipped}}`. All or nothing; a list refuses an existing signature (`variant_duplicate`, field `variants.<i>`),
-  a grid skips and counts it; over 1,000 new is `grid_too_large`; `barcode_taken` (`variants.<i>.barcode`), `invalid` for
+  a grid skips and counts it; over 1,000 new is `grid_too_large` (`params.max`); `barcode_taken` (`variants.<i>.barcode`), `invalid` for
   an unreadable one; missing barcodes are generated. Rows are bulk-inserted (no per-variant queries); a call that creates any writes one
   `variants.generated {count}`, no `variant.created`. `product_ordered_no_stock`, `product_archived` (field `product`).
   `PATCH /api/variants/{id}` `{price?, reorder_point?, barcode?, archived?, frame colour/size?, variant_label?
-  (solution/accessory)}` (other attributes `prohibited`; `variant_duplicate` field `variant`, `barcode_taken` field `barcode`). Both lock the product row first.
+  (solution/accessory)}` (other attributes `prohibited`; `variant_duplicate` field `variant`, `barcode_taken` field `barcode`;
+  on an archived product only a body of just `archived: true`, else `product_archived` field `product`). Both lock the product row first.
   `POST /api/variants/barcodes {product_id?}` → `meta.generated` (archived variants and products skipped).
 - `GET /api/variants/lookup?barcode=` (`products.view`): exact after `Ean13::normalise`, archived too (`archived_at`);
-  `VariantResource` plus `product {id, name, kind, brand}` and `quantity_here`; else 404 `not_found`.
+  `VariantResource` plus `product {id, name, kind, archived_at, brand}` and `quantity_here`; else 404 `not_found`.
 - `GET /api/variants?ids=a,b,c` (`products.view`, at most 200, no branch): `VariantResource` plus `product {id, name,
-  kind, brand}` (as the lookup, `VariantWithProductResource`), in the order asked, archived ones too, unknown ids
+  kind, archived_at, brand}` (as the lookup, `VariantWithProductResource`), in the order asked, archived ones too, unknown ids
   skipped. For printing labels.
 - Fields of another kind are `prohibited` (an empty one passes and is stored null); `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
   `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
@@ -202,11 +203,13 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `opening`, `receipt`, `adjustment_in`) are weighed into the average (4 places, half up) by their `unitCost` (≤ 10 digits and
   4 places; `opening` and `receipt` need one, an `adjustment_in` without one comes in at the average); outbound
   (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`) carry the average (`unitCost: null`), or their own
-  cost, taken back out of it (kept at quantity 0, never below 0).
+  cost, taken back out of it (kept at quantity 0, never below 0). Coming in without a cost where the branch holds 0 at
+  average 0 is refused under the lock: `CostRequired` `cost_required` (field `unit_cost`).
 - Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (index); `->forField('lines.0.quantity')` renames
   the field: `StockInsufficient` `stock_insufficient` (`params.available`, field `quantity`), `VariantNotStockable`
-  `product_ordered_no_stock` (every move) / `product_archived` (inbound only: leftover stock can still go out), field
-  `variant_id`.
+  `product_ordered_no_stock` (every move) / `product_archived` / `variant_archived` (inbound only: leftover stock can
+  still go out), field `variant_id`. Stock feature tests end with `expectStockConsistent()` (every level = the sum of its
+  movements): never write a quantity past `MoveStock` there.
 
 - Adjustments (`stock_adjustments` + `_lines`, `Immutable`, header `BelongsToBranch`): `POST /api/stock/adjustments`
   (`stock.adjust`, `X-Branch-Id`) `{reason, adjusted_on, note?, lines: [{variant_id, quantity, unit_cost?}]}` (≤ 1000

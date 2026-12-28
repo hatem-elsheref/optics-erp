@@ -75,6 +75,21 @@ function stockGet(string $path, ?Branch $branch = null): TestResponse
     return test()->withHeader('X-Branch-Id', ($branch ?? test()->branch)->id)->getJson(test()->tenantUrl('/api'.$path));
 }
 
+/** Every level holds exactly the sum of its movements, per branch and variant (none moved: zero). */
+function expectStockConsistent(): void
+{
+    $key = fn (object $row): string => $row->branch_id.' '.$row->variant_id;
+    $moved = DB::table('stock_movements')->groupBy('branch_id', 'variant_id')
+        ->selectRaw('branch_id, variant_id, sum(quantity) as total')->get()
+        ->mapWithKeys(fn (object $row): array => [$key($row) => (int) $row->total]);
+    $held = DB::table('stock_levels')->get()
+        ->mapWithKeys(fn (object $row): array => [$key($row) => (int) $row->quantity]);
+
+    foreach ($moved->keys()->merge($held->keys())->unique() as $pair) {
+        expect([$pair => $held->get($pair, 0)])->toBe([$pair => $moved->get($pair, 0)]);
+    }
+}
+
 function expectCode(TestResponse $response, string $field, string $code): void
 {
     $response->assertUnprocessable();

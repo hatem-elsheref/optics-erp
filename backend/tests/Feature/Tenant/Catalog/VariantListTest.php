@@ -47,11 +47,18 @@ it('answers the variants asked for, in that order, each with its product', funct
         ->assertJsonPath('data.1.price', '500.00')
         ->assertJsonPath('data.1.label', 'Black')
         ->assertJsonPath('data.1.product', [
-            'id' => $this->product->id, 'name' => 'RB 5154', 'kind' => 'frame',
+            'id' => $this->product->id, 'name' => 'RB 5154', 'kind' => 'frame', 'archived_at' => null,
             'brand' => ['id' => $this->brand->id, 'name' => 'Ray-Ban'],
         ]);
     expect($response->json('data.0.archived_at'))->not->toBeNull()
         ->and($response->json('data.0'))->not->toHaveKey('quantity_here');
+});
+
+it('says when the product is archived', function () {
+    $variant = listedVariant($this->product, 'V-0000001');
+    $this->product->update(['archived_at' => now()]);
+
+    expect(listVariants($variant->id)->assertOk()->json('data.0.product.archived_at'))->not->toBeNull();
 });
 
 it('takes at most 200 ids, and needs some', function () {
