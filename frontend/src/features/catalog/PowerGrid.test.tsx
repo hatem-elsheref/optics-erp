@@ -65,6 +65,8 @@ describe('the power grid', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText(says(27))).toBeTruthy()
+    const summary = screen.getByText('SPH −1.00 … +1.00 · CYL 0.00 … −0.50 · AXIS 90')
+    expect(summary.getAttribute('dir')).toBe('ltr')
     await user.click(screen.getByRole('button', { name: ar.catalog.form.save }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/products/p9'))

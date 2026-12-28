@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { emptyGrid, gridBody, gridCount, gridErrors, needsAxis } from './powerGrid'
+import { emptyGrid, gridBody, gridCount, gridErrors, gridSummary, needsAxis } from './powerGrid'
 
 const spec = (over: Partial<ReturnType<typeof emptyGrid>> = {}) => ({ ...emptyGrid(), ...over })
 
@@ -49,5 +49,11 @@ describe('the power grid, by the backend’s rules', () => {
       dia: '14.2',
     })
     expect(gridBody(typed, false)).toEqual({ sph_from: '-1.00', sph_to: '1.00', add: '2.00' })
+  })
+
+  it('sums up as ranges, in optical abbreviations with a real minus', () => {
+    const typed = spec({ sph_from: '0', sph_to: '-2', add: '2', bc: '8.6', dia: '14.2' })
+    expect(gridSummary(typed, true)).toBe('SPH PL … −2.00 · ADD +2.00 · BC 8.60 · DIA 14.2')
+    expect(gridSummary(typed, false)).toBe('SPH PL … −2.00 · ADD +2.00')
   })
 })

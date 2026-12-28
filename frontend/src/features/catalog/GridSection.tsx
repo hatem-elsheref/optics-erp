@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
-import { gridBody, gridCount, type GridSpec } from './powerGrid'
+import { gridCount, gridSummary, type GridSpec } from './powerGrid'
 import { PowerGridDialog } from './PowerGridDialog'
 import type { ProductFormValues } from './schema'
 
@@ -18,8 +18,6 @@ export function GridSection() {
   const contact = kind === 'contact_lens'
   const set = (next: GridSpec | null) => setValue('grid', next, { shouldDirty: true })
 
-  const summary = grid && Object.entries(gridBody(grid, contact))
-
   return (
     <div className="flex flex-col items-start gap-3">
       {grid ? (
@@ -27,7 +25,7 @@ export function GridSection() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-sm font-bold">{t('catalog.grid.count', { n: gridCount(grid) })}</span>
             <span dir="ltr" className="text-start text-xs text-muted-foreground tabular-nums">
-              {summary!.map(([name, value]) => `${name.replace('_', ' ').toUpperCase()} ${value}`).join(' · ')}
+              {gridSummary(grid, contact)}
             </span>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={(event) => setOpen(event.currentTarget)}>

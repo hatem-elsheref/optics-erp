@@ -2,7 +2,7 @@
  * The power grid as the backend's `PowerGrid` expands it: every sphere with every cylinder, ends included, whichever
  * way round, in quarter steps; a cylinder of 0.00 means none and needs no axis. Whole units, never floats.
  */
-import { exact, FIELDS, onStep, toUnits, type OpticalField } from '@/lib/optical'
+import { exact, FIELDS, formatDiopter, onStep, toUnits, type OpticalField } from '@/lib/optical'
 
 import type { GridBody } from './api'
 
@@ -72,4 +72,20 @@ export function gridBody(spec: GridSpec, contact: boolean): GridBody {
     if (value !== null) body[name] = value
   }
   return body
+}
+
+/** The grid in a line, in the optical abbreviations: "SPH −1.00 … +1.00 · CYL 0.00 … −0.50 · AXIS 180". */
+export function gridSummary(spec: GridSpec, contact: boolean): string {
+  const body = gridBody(spec, contact)
+  // No cylinder is "0.00", not the plano of a sphere.
+  const cylinder = (value: string) => (toUnits(value, 2) === 0 ? value : formatDiopter(value))
+  const parts = [
+    `SPH ${formatDiopter(body.sph_from ?? '')} … ${formatDiopter(body.sph_to ?? '')}`,
+    body.cyl_from && body.cyl_to && `CYL ${cylinder(body.cyl_from)} … ${cylinder(body.cyl_to)}`,
+    body.axis && `AXIS ${body.axis}`,
+    body.add && `ADD ${formatDiopter(body.add)}`,
+    body.bc && `BC ${body.bc}`,
+    body.dia && `DIA ${body.dia}`,
+  ]
+  return parts.filter(Boolean).join(' · ')
 }
