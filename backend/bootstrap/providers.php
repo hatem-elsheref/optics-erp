@@ -6,6 +6,7 @@ use App\Modules\Branches\Provider as BranchesProvider;
 use App\Modules\Customers\Provider as CustomersProvider;
 use App\Modules\Dashboard\Provider as DashboardProvider;
 use App\Modules\Platform\Provider as PlatformProvider;
+use App\Modules\Prescriptions\Provider as PrescriptionsProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\TenancyServiceProvider;
 
@@ -18,4 +19,5 @@ return [
     AuditProvider::class,
     DashboardProvider::class,
     CustomersProvider::class,
+    PrescriptionsProvider::class,
 ];

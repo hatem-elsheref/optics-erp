@@ -7,15 +7,18 @@ namespace App\Modules\Customers\Models;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Customers\Enums\Gender;
 use App\Modules\Customers\Enums\Relationship;
+use App\Modules\Prescriptions\Models\Prescription;
 use App\Shared\Phone\Phone;
 use App\Shared\Text\ArabicSearch;
 use Carbon\CarbonImmutable;
 use Database\Factories\Customers\CustomerFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A person the shop serves, known in every branch. Archived, never deleted.
@@ -48,6 +51,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $updated_at
  * @property-read Family|null $family
  * @property-read Branch $createdBranch
+ * @property-read Collection<int, Prescription> $prescriptions
+ * @property-read Prescription|null $latestPrescription set by ShowCustomer (LatestPrescription), not a relation
  */
 final class Customer extends Model
 {
@@ -74,6 +79,16 @@ final class Customer extends Model
     public function createdBranch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'created_branch_id');
+    }
+
+    /**
+     * Every prescription, corrected ones included.
+     *
+     * @return HasMany<Prescription, $this>
+     */
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(Prescription::class);
     }
 
     /** @param Builder<self> $query */
@@ -157,6 +172,8 @@ final class Customer extends Model
             'birth_date' => 'immutable_date',
             'birth_date_estimated' => 'boolean',
             'next_exam_due_on' => 'immutable_date',
+            // Only where SearchCustomers selects it.
+            'last_exam_on' => 'immutable_date',
             'whatsapp_opt_in' => 'boolean',
             'whatsapp_opt_in_at' => 'immutable_datetime',
             'archived_at' => 'immutable_datetime',

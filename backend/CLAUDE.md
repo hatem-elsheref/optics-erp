@@ -28,6 +28,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `login_required`, `username_phone_like`, `contact_required`, `holder_change_required`, `holder_needs_phone`,
   `member_needs_mobile`, `already_in_family` (`params.family_id`), `already_member`, `not_member`, `holder_archived`,
   `customer_archived`, `try_again` (409: the rows changed while being read; send again),
+  `examiner_not_eligible`, `lines_required`, `contact_line_required`, `spectacle_line_required`, `add_not_allowed`,
+  `pd_conflict`, `not_zero`, `already_corrected`,
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
@@ -88,6 +90,17 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   and checked against the locked ones; on a mismatch (`StaleFamilyRead`) a new transaction, at most 3, then 409
   `try_again` — never re-read inside one (REPEATABLE READ keeps the first snapshot). Audit `family.member_added|member_moved|
   member_removed|holder_changed|renamed` (`renamed {before, after}`; subject the family).
+- Prescriptions (tenant-wide, `branch_id` = where recorded; `X-Branch-Id`; `prescriptions.create`): `POST /api/customers/
+  {customer}/prescriptions` and `POST /api/prescriptions/{prescription}/correct` (same body; a new row with `corrects_id`,
+  at most once: `already_corrected`) → 201. Number `RX-<BRANCH>-<Cairo year of recording>-000001`. Rows and lines use
+  `App\Shared\Database\Immutable` (update/delete throw `LogicException('immutable')`; no PUT/PATCH/DELETE routes).
+  Optical ranges/steps in `OpticalRules` (spec §7.4); values stored DECIMAL, returned as fixed-decimal strings. `in_shop`
+  needs an `examiner_id` from `GET /api/examiners` (active, `prescriptions.examine`, in the branch or `branches.all`);
+  `external` needs `doctor_name`; `examined_on` defaults to `issued_on`, else today (Cairo), never future. Latest =
+  `LatestPrescription` (max `examined_on`, then `created_at`, corrected ones out); `RefreshCustomerRecall` sets
+  `next_exam_due_on` = latest + `recall_months` (default 12) under the customer row lock. Audit `prescription.created|
+  corrected` (subject the prescription). Customer page: `latest_prescription {id, number, examined_on, source, purpose,
+  lines}`; list/CSV `last_exam_on`.
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
   rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting

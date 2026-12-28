@@ -40,8 +40,9 @@ function modelsByTable(): array
 }
 
 test('every tenant table with a branch_id column has a model using BelongsToBranch', function () {
-    // Not branch-scoped on purpose: the audit trail, the user <-> branch pivot, and sequences (filtered by hand).
-    $allowed = ['audit_events', 'branch_user', 'document_sequences'];
+    // Not branch-scoped on purpose: the audit trail, the user <-> branch pivot, sequences (filtered by hand), and
+    // prescriptions, seen in every branch like their customers (branch_id is where one was recorded).
+    $allowed = ['audit_events', 'branch_user', 'document_sequences', 'prescriptions'];
     $models = modelsByTable();
     $checked = [];
     $unscoped = [];

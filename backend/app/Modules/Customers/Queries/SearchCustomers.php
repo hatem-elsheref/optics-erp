@@ -6,6 +6,7 @@ namespace App\Modules\Customers\Queries;
 
 use App\Modules\Customers\Data\CustomerFilters;
 use App\Modules\Customers\Models\Customer;
+use App\Modules\Prescriptions\Models\Prescription;
 use App\Shared\Database\Like;
 use App\Shared\Database\Sort;
 use App\Shared\Http\PageList;
@@ -20,7 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A search of 2 characters or more finds the start of a code, the name however its Arabic letters are written, and,
  * when 4 digits or more were typed, those digits in either phone number (see digits()); with a phone match comes the rest of that family.
- * An exact code or phone comes first.
+ * An exact code or phone comes first. Each row carries `last_exam_on`: the exam date of the latest prescription (corrected
+ * ones left out), which `sort=last_exam` orders by, never examined as the oldest.
  */
 final class SearchCustomers
 {
@@ -37,7 +39,10 @@ final class SearchCustomers
      */
     public function matching(CustomerFilters $filters): Builder
     {
-        $customers = Customer::query()->with([
+        $customers = Customer::query()->select('customers.*')->selectSub(
+            Prescription::query()->standing()->whereColumn('prescriptions.customer_id', 'customers.id')->selectRaw('max(examined_on)'),
+            'last_exam_on',
+        )->with([
             'family' => fn ($query) => $query->withCount('members'),
             'createdBranch:id,name',
         ]);
@@ -60,10 +65,8 @@ final class SearchCustomers
 
         $sort = Sort::parse($filters->sort);
 
-        // No prescriptions yet: every last exam is unknown, so the id alone orders them.
-        if ($sort->column !== 'last_exam') {
-            $customers->orderBy($sort->column, $sort->direction);
-        }
+        // MySQL puts nulls first going up and last going down: never examined is the oldest.
+        $customers->orderBy($sort->column === 'last_exam' ? 'last_exam_on' : $sort->column, $sort->direction);
 
         return $customers->orderBy('id', $sort->direction);
     }

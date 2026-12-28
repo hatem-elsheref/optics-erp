@@ -32,8 +32,7 @@ final readonly class CustomerCsv
             $customer->mobile === null ? null : $this->word($customer->mobile_verified ? 'yes' : 'no'),
             $customer->mobile_alt,
             $customer->family === null ? null : ($customer->family->name ?? $this->word('customers.in_family')),
-            // Prescriptions are not recorded yet.
-            null,
+            $customer->getAttribute('last_exam_on')?->toDateString(),
             $customer->next_exam_due_on?->toDateString(),
             $customer->createdBranch->name,
             CsvDownload::time($customer->created_at),

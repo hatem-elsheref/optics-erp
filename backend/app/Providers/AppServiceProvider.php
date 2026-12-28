@@ -7,6 +7,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
+use App\Modules\Prescriptions\Models\Prescription;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
             'branch' => Branch::class,
             'customer' => Customer::class,
             'family' => Family::class,
+            'prescription' => Prescription::class,
             'role' => Role::class,
             'user' => User::class,
         ]);

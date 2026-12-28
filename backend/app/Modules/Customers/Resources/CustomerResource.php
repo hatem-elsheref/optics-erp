@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Customers\Resources;
 
 use App\Modules\Customers\Models\Customer;
+use App\Modules\Prescriptions\Resources\PrescriptionResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +20,7 @@ final class CustomerResource extends JsonResource
     public function toArray(Request $request): array
     {
         $customer = $this->resource;
+        $latest = $customer->latestPrescription;
 
         return [
             'id' => $customer->id,
@@ -37,9 +39,8 @@ final class CustomerResource extends JsonResource
             'whatsapp_opt_in_at' => $customer->whatsapp_opt_in_at?->toIso8601String(),
             'relationship' => $customer->relationship?->value,
             'family' => $customer->family === null ? null : (new FamilyResource($customer->family))->toArray($request),
-            // Prescriptions are not recorded yet.
-            'last_exam_on' => null,
-            'latest_prescription' => null,
+            'last_exam_on' => $latest?->examined_on->toDateString(),
+            'latest_prescription' => $latest === null ? null : PrescriptionResource::summary($latest, $request),
             'next_exam_due_on' => $customer->next_exam_due_on?->toDateString(),
             'created_branch' => ['id' => $customer->createdBranch->id, 'name' => $customer->createdBranch->name],
             'archived_at' => $customer->archived_at?->toIso8601String(),
