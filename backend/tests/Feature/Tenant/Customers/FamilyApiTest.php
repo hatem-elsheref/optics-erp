@@ -10,6 +10,7 @@ use App\Modules\Customers\Enums\Relationship;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -295,6 +296,70 @@ describe('archived customers', function () {
             ->assertUnprocessable()->assertJsonPath('errors.customer_id.0.code', 'customer_archived');
 
         expect(Family::query()->count())->toBe(0)->and($mona->refresh()->family_id)->toBeNull();
+    });
+});
+
+describe('a member who changes family while being attached', function () {
+    /**
+     * Each time the attach reads the member's family before its transaction, someone moves them to the next family
+     * in turn, as a concurrent write would; at most $times times.
+     *
+     * @param  list<string>  $families
+     */
+    function familyMovesUnderfoot(string $memberId, array $families, int $times): object
+    {
+        $state = (object) ['moves' => 0];
+        DB::listen(function (QueryExecuted $query) use ($memberId, $families, $times, $state): void {
+            $read = str_starts_with($query->sql, 'select `family_id` from `customers`') && $query->bindings === [$memberId];
+
+            if ($read && $state->moves < $times) {
+                DB::table('customers')->where('id', $memberId)->update(['family_id' => $families[$state->moves % count($families)]]);
+                $state->moves++;
+            }
+        });
+
+        return $state;
+    }
+
+    it('starts again in a new transaction and moves them from where they are now', function () {
+        $first = familyOf(
+            ['name' => 'Karim', 'mobile' => '01055556666'],
+            [['name' => 'Mona', 'mobile' => '01223334444'], ['name' => 'Ziad']],
+        );
+        $second = familyOf(
+            ['name' => 'Sami', 'mobile' => '01066667777'],
+            [['name' => 'Rana', 'mobile' => '01233334444'], ['name' => 'Tamer']],
+        );
+        $hassan = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
+        $mona = familyMember($first, 'Mona');
+        $state = familyMovesUnderfoot($mona->id, [$second->id], 1);
+
+        familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse', 'move' => true])->assertCreated();
+
+        expect($state->moves)->toBe(1)
+            ->and($mona->refresh()->family_id)->toBe($hassan->refresh()->family_id)
+            ->and(AuditEvent::query()->where('event', 'family.member_moved')->sole()->data['from_family_id'])->toBe($second->id)
+            ->and($first->members()->count())->toBe(2)
+            ->and($second->members()->pluck('name')->sort()->values()->all())->toBe(['Rana', 'Sami', 'Tamer']);
+    });
+
+    it('gives up after three tries with 409 try_again, changing nothing', function () {
+        $first = familyOf(
+            ['name' => 'Karim', 'mobile' => '01055556666'],
+            [['name' => 'Mona', 'mobile' => '01223334444'], ['name' => 'Ziad']],
+        );
+        $second = familyOf(['name' => 'Sami', 'mobile' => '01066667777'], [['name' => 'Rana', 'mobile' => '01233334444']]);
+        $hassan = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
+        $mona = familyMember($first, 'Mona');
+        $state = familyMovesUnderfoot($mona->id, [$second->id, $first->id], 10);
+
+        familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse', 'move' => true])
+            ->assertStatus(409)->assertJsonPath('errors.customer_id.0.code', 'try_again');
+
+        expect($state->moves)->toBe(3)
+            ->and($hassan->refresh()->family_id)->toBeNull()
+            ->and(Family::query()->count())->toBe(2)
+            ->and(AuditEvent::query()->where('event', 'like', 'family.%')->count())->toBe(0);
     });
 });
 

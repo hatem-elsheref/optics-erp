@@ -27,7 +27,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `phone_invalid`, `password_like_login`, `different`, `password_change_required` (403), `not_pending`,
   `login_required`, `username_phone_like`, `contact_required`, `holder_change_required`, `holder_needs_phone`,
   `member_needs_mobile`, `already_in_family` (`params.family_id`), `already_member`, `not_member`, `holder_archived`,
-  `customer_archived`,
+  `customer_archived`, `try_again` (409: the rows changed while being read; send again),
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
@@ -84,7 +84,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   {customer}` → the family, or `null` when it dissolved (404 outside it; `holder_change_required`, `member_needs_mobile`).
   A family exists only with ≥2 members: the last one left (with a phone) is set free and the row deleted. Every write
   locks every customer row it touches (whole source family included) in id order first, then family rows in id order,
-  in one retried transaction (`LeaveFamily` takes pre-locked members). Audit `family.member_added|member_moved|
+  in one retried transaction (`LeaveFamily` takes pre-locked members). Rows to lock are read before the transaction
+  and checked against the locked ones; on a mismatch (`StaleFamilyRead`) a new transaction, at most 3, then 409
+  `try_again` — never re-read inside one (REPEATABLE READ keeps the first snapshot). Audit `family.member_added|member_moved|
   member_removed|holder_changed|renamed` (`renamed {before, after}`; subject the family).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000

@@ -10,6 +10,7 @@ use App\Modules\Customers\Data\FamilyData;
 use App\Modules\Customers\Enums\Relationship;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
+use App\Modules\Customers\Support\StaleFamilyRead;
 use App\Shared\Http\ApiError;
 use Illuminate\Support\Facades\DB;
 
@@ -18,8 +19,8 @@ use Illuminate\Support\Facades\DB;
  * holder takes the relationship that mirrors the new holder's (a child's old holder is their parent). Each change that
  * happens is audited: `family.renamed`, `family.holder_changed`.
  *
- * For a holder change, locks the members (the current holder among them) and the one named, in id order, then the
- * family row.
+ * For a holder change, locks the current holder (read before the transaction, see StaleFamilyRead) and the one named, in
+ * id order, then the family row.
  */
 final class UpdateFamily
 {
@@ -27,32 +28,43 @@ final class UpdateFamily
 
     public function handle(Family $family, FamilyData $data): Family
     {
-        return DB::transaction(function () use ($family, $data): Family {
-            $customers = $data->has('holder_id')
-                ? Customer::query()
-                    ->where(fn ($query) => $query->where('family_id', $family->id)->orWhereKey((string) $data->holderId))
-                    ->orderBy('id')->lockForUpdate()->get()
-                : null;
-            $family = Family::query()->lockForUpdate()->findOrFail($family->id);
+        return StaleFamilyRead::retry(function () use ($family, $data): Family {
+            // The current holder is read before the transaction, and checked against the locked family row inside it.
+            $current = $data->has('holder_id') ? Family::query()->whereKey($family->id)->value('holder_customer_id') : null;
 
-            if ($data->has('name') && $family->name !== $data->name) {
-                $this->audit->handle(new AuditEntry(
-                    event: 'family.renamed',
-                    subject: $family,
-                    subjectLabel: $data->name ?? $family->name,
-                    data: ['before' => $family->name, 'after' => $data->name],
-                ));
-                $family->name = $data->name;
-            }
+            return DB::transaction(fn (): Family => $this->update($family->id, $data, $current), attempts: 3);
+        }, 'holder_id');
+    }
 
-            if ($customers !== null && $family->holder_customer_id !== $data->holderId) {
-                $this->changeHolder($family, $customers->find($data->holderId), $customers->find($family->holder_customer_id));
-            }
+    private function update(string $familyId, FamilyData $data, ?string $current): Family
+    {
+        $customers = $data->has('holder_id')
+            ? Customer::query()->whereIn('id', array_values(array_unique(array_filter([$current, $data->holderId]))))
+                ->orderBy('id')->lockForUpdate()->get()
+            : null;
+        $family = Family::query()->lockForUpdate()->findOrFail($familyId);
 
-            $family->save();
+        if ($customers !== null && $family->holder_customer_id !== $current) {
+            throw new StaleFamilyRead;
+        }
 
-            return $family;
-        }, attempts: 3);
+        if ($data->has('name') && $family->name !== $data->name) {
+            $this->audit->handle(new AuditEntry(
+                event: 'family.renamed',
+                subject: $family,
+                subjectLabel: $data->name ?? $family->name,
+                data: ['before' => $family->name, 'after' => $data->name],
+            ));
+            $family->name = $data->name;
+        }
+
+        if ($customers !== null && $family->holder_customer_id !== $data->holderId) {
+            $this->changeHolder($family, $customers->find($data->holderId), $customers->find($family->holder_customer_id));
+        }
+
+        $family->save();
+
+        return $family;
     }
 
     private function changeHolder(Family $family, ?Customer $holder, ?Customer $old): void

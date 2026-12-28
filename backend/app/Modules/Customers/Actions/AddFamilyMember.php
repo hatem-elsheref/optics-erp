@@ -12,6 +12,7 @@ use App\Modules\Customers\Data\FamilyMemberData;
 use App\Modules\Customers\Enums\Relationship;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
+use App\Modules\Customers\Support\StaleFamilyRead;
 use App\Shared\Http\ApiError;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * neither receive nor become members.
  *
  * Locks every customer row it touches in id order (the customer, the member, the rest of the member's old family), then
- * family rows in id order.
+ * family rows in id order. An attach reads which rows those are before its transaction (StaleFamilyRead).
  */
 final class AddFamilyMember
 {
@@ -37,16 +38,25 @@ final class AddFamilyMember
     /** @return Customer the customer whose family it is */
     public function handle(Customer $customer, FamilyMemberData $data, User $actor): Customer
     {
-        // Everything read inside: a retried attempt starts from what is stored.
-        return DB::transaction(function () use ($customer, $data, $actor): Customer {
-            if ($data->customer !== null) {
-                $this->create($customer->id, $data->customer, $data->relationship, $actor);
-            } else {
-                $this->attach($customer->id, (string) $data->customerId, $data->relationship, $data->move);
-            }
+        if ($data->customer !== null) {
+            // Everything read inside: a retried attempt starts from what is stored.
+            DB::transaction(fn () => $this->create($customer->id, $data->customer, $data->relationship, $actor), attempts: 3);
+        } else {
+            StaleFamilyRead::retry(function () use ($customer, $data): void {
+                // Which rows to lock is read before the transaction, and checked against the locked rows inside it.
+                $memberId = (string) $data->customerId;
+                $from = Customer::query()->whereKey($memberId)->value('family_id');
+                $family = $from === null ? [] : Customer::query()->where('family_id', $from)->pluck('id')->all();
+                $ids = [$customer->id, $memberId, ...$family];
 
-            return Customer::query()->findOrFail($customer->id);
-        }, attempts: 3);
+                DB::transaction(
+                    fn () => $this->attach($customer->id, $memberId, $from, $ids, $data->relationship, $data->move),
+                    attempts: 3,
+                );
+            }, 'customer_id');
+        }
+
+        return Customer::query()->findOrFail($customer->id);
     }
 
     private function create(string $customerId, CustomerData $data, Relationship $relationship, User $actor): void
@@ -61,9 +71,10 @@ final class AddFamilyMember
         $this->added($family, $member, $relationship);
     }
 
-    private function attach(string $customerId, string $memberId, Relationship $relationship, bool $move): void
+    /** @param  list<string>  $ids  the customer, the member and the members of `$from`, as read before the transaction */
+    private function attach(string $customerId, string $memberId, ?string $from, array $ids, Relationship $relationship, bool $move): void
     {
-        [$customer, $member, $others] = $this->lockCustomers($customerId, $memberId);
+        [$customer, $member, $others] = $this->lockCustomers($customerId, $memberId, $from, $ids);
         $this->refuseArchived($customer, 'customer');
         $this->refuseArchived($member, 'customer_id');
 
@@ -75,7 +86,6 @@ final class AddFamilyMember
             ApiError::make('customer_id', 'already_in_family', ['family_id' => $member->family_id]);
         }
 
-        $from = $member->family_id;
         // Both families locked together, in one order, before either changes.
         $locked = Family::query()->whereKey(array_filter([$customer->family_id, $from]))->orderBy('id')->lockForUpdate()->get();
         $family = $this->familyOf($customer, $customer->family_id === null ? null : $locked->find($customer->family_id));
@@ -104,28 +114,32 @@ final class AddFamilyMember
     }
 
     /**
-     * The customer, the member and the other members of the member's family, locked in one id-ordered read. Which family
-     * that is comes from a read before the lock; should it have changed by the time the rows are locked, read again.
+     * The customer, the member and the other members of the member's family, locked in one id-ordered read of the ids
+     * read before the transaction. Stale when the member has since changed family or that family has gained someone.
      *
+     * @param  list<string>  $ids
      * @return array{Customer, Customer, Collection<int, Customer>}
      */
-    private function lockCustomers(string $customerId, string $memberId): array
+    private function lockCustomers(string $customerId, string $memberId, ?string $from, array $ids): array
     {
-        while (true) {
-            $from = Customer::query()->whereKey($memberId)->value('family_id');
-            $rows = Customer::query()
-                ->where(fn ($query) => $query->whereKey([$customerId, $memberId])
-                    ->when($from !== null, fn ($query) => $query->orWhere('family_id', $from)))
-                ->orderBy('id')->lockForUpdate()->get();
-            $customer = $rows->find($customerId) ?? throw (new ModelNotFoundException)->setModel(Customer::class, [$customerId]);
-            $member = $rows->find($memberId) ?? throw (new ModelNotFoundException)->setModel(Customer::class, [$memberId]);
+        $rows = Customer::query()->whereIn('id', array_values(array_unique($ids)))->orderBy('id')->lockForUpdate()->get();
+        $customer = $rows->find($customerId) ?? throw (new ModelNotFoundException)->setModel(Customer::class, [$customerId]);
+        $member = $rows->find($memberId) ?? throw (new ModelNotFoundException)->setModel(Customer::class, [$memberId]);
 
-            if ($member->family_id === $from) {
-                $others = $rows->filter(fn (Customer $row): bool => $from !== null && $row->family_id === $from && $row->id !== $memberId);
-
-                return [$customer, $member, $others->values()];
-            }
+        if ($member->family_id !== $from) {
+            throw new StaleFamilyRead;
         }
+
+        $others = $rows
+            ->filter(fn (Customer $row): bool => $from !== null && $row->family_id === $from && $row->id !== $memberId)
+            ->values();
+
+        // A locking read sees the latest rows, so a member who joined since the first read shows here.
+        if ($from !== null && Customer::query()->where('family_id', $from)->lockForUpdate()->count() !== $others->count() + 1) {
+            throw new StaleFamilyRead;
+        }
+
+        return [$customer, $member, $others];
     }
 
     private function refuseArchived(Customer $customer, string $field): void
