@@ -193,6 +193,7 @@ it('refuses a move that makes no sense', function (Closure $move) {
     'negative quantity' => [fn () => move(MovementType::Receipt, -1, '1.0000')],
     'inbound without cost' => [fn () => move(MovementType::Receipt, 1)],
     'negative cost' => [fn () => move(MovementType::Receipt, 1, '-1.0000')],
+    'a cost past the column' => [fn () => move(MovementType::Receipt, 1, '10000000000')],
 ]);
 
 it('refuses a variant that does not exist', function () {
@@ -267,4 +268,35 @@ it('cannot hold less than nothing, even past the model', function () {
 
     expect(fn () => DB::table('stock_levels')->update(['quantity' => -1]))
         ->toThrow(QueryException::class, 'stock_levels_quantity_check');
+});
+
+it('takes a cost as large as the column holds', function () {
+    moveStock(move(MovementType::Receipt, 1, '9999999999.9999'));
+
+    expect(levelOf()->avg_cost)->toBe('9999999999.9999');
+});
+
+it('brings an adjustment without a cost in at the average', function () {
+    moveStock(move(MovementType::Receipt, 3, '40.0000'));
+
+    [$in] = moveStock(move(MovementType::AdjustmentIn, 2));
+
+    expect($in->unit_cost)->toBe('40.0000')->and(levelOf()->avg_cost)->toBe('40.0000')->and(levelOf()->quantity)->toBe(5);
+});
+
+it('writes all movements of a call in one insert and returns them as saved', function () {
+    DB::enableQueryLog();
+    $movements = moveStock(move(MovementType::Receipt, 1, '1'), move(MovementType::Receipt, 2, '2'), move(MovementType::Damaged, 1));
+    $inserts = array_filter(DB::getQueryLog(), fn (array $q): bool => str_starts_with($q['query'], 'insert into `stock_movements`'));
+    DB::disableQueryLog();
+
+    expect($inserts)->toHaveCount(1)
+        ->and(array_column($movements, 'quantity'))->toBe([1, 2, -1])
+        ->and(StockMovement::query()->orderBy('id')->pluck('id')->all())->toBe(array_column($movements, 'id'));
+
+    foreach ($movements as $movement) {
+        expect($movement->exists)->toBeTrue()
+            ->and($movement->fresh()->getAttributes())->toMatchArray(array_diff_key($movement->getAttributes(), ['note' => 1]))
+            ->and(fn () => $movement->update(['note' => 'x']))->toThrow(LogicException::class, 'immutable');
+    }
 });

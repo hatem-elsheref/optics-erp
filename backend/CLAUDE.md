@@ -20,7 +20,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   10, 15 default, 25, 50, 100), the Query calls `paginate()`, the controller answers with `PageList::response()`:
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
-- Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`), enforced in `AppServiceProvider`: add a model there before auditing it.
+- Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -36,7 +36,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
-  `stock_insufficient` (`params.available`), `invalid` (no rule name to give).
+  `stock_insufficient` (`params.available`), `date_in_future`, `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -190,9 +190,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Module `Stock`: `stock_levels` (per branch and variant: `quantity` ≥ 0 by CHECK, `avg_cost`, `reorder_point`;
   key `(branch_id, variant_id)`) and `stock_movements` (signed, `Immutable`, never audited: they are the record). Both
   `BelongsToBranch`. Only `Actions\MoveStock` writes `quantity`, `avg_cost` and movements.
+- Callers check `variant_id` (`exists`) before calling `MoveStock`: an unknown one there is a programming error (500).
 - `MoveStock::handle(currentBranchId, list<Move>)` inside the document's transaction (`attempts: 3`), all of a
   document's moves in one call (rows are locked in variant id order). Inbound types (`MovementType::isInbound()`:
-  `opening`, `receipt`, `adjustment_in`) need a `unitCost` and are weighed into the average (4 places, half up); outbound
+  `opening`, `receipt`, `adjustment_in`) are weighed into the average (4 places, half up) by their `unitCost` (≤ 10 digits and
+  4 places; `opening` and `receipt` need one, an `adjustment_in` without one comes in at the average); outbound
   (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`) carry the average (`unitCost: null`), or their own
   cost, taken back out of it (kept at quantity 0, never below 0).
 - Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (index); `->forField('lines.0.quantity')` renames
@@ -200,10 +202,30 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `product_ordered_no_stock` (every move) / `product_archived` (inbound only: leftover stock can still go out), field
   `variant_id`.
 
+- Adjustments (`stock_adjustments` + `_lines`, `Immutable`, header `BelongsToBranch`): `POST /api/stock/adjustments`
+  (`stock.adjust`, `X-Branch-Id`) `{reason, adjusted_on, note?, lines: [{variant_id, quantity, unit_cost?}]}` (≤ 1000
+  lines) → 201. `opening`/`found`: positive, `unit_cost` `required`; `damaged`/`lost`: how many went, positive (stored
+  negative); `count_correction`/`other`: signed, non-zero, a line coming in may omit the cost (branch average).
+  `unit_cost` on a line going out is `prohibited`; without `costs.view` any `unit_cost` is, and so are `opening`/`found`
+  (field `reason`). `adjusted_on` after today in Cairo: `date_in_future`. Refusals name the line
+  (`lines.<i>.quantity|variant_id`). Number `ADJ-<BRANCH>-<year of adjusted_on>-000001`. Audit `stock.adjusted
+  {number, reason, lines}`. `GET /api/stock/adjustments` (`products.view`, current branch, newest first, paged,
+  `lines_count`); `GET /api/stock/adjustments/{id}` (any branch the person may work in, else 404).
+- Reads (`products.view`). Cost keys (`avg_cost`, `unit_cost`, `value`, `avg_cost_after`) are absent without
+  `costs.view` (`Resources\CostFields`). `GET /api/stock` (`X-Branch-Id`; `q, kind, brand_id, status=in|low|out,
+  sort=name|quantity` with `-`, paged): one row per variant that has moved in the branch, archived ones only while some
+  is left; `reorder_point` = branch's, else variant's, else product's; `status` as the catalog's `stock` filter (`low`:
+  some, at or under it; `in` filter includes low). `GET /api/variants/{id}/stock`: one row per branch the person may
+  work in, zeros included. `GET /api/variants/{id}/movements?branch_id=` (default the current branch; not allowed: 403
+  `branch_forbidden`; paged, newest first): `source {type, id, number, date}`, read once per type. `GET
+  /api/stock/valuation` (`costs.view`): `data[] {branch, quantity, value}` per allowed branch, `meta.totals`.
+
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),
-  `activity {today, failed_logins_24h, latest[6]}` (`audit.view`). Without `branches.all` counts cover the reader's reach.
+  `activity {today, failed_logins_24h, latest[6]}` (`audit.view`), `low_stock` (`products.view` and a current branch:
+  variants in use there at or under their reorder point, those with none left included; only variants that have moved
+  there). Without `branches.all` counts cover the reader's reach.
   `X-Branch-Id` narrows `activity`, `today` and `failed_logins` only; limits are the tenant's. "Today" and hours are
   Cairo; 24h is rolling. Home-page blocks (contract `../.superpowers/home-layouts-contract.md`):
   - `today {first_event_at, events[≤300] {id, event, occurred_at, actor {id, name}|null, subject_label, subject_type,

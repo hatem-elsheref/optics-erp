@@ -11,6 +11,8 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Auth\Queries\ListPasswordRequests;
 use App\Modules\Auth\Queries\ListUsers;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Stock\Models\StockLevel;
+use App\Modules\Stock\Queries\BranchStock;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Tenancy\TenantProfile;
 use Carbon\CarbonImmutable;
@@ -45,6 +47,7 @@ final class GetDashboard
         private readonly ListPasswordRequests $passwordRequests,
         private readonly SearchAuditEvents $auditEvents,
         private readonly CurrentBranch $currentBranch,
+        private readonly BranchStock $branchStock,
     ) {}
 
     /** @return array<string, mixed> */
@@ -98,6 +101,11 @@ final class GetDashboard
                     ->get(['id', 'name', 'created_at'])
                     ->toBase();
             }
+        }
+
+        // Of the current branch, so there is none without one.
+        if ($this->currentBranch->has() && $viewer->can('viewAny', StockLevel::class)) {
+            $dashboard['low_stock'] = $this->branchStock->reorderCount();
         }
 
         $dashboard['attention'] = $this->attention($viewer, $tenant, $now, $dashboard);

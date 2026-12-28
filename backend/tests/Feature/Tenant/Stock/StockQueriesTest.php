@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Branches\Models\Branch;
+use App\Modules\Catalog\Models\Brand;
+use Illuminate\Support\Facades\DB;
+
+beforeEach(function () {
+    $this->branch = Branch::factory()->create(['code' => 'A', 'name' => 'Maadi']);
+    $this->other = Branch::factory()->create(['code' => 'B', 'name' => 'Dokki']);
+    $this->brand = Brand::query()->create(['name' => 'Acme', 'name_search' => 'acme']);
+    $this->actingAs(stockClerk(), 'sanctum');
+    $this->zed = shelfVariant('V-1', ['name' => 'Zed', 'brand_id' => $this->brand->id, 'reorder_point' => 3]);
+    $this->alpha = shelfVariant('V-2', ['name' => 'Alpha', 'kind' => 'accessory'], ['barcode' => '4006381333931']);
+    $this->mid = shelfVariant('V-3', ['name' => 'Mid']);
+    stockUp($this->branch, $this->zed, 2, '10.5');
+    stockUp($this->branch, $this->alpha, 20, '1.2345');
+    stockUp($this->branch, $this->mid, 1, '5', false);
+    stockUp($this->other, $this->zed, 9, '11');
+});
+
+describe('GET /api/stock', function () {
+    it('lists the current branch\'s levels by name, with status and value', function () {
+        stockGet('/stock')->assertOk()->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.product.name', 'Alpha')
+            ->assertJsonPath('data.0.status', 'in')
+            ->assertJsonPath('data.0.avg_cost', '1.2345')
+            ->assertJsonPath('data.0.value', '24.69')
+            ->assertJsonPath('data.0.variant.barcode', '4006381333931')
+            ->assertJsonPath('data.1.product.name', 'Mid')
+            ->assertJsonPath('data.1.quantity', 0)
+            ->assertJsonPath('data.1.status', 'out')
+            ->assertJsonPath('data.2.product.brand', ['id' => $this->brand->id, 'name' => 'Acme'])
+            ->assertJsonPath('data.2.quantity', 2)
+            ->assertJsonPath('data.2.reorder_point', 3)
+            ->assertJsonPath('data.2.status', 'low');
+    });
+
+    it('filters, searches and sorts', function (string $query, array $skus) {
+        expect(array_column(array_column(stockGet('/stock?'.$query)->assertOk()->json('data'), 'variant'), 'sku'))->toBe($skus);
+    })->with([
+        'in includes low' => ['status=in', ['V-2', 'V-1']],
+        'low' => ['status=low', ['V-1']],
+        'out' => ['status=out', ['V-3']],
+        'kind' => ['kind=accessory', ['V-2']],
+        'name' => ['q=zed', ['V-1']],
+        'sku' => ['q=V-3', ['V-3']],
+        'barcode' => ['q=4006381333931', ['V-2']],
+        'by quantity' => ['sort=quantity', ['V-3', 'V-1', 'V-2']],
+        'most first' => ['sort=-quantity', ['V-2', 'V-1', 'V-3']],
+    ]);
+
+    it('filters by brand, pages, and refuses what it does not know', function () {
+        stockGet("/stock?brand_id={$this->brand->id}")->assertJsonPath('meta.total', 1);
+        stockGet('/stock?per_page=10&page=2')->assertJsonPath('meta.total', 3)->assertJsonCount(0, 'data');
+        stockGet('/stock?sort=value')->assertUnprocessable();
+        stockGet('/stock?status=none')->assertUnprocessable();
+    });
+
+    it('hides an archived variant once nothing is left of it', function () {
+        $this->zed->update(['archived_at' => now()]);
+        $this->mid->update(['archived_at' => now()]);
+
+        stockGet('/stock')->assertJsonPath('meta.total', 2)->assertJsonPath('data.1.status', 'in');
+    });
+
+    it('takes the branch\'s own reorder point first', function () {
+        DB::table('stock_levels')->where(['branch_id' => $this->branch->id, 'variant_id' => $this->alpha->id])
+            ->update(['reorder_point' => 25]);
+
+        stockGet('/stock?status=low')->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.reorder_point', 25);
+    });
+
+    it('needs a branch and products.view', function () {
+        $this->getJson($this->tenantUrl('/api/stock'))->assertUnprocessable();
+        $this->actingAs(stockClerk(['stock.adjust']), 'sanctum');
+        stockGet('/stock')->assertForbidden();
+    });
+});
+
+describe('a variant across branches', function () {
+    it('shows every branch the person may see, zeros too', function () {
+        $this->actingAs(stockClerk(['products.view', 'costs.view', 'branches.all']), 'sanctum');
+
+        stockGet("/variants/{$this->zed->id}/stock")->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.branch', ['id' => $this->branch->id, 'name' => 'Maadi', 'code' => 'A'])
+            ->assertJsonPath('data.0.quantity', 2)->assertJsonPath('data.0.status', 'low')
+            ->assertJsonPath('data.0.value', '21.00')
+            ->assertJsonPath('data.1.quantity', 9)->assertJsonPath('data.1.avg_cost', '11.0000');
+
+        stockGet("/variants/{$this->alpha->id}/stock")->assertJsonPath('data.1.quantity', 0)
+            ->assertJsonPath('data.1.status', 'out')->assertJsonPath('data.1.avg_cost', '0.0000');
+    });
+
+    it('keeps to the allowed branches', function () {
+        stockGet("/variants/{$this->zed->id}/stock")->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.branch.id', $this->branch->id);
+        stockGet("/variants/{$this->zed->id}/movements?branch_id={$this->other->id}")->assertForbidden()
+            ->assertJsonPath('errors.branch_id.0.code', 'branch_forbidden');
+    });
+});
+
+describe('movements', function () {
+    it('lists a branch\'s movements newest first with where they came from', function () {
+        adjust('damaged', [['variant_id' => $this->zed->id, 'quantity' => 1]], ['note' => 'dropped']);
+        $user = auth()->user();
+
+        $response = stockGet("/variants/{$this->zed->id}/movements")->assertOk()->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.type', 'damaged')
+            ->assertJsonPath('data.0.quantity', -1)
+            ->assertJsonPath('data.0.quantity_after', 1)
+            ->assertJsonPath('data.0.unit_cost', '10.5000')
+            ->assertJsonPath('data.0.avg_cost_after', '10.5000')
+            ->assertJsonPath('data.0.note', 'dropped')
+            ->assertJsonPath('data.0.user', ['id' => $user->id, 'name' => $user->name])
+            ->assertJsonPath('data.0.source.type', 'stock_adjustment')
+            ->assertJsonPath('data.1.type', 'opening');
+
+        expect($response->json('data.0.source.number'))->toStartWith('ADJ-A-')
+            ->and($response->json('data.0.source.date'))->not->toBeNull();
+    });
+
+    it('reads another allowed branch, and needs one branch or the other', function () {
+        $this->actingAs(stockClerk(['products.view', 'branches.all']), 'sanctum');
+
+        stockGet("/variants/{$this->zed->id}/movements?branch_id={$this->other->id}")->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.quantity', 9);
+        $this->flushHeaders()->getJson($this->tenantUrl("/api/variants/{$this->zed->id}/movements"))
+            ->assertUnprocessable()->assertJsonPath('errors.branch.0.code', 'branch_required');
+    });
+
+    it('reads the sources in one query, however many movements', function () {
+        foreach (range(1, 4) as $i) {
+            adjust('found', [['variant_id' => $this->zed->id, 'quantity' => 1, 'unit_cost' => '1']]);
+        }
+
+        DB::connection('tenant')->enableQueryLog();
+        stockGet("/variants/{$this->zed->id}/movements")->assertOk();
+        $log = DB::connection('tenant')->getQueryLog();
+        $reads = array_filter($log, fn (array $q) => str_contains($q['query'], 'from `stock_adjustments`'));
+
+        expect($reads)->toHaveCount(1);
+    });
+});
+
+describe('valuation', function () {
+    it('totals each allowed branch', function () {
+        stockGet('/stock/valuation')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.branch.code', 'A')->assertJsonPath('data.0.quantity', 22)
+            ->assertJsonPath('data.0.value', '45.69')
+            ->assertJsonPath('meta.totals', ['quantity' => 22, 'value' => '45.69']);
+
+        $this->actingAs(stockClerk(['costs.view', 'branches.all']), 'sanctum');
+        stockGet('/stock/valuation')->assertJsonCount(2, 'data')->assertJsonPath('data.1.value', '99.00')
+            ->assertJsonPath('meta.totals', ['quantity' => 31, 'value' => '144.69']);
+    });
+});
+
+describe('the home page\'s low-stock count', function () {
+    it('counts the current branch\'s variants at or under their reorder point', function () {
+        stockGet('/dashboard')->assertOk()->assertJsonPath('data.low_stock', 1);
+
+        $this->mid->update(['reorder_point' => 0]);
+        stockGet('/dashboard')->assertJsonPath('data.low_stock', 2);
+
+        $this->mid->update(['archived_at' => now()]);
+        $this->zed->product->update(['archived_at' => now()]);
+        stockGet('/dashboard')->assertJsonPath('data.low_stock', 0);
+    });
+
+    it('is left out without a branch or products.view', function () {
+        $this->getJson($this->tenantUrl('/api/dashboard'))->assertOk()->assertJsonMissingPath('data.low_stock');
+        $this->actingAs(stockClerk([]), 'sanctum');
+        stockGet('/dashboard')->assertJsonMissingPath('data.low_stock');
+    });
+});

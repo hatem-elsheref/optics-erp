@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Stock\Models;
 
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Shared\Branching\BelongsToBranch;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * What a branch holds of a variant, at its average cost; one row per branch and variant, made by the first movement.
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $avg_cost
  * @property int|null $reorder_point null: the variant's, else the product's
  * @property CarbonImmutable|null $updated_at
+ * @property-read ProductVariant $variant
  */
 final class StockLevel extends Model
 {
@@ -33,6 +36,12 @@ final class StockLevel extends Model
     protected $keyType = 'string';
 
     protected $fillable = ['quantity', 'avg_cost', 'reorder_point'];
+
+    /** @return BelongsTo<ProductVariant, $this> */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class);
+    }
 
     /**
      * The key is (branch_id, variant_id), and a save looks past the branch scope: without this it would write the

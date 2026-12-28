@@ -9,11 +9,15 @@ use InvalidArgumentException;
 
 /**
  * One change to one variant's stock. `quantity` is how many (more than zero); the type says which way. `unitCost` is a
- * decimal string of up to 4 places: required on the way in; on the way out null carries the branch's average, and a
- * string is the goods' own cost (a return or a voided receipt), taken back out of the average.
+ * decimal string of up to 10 digits and 4 places. Required for an opening or a receipt. Null takes the branch's average:
+ * goods going out carry it, and an `adjustment_in` without a cost comes in at it. A string on the way out is the goods'
+ * own cost (a return or a voided receipt), taken back out of the average.
  */
 final readonly class Move
 {
+    /** What a `DECIMAL(14,4)` column holds, never negative. */
+    public const UNIT_COST = '/^\d{1,10}(\.\d{1,4})?$/D';
+
     public string $variantId;
 
     public function __construct(
@@ -29,11 +33,11 @@ final readonly class Move
             throw new InvalidArgumentException("Cannot move {$quantity} items.");
         }
 
-        if ($unitCost === null && $type->isInbound()) {
+        if ($unitCost === null && ($type === MovementType::Opening || $type === MovementType::Receipt)) {
             throw new InvalidArgumentException("A {$type->value} movement needs a unit cost.");
         }
 
-        if ($unitCost !== null && preg_match('/^\d+(\.\d{1,4})?$/D', $unitCost) !== 1) {
+        if ($unitCost !== null && preg_match(self::UNIT_COST, $unitCost) !== 1) {
             throw new InvalidArgumentException("Not a unit cost: {$unitCost}.");
         }
 

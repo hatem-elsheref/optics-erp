@@ -12,6 +12,7 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
 use App\Modules\Prescriptions\Models\Prescription;
 use App\Modules\Prescriptions\Models\PrescriptionAttachment;
+use App\Modules\Stock\Models\StockAdjustment;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
@@ -60,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
             'prescription' => Prescription::class,
             'product' => Product::class,
             'role' => Role::class,
+            'stock_adjustment' => StockAdjustment::class,
             'user' => User::class,
             'variant' => ProductVariant::class,
         ]);

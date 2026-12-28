@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Stock\Resources;
+
+use App\Modules\Stock\Models\StockAdjustment;
+use App\Modules\Stock\Models\StockMovement;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * One movement. Needs the `user` and `source` relations (VariantMovements). `source.date` is the document's own date,
+ * `occurred_at` when it was saved.
+ *
+ * @property-read StockMovement $resource
+ */
+final class MovementResource extends JsonResource
+{
+    use CostFields;
+
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        $movement = $this->resource;
+        $source = $movement->getRelation('source');
+        $adjustment = $source instanceof StockAdjustment ? $source : null;
+
+        return [
+            'id' => $movement->id,
+            'type' => $movement->type->value,
+            'quantity' => $movement->quantity,
+            'quantity_after' => $movement->quantity_after,
+            'occurred_at' => $movement->occurred_at->toIso8601String(),
+            'user' => $movement->user === null ? null : ['id' => $movement->user->id, 'name' => $movement->user->name],
+            'source' => [
+                'type' => $movement->source_type,
+                'id' => $movement->source_id,
+                'number' => $adjustment?->number,
+                'date' => $adjustment?->adjusted_on->toDateString(),
+            ],
+            'note' => $movement->note,
+            ...$this->costs($request, ['unit_cost' => $movement->unit_cost, 'avg_cost_after' => $movement->avg_cost_after]),
+        ];
+    }
+}

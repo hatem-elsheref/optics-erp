@@ -27,7 +27,8 @@ use LogicException;
  * retry (`DB::transaction(..., attempts: 3)`), as MySQL may still end one of two writers with a deadlock.
  *
  * Average cost (4 places, half up): goods coming in are weighed into it; goods going out leave it as it is, unless they
- * go at their own cost, which is then taken back out (kept when nothing is left, never below zero).
+ * go at their own cost, which is then taken back out (kept when nothing is left, never below zero). A move without a
+ * cost is made at the average and leaves it.
  */
 final class MoveStock
 {
@@ -145,7 +146,7 @@ final class MoveStock
 
             $cost = $move->unitCost === null ? $average : BigDecimal::of($move->unitCost);
 
-            // Goods leaving at the average leave it unchanged; so does emptying the shelf.
+            // Goods moved at the average leave it unchanged; so does emptying the shelf.
             if ($move->unitCost !== null && $after > 0) {
                 $value = $average->multipliedBy($quantity)->plus($cost->multipliedBy($signed));
                 $average = $value->isNegative()
@@ -177,6 +178,35 @@ final class MoveStock
             ]);
         }
 
-        return array_map(static fn (array $row): StockMovement => StockMovement::query()->create($row), $rows);
+        return $this->insert($rows);
+    }
+
+    /**
+     * Writes all of a call's movements at once: no model events, so what `creating` would fill in is set here.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<StockMovement>
+     */
+    private function insert(array $rows): array
+    {
+        $movements = array_map(static function (array $row): StockMovement {
+            $movement = new StockMovement;
+
+            // In order, so that movements of the same second still sort as they were made.
+            return $movement->forceFill(['id' => $movement->newUniqueId(), ...$row, 'created_at' => $row['occurred_at']]);
+        }, $rows);
+
+        // Within MySQL's limit of placeholders however long the document.
+        foreach (array_chunk($movements, 1000) as $chunk) {
+            StockMovement::query()->insert(array_map(static fn (StockMovement $movement): array => $movement->getAttributes(), $chunk));
+        }
+
+        foreach ($movements as $movement) {
+            $movement->exists = true;
+            $movement->wasRecentlyCreated = true;
+            $movement->syncOriginal();
+        }
+
+        return $movements;
     }
 }

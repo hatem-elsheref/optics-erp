@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Stock\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Stock\Queries\BranchStock;
+use App\Modules\Stock\Queries\StockValuation;
+use App\Modules\Stock\Queries\VariantMovements;
+use App\Modules\Stock\Queries\VariantStock;
+use App\Modules\Stock\Requests\ListMovementsRequest;
+use App\Modules\Stock\Requests\ListStockRequest;
+use App\Modules\Stock\Requests\ViewStockRequest;
+use App\Modules\Stock\Requests\ViewValuationRequest;
+use App\Modules\Stock\Resources\MovementResource;
+use App\Modules\Stock\Resources\StockLevelResource;
+use App\Modules\Stock\Resources\VariantStockResource;
+use App\Shared\Http\PageList;
+use Illuminate\Http\JsonResponse;
+
+final class StockController extends Controller
+{
+    public function index(ListStockRequest $request, BranchStock $stock): JsonResponse
+    {
+        $page = $stock->handle($request->filters(), (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
+
+        return PageList::response($page, StockLevelResource::class);
+    }
+
+    public function variant(ViewStockRequest $request, ProductVariant $variant, VariantStock $stock): JsonResponse
+    {
+        return response()->json([
+            'data' => VariantStockResource::collection($stock->handle($variant, $request->user())),
+        ]);
+    }
+
+    public function movements(ListMovementsRequest $request, ProductVariant $variant, VariantMovements $movements): JsonResponse
+    {
+        $page = $movements->handle(
+            $variant,
+            $request->branchId(),
+            $request->user(),
+            (int) $request->validated('per_page', PageList::DEFAULT_SIZE),
+        );
+
+        return PageList::response($page, MovementResource::class);
+    }
+
+    public function valuation(ViewValuationRequest $request, StockValuation $valuation): JsonResponse
+    {
+        ['branches' => $branches, 'totals' => $totals] = $valuation->handle($request->user());
+
+        return response()->json(['data' => $branches, 'meta' => ['totals' => $totals]]);
+    }
+}
