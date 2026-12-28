@@ -16,6 +16,11 @@ it('parses accepted numbers', function (string $raw, string $value, bool $verifi
     ['(010) 1234-5678', '+201012345678', true],
     ["\u{200F}01012345678", '+201012345678', true],
     ['+44 20 7946 0958', '+442079460958', false],
+    // 00 is the + typed another way.
+    ['0044 20 7946 0958', '+442079460958', false],
+    ['٠٠٤٤٢٠٧٩٤٦٠٩٥٨', '+442079460958', false],
+    // Too short once 00 becomes +: kept as typed digits.
+    ['001234', '001234', false],
     // Arabic keyboards: Arabic-Indic (U+0660–0669) and extended (U+06F0–06F9) digits.
     ['٠١٠١٢٣٤٥٦٧٨', '+201012345678', true],
     ['۰۱۰ ۱۲۳۴ ۵۶۷۸', '+201012345678', true],

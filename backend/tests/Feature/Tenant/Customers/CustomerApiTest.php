@@ -357,7 +357,6 @@ it('shows a customer with their family', function () {
 it('lists customers by the list contract, newest first', function () {
     $this->actingAs(customerClerk(), 'sanctum');
     $family = customerFamily();
-    $holder = $family->holder;
     $this->travel(1)->minutes();
     $lone = Customer::factory()->create([
         'name' => 'Mona', 'mobile' => '+44 20 7946 0958', 'next_exam_due_on' => '2027-03-01', 'created_branch_id' => $this->branch->id,
@@ -386,8 +385,8 @@ it('lists customers by the list contract, newest first', function () {
         ->toBe(['Mona', 'حسن محمود', 'ليلى حسن'])
         ->and($this->getJson($this->tenantUrl('/api/customers?sort=-name'))->json('data.*.name'))
         ->toBe(['ليلى حسن', 'حسن محمود', 'Mona'])
-        ->and($this->getJson($this->tenantUrl('/api/customers?sort=code'))->json('data.0.id'))
-        ->toBe(collect([$holder, $lone])->sortBy('code')->first()->id);
+        ->and($this->getJson($this->tenantUrl('/api/customers?sort=code'))->json('data.*.code'))
+        ->toBe(Customer::query()->orderBy('code')->pluck('code')->all());
 });
 
 it('filters by family, due date and archive', function () {
@@ -395,17 +394,29 @@ it('filters by family, due date and archive', function () {
     customerFamily();
     $overdue = Customer::factory()->create(['name' => 'Overdue', 'next_exam_due_on' => '2026-12-31']);
     Customer::factory()->create(['name' => 'Due this month', 'next_exam_due_on' => '2027-01-31']);
+    Customer::factory()->create(['name' => 'Due today', 'next_exam_due_on' => '2027-01-01']);
     Customer::factory()->create(['name' => 'Due next month', 'next_exam_due_on' => '2027-02-01']);
     Customer::factory()->create(['name' => 'Archived', 'archived_at' => now()]);
     $names = fn (string $query): array => $this->getJson($this->tenantUrl('/api/customers?sort=name&'.$query))->assertOk()
         ->json('data.*.name');
 
     expect($names('has_family=1'))->toBe(['حسن محمود', 'ليلى حسن'])
-        ->and($names('has_family=false'))->toBe(['Due next month', 'Due this month', 'Overdue'])
+        ->and($names('has_family=false'))->toBe(['Due next month', 'Due this month', 'Due today', 'Overdue'])
         ->and($names('due=overdue'))->toBe(['Overdue'])
-        ->and($names('due=this_month'))->toBe(['Due this month'])
+        ->and($names('due=this_month'))->toBe(['Due this month', 'Due today'])
         ->and($names('archived=true'))->toBe(['Archived'])
         ->and($names('archived=0&has_family=0&due=overdue'))->toBe([$overdue->name]);
+});
+
+it('never counts a customer as both overdue and due this month', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-01-15 12:00:00', 'Africa/Cairo'));
+    $this->actingAs(customerClerk(), 'sanctum');
+    Customer::factory()->create(['name' => 'Earlier this month', 'next_exam_due_on' => '2027-01-10']);
+    Customer::factory()->create(['name' => 'Later this month', 'next_exam_due_on' => '2027-01-31']);
+    $names = fn (string $due): array => $this->getJson($this->tenantUrl('/api/customers?due='.$due))->assertOk()->json('data.*.name');
+
+    expect($names('overdue'))->toBe(['Earlier this month'])
+        ->and($names('this_month'))->toBe(['Later this month']);
 });
 
 it('refuses list parameters it does not allow', function (string $query, string $field, string $code) {
@@ -440,14 +451,17 @@ it('lists a page in a fixed number of queries', function () {
 
 it('looks up customers by any form of a phone number, their own or alternative', function () {
     $this->actingAs(customerClerk(), 'sanctum');
-    $own = Customer::factory()->create(['mobile' => '01012345678']);
+    $own = Customer::factory()->create(['mobile' => '01012345678', 'archived_at' => now()]);
     $alt = Customer::factory()->create(['mobile' => '01199998888', 'mobile_alt' => '+20 10 1234 5678']);
     Customer::factory()->create(['mobile' => '01012345679']);
 
     $this->getJson($this->tenantUrl('/api/customers/lookup?phone=٠١٠١٢٣٤٥٦٧٨'))->assertOk()
         ->assertExactJson(['data' => [
-            ['id' => $own->id, 'code' => $own->code, 'name' => $own->name, 'family_id' => null],
-            ['id' => $alt->id, 'code' => $alt->code, 'name' => $alt->name, 'family_id' => null],
+            [
+                'id' => $own->id, 'code' => $own->code, 'name' => $own->name, 'family_id' => null,
+                'archived_at' => now()->toIso8601String(),
+            ],
+            ['id' => $alt->id, 'code' => $alt->code, 'name' => $alt->name, 'family_id' => null, 'archived_at' => null],
         ]]);
 
     Customer::factory()->count(11)->create(['mobile' => '+201012345678']);

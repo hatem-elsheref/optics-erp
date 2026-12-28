@@ -28,13 +28,14 @@ final class CreateCustomer
 
     public function handle(CustomerData $data, User $actor): Customer
     {
-        $customer = new Customer($data->attributes());
-        $customer->whatsapp_opt_in_at = $customer->whatsapp_opt_in ? CarbonImmutable::now() : null;
         // Not in a family yet, so the phone must be their own; checked before a number is taken.
-        $this->contact->handle($customer);
+        $this->contact->handle(new Customer($data->attributes()));
 
-        return DB::transaction(function () use ($customer, $actor): Customer {
+        // Built inside: a retried attempt must insert afresh, not update the row the failed one rolled back.
+        return DB::transaction(function () use ($data, $actor): Customer {
             $today = CarbonImmutable::now('Africa/Cairo');
+            $customer = new Customer($data->attributes());
+            $customer->whatsapp_opt_in_at = $customer->whatsapp_opt_in ? CarbonImmutable::now() : null;
             $customer->code = DocumentNumber::customer($today->year, $this->numbers->handle('customer', $today, shopWide: true));
             $customer->created_branch_id = $this->branch->id();
             $customer->created_by = $actor->id;

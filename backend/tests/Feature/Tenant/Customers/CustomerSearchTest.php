@@ -37,10 +37,12 @@ it('finds a foreign number by any way of typing it, and by its last digits', fun
     expect(customersFound($q))->toBe(['John']);
 })->with(['+44 20 7946 0958', '+442079460958', '00442079460958', '0044 20 7946 0958', '0958', '7946 0958']);
 
-it('stores a number typed with 00 so that the + form finds it', function () {
-    Customer::factory()->create(['name' => 'John', 'mobile' => '0044 20 7946 0958']);
+it('stores a number typed with 00 in its + form, so either finds it', function () {
+    $john = Customer::factory()->create(['name' => 'John', 'mobile' => '0044 20 7946 0958']);
 
-    expect(customersFound('+44 20 7946 0958'))->toBe(['John']);
+    expect($john->refresh()->mobile)->toBe('+442079460958')
+        ->and(customersFound('+44 20 7946 0958'))->toBe(['John'])
+        ->and(customersFound('0044 20 7946 0958'))->toBe(['John']);
 });
 
 it('finds the alternative number too', function () {
@@ -58,6 +60,13 @@ it('does not match phones on fewer than four digits', function () {
         ->and(customersFound('ab'))->toBe([])
         ->and(customersFound('xyz'))->toBe([]);
 });
+
+it('counts the digits after normalising, so a typed prefix alone matches no phone', function (string $q) {
+    Customer::factory()->create(['name' => 'Mona', 'mobile' => '01110000000']);
+    Customer::factory()->create(['name' => 'Ali', 'mobile' => '+201010101010']);
+
+    expect(customersFound($q))->toBe([]);
+})->with(['+2010', '+20 10', '0010', '010']);
 
 it('ignores a search shorter than two characters', function () {
     Customer::factory()->create(['name' => 'Ahmed']);

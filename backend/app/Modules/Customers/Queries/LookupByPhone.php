@@ -23,6 +23,6 @@ final class LookupByPhone
             ->orderBy('created_at')
             ->orderBy('id')
             ->limit(self::LIMIT)
-            ->get(['id', 'code', 'name', 'family_id']);
+            ->get(['id', 'code', 'name', 'family_id', 'archived_at']);
     }
 }

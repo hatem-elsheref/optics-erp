@@ -21,6 +21,7 @@ final class CustomerLookupController extends Controller
                 'code' => $customer->code,
                 'name' => $customer->name,
                 'family_id' => $customer->family_id,
+                'archived_at' => $customer->archived_at?->toIso8601String(),
             ])->values()->all(),
         ]);
     }

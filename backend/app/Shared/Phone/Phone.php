@@ -17,19 +17,29 @@ final readonly class Phone
 
     private function __construct(public string $value, public bool $verified) {}
 
-    /** Null when it is not a phone number: 6 to 20 characters, digits after an optional +. */
+    /**
+     * Null when it is not a phone number: 6 to 20 characters, digits after an optional +. A leading 00 is the + typed
+     * another way and is stored as +.
+     */
     public static function parse(string $raw): ?self
     {
         $raw = self::asciiDigits($raw);
         // Separators, and the invisible direction marks that come along when a number is copied from Arabic text.
         $value = (string) preg_replace('/[\s\p{Cf}().-]+/u', '', $raw);
-        $mobile = PhoneNumber::normalise((string) preg_replace('/^00/', '+', $value));
+        $international = (string) preg_replace('/^00/', '+', $value);
+        $mobile = PhoneNumber::normalise($international);
 
         if ($mobile !== null) {
             return new self($mobile, true);
         }
 
-        return preg_match('/^(?=.{6,20}\z)\+?\d+\z/', $value) === 1 ? new self($value, false) : null;
+        foreach ([$international, $value] as $candidate) {
+            if (preg_match('/^(?=.{6,20}\z)\+?\d+\z/', $candidate) === 1) {
+                return new self($candidate, false);
+            }
+        }
+
+        return null;
     }
 
     /**

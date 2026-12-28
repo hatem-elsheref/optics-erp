@@ -24,8 +24,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class SearchCustomers
 {
-    private const DIGITS = '/[0-9\x{0660}-\x{0669}\x{06F0}-\x{06F9}]/u';
-
     /** @return LengthAwarePaginator<int, Customer> */
     public function handle(CustomerFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
     {
@@ -84,14 +82,16 @@ final class SearchCustomers
             return;
         }
 
-        $customers->whereBetween('next_exam_due_on', [$today->startOfMonth()->toDateString(), $today->endOfMonth()->toDateString()]);
+        // From today, so nothing is both overdue and due this month.
+        $customers->whereBetween('next_exam_due_on', [$today->toDateString(), $today->endOfMonth()->toDateString()]);
     }
 
     /** @param  Builder<Customer>  $customers */
     private function search(Builder $customers, string $search): void
     {
-        // Fewer than 4 digits would match half the phone book; none would match every number.
-        $digits = preg_match_all(self::DIGITS, $search) >= 4 ? Phone::searchDigits($search) : '';
+        // Fewer than 4 digits once normalised (+2010 is 10) would match half the phone book; none would match every number.
+        $digits = Phone::searchDigits($search);
+        $digits = strlen($digits) >= 4 ? $digits : '';
         $phone = fn (Builder $query) => $query
             ->where('mobile_search', 'like', Like::contains($digits))
             ->orWhere('mobile_alt_search', 'like', Like::contains($digits));
