@@ -20,6 +20,8 @@
 /public/storage
 /storage/*.key
 /storage/pail
+# Each shop's files (stancl's filesystem bootstrapper): customer documents, never in git.
+/storage/tenant*
 /vendor
 _ide_helper.php
 Homestead.json

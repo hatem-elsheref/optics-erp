@@ -14,6 +14,7 @@ final readonly class PrescriptionData
     /**
      * @param  list<Purpose>  $purpose  each once, in Purpose's order
      * @param  list<LineData>  $lines
+     * @param  list<string>  $attachmentIds  pending uploads of the customer to link
      */
     public function __construct(
         public Source $source,
@@ -27,6 +28,7 @@ final readonly class PrescriptionData
         public ?string $pdBinocular,
         public ?string $notes,
         public array $lines,
+        public array $attachmentIds = [],
     ) {}
 
     /** @return array<string, mixed> the header's columns */

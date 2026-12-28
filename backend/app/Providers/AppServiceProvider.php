@@ -8,6 +8,7 @@ use App\Modules\Branches\Models\Branch;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
 use App\Modules\Prescriptions\Models\Prescription;
+use App\Modules\Prescriptions\Models\PrescriptionAttachment;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
@@ -48,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         // Stored wherever a row names another by type, e.g. audit subject_type: short and independent of class names.
         // Enforced, so recording a model that is missing here fails. Neither stancl nor Sanctum's sessions use morphs.
         Relation::enforceMorphMap([
+            'attachment' => PrescriptionAttachment::class,
             'branch' => Branch::class,
             'customer' => Customer::class,
             'family' => Family::class,

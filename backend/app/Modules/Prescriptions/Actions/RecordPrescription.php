@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * Records a prescription in the current branch, numbered in that branch's sequence of the Cairo year it is recorded in
  * (not the exam's), and moves the customer's next exam if it became their latest. An archived customer gets no new
  * prescription (`customer_archived`). With `$corrects` it replaces that prescription, which may be corrected only once
- * (`already_corrected`); that is allowed for an archived customer too.
+ * (`already_corrected`); that is allowed for an archived customer too. The form's pending uploads named in the data
+ * are linked to it (LinkAttachments).
  *
  * Every write of a customer's prescriptions locks the customer row first, so the correction check and the recall read
  * what the others committed.
@@ -33,6 +34,7 @@ final class RecordPrescription
         private readonly CurrentBranch $branch,
         private readonly RefreshCustomerRecall $recall,
         private readonly RecordAudit $audit,
+        private readonly LinkAttachments $attachments,
     ) {}
 
     public function handle(Customer $customer, PrescriptionData $data, User $actor, ?Prescription $corrects = null): Prescription
@@ -63,6 +65,8 @@ final class RecordPrescription
             foreach ($data->lines as $line) {
                 $prescription->lines()->create($line->attributes());
             }
+
+            $this->attachments->handle($customer, $prescription, $data);
 
             $this->recall->handle($customer);
 

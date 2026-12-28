@@ -29,7 +29,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `member_needs_mobile`, `already_in_family` (`params.family_id`), `already_member`, `not_member`, `holder_archived`,
   `customer_archived`, `try_again` (409: the rows changed while being read; send again),
   `examiner_not_eligible`, `lines_required`, `contact_line_required`, `spectacle_line_required`, `add_not_allowed`,
-  `pd_conflict`, `pd_incomplete`, `line_kind_mismatch`, `not_zero`, `already_corrected`,
+  `pd_conflict`, `pd_incomplete`, `line_kind_mismatch`, `not_zero`, `already_corrected`, `too_many_attachments`
+  (`params.max`), `attachment_unavailable`, `file_unreadable`, `heic_unsupported`, `dimensions` (`params.max_pixels`),
+  `different_customers`,
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
@@ -104,6 +106,26 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `next_exam_due_on` = latest + `recall_months` (default 12) under the customer row lock. Audit `prescription.created|
   corrected` (subject the prescription). Customer page: `latest_prescription {id, number, examined_on, source, purpose,
   lines}`; list/CSV `last_exam_on`.
+- History and compare (`customers.view`, no branch): `GET /api/customers/{customer}/prescriptions` (paged, newest
+  `examined_on`, then `created_at`, then id; corrected ones included) → `PrescriptionListResource` (lines, `corrects_id`,
+  `corrected_by` id|null, `attachments_count` standing). `GET /api/prescriptions/compare?a=&b=` → `{a, b, deltas: {od|os:
+  {spectacle|contact: {sph, cyl, axis, add}}}}`: b minus a as fixed-decimal strings, AXIS the short way round 180°
+  (`"20"` from 170 to 10), null when either side lacks it; `exists`, `different`, `different_customers` (field `b`).
+- Attachments (`prescription_attachments`): `POST /api/customers/{customer}/attachments` (multipart, `X-Branch-Id`,
+  `prescriptions.create`): `file` ≤ 8 MB, JPEG/PNG/WebP/HEIC/PDF by content (`mimetypes`, `max`); `prescription_id` (one
+  of this customer's, `exists`; ≤ 5 standing: `too_many_attachments`) or `pending: true` (from the prescription form;
+  `prohibited_if_accepted`) or neither (a customer document); archived customer `customer_archived`. Images are
+  re-encoded by Imagick (upright, stripped: no EXIF/GPS; one frame; ≤ 50 MP `dimensions`; undecodable
+  `file_unreadable`); HEIC → JPEG, or `heic_unsupported` if Imagick cannot read it; PDFs stored as sent. Stored on the
+  tenant's private `local` disk as `attachments/<customer>/<ulid>.<ext>`; the path is never returned nor audited.
+  Recording or correcting a prescription links `attachment_ids` (the customer's, pending, unlinked, standing:
+  `attachment_unavailable`; ≤ 5) in its transaction. `GET /api/customers/{customer}/attachments` (`customers.view`,
+  paged, newest first, `?prescription_id=`; no pending, no removed). `DELETE /api/attachments/{attachment}` → `{data:
+  null}`, sets `removed_at` (a removed one is 404 everywhere). `GET /api/attachments/{attachment}/url` (`customers.view`)
+  → `{url, expires_at}`: `files.attachment` signed for 5 minutes; `GET /files/attachments/{id}` (`tenant` + `signed`, no
+  session; the signature covers host, id and expiry) streams it inline with its mime, `nosniff`. Audit
+  `attachment.uploaded|removed` (subject the attachment). `prescriptions:sweep-attachments` (hourly, every shop) deletes
+  pending uploads never linked after 24 h and removed ones after 30 days (row by a re-checking delete, then the file).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
   rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting

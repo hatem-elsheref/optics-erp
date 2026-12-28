@@ -9,13 +9,24 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Prescriptions\Actions\CorrectPrescription;
 use App\Modules\Prescriptions\Actions\RecordPrescription;
 use App\Modules\Prescriptions\Models\Prescription;
+use App\Modules\Prescriptions\Queries\CustomerPrescriptions;
 use App\Modules\Prescriptions\Queries\ShowPrescription;
+use App\Modules\Prescriptions\Requests\ListPrescriptionsRequest;
 use App\Modules\Prescriptions\Requests\StorePrescriptionRequest;
+use App\Modules\Prescriptions\Resources\PrescriptionListResource;
 use App\Modules\Prescriptions\Resources\PrescriptionResource;
+use App\Shared\Http\PageList;
 use Illuminate\Http\JsonResponse;
 
 final class PrescriptionController extends Controller
 {
+    public function index(ListPrescriptionsRequest $request, Customer $customer, CustomerPrescriptions $prescriptions): JsonResponse
+    {
+        $page = $prescriptions->handle($customer, (int) $request->validated('per_page', PageList::DEFAULT_SIZE));
+
+        return PageList::response($page, PrescriptionListResource::class);
+    }
+
     public function store(
         StorePrescriptionRequest $request,
         Customer $customer,

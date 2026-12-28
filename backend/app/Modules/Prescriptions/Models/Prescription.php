@@ -49,6 +49,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Prescription|null $corrects
  * @property-read Prescription|null $correction
  * @property-read Collection<int, PrescriptionLine> $lines
+ * @property-read Collection<int, PrescriptionAttachment> $attachments
+ * @property-read int|null $attachments_count standing ones, when counted
  */
 final class Prescription extends Model
 {
@@ -117,6 +119,16 @@ final class Prescription extends Model
         return $this->hasMany(PrescriptionLine::class)
             ->orderByRaw("case kind when 'spectacle' then 0 else 1 end")
             ->orderByRaw("case eye when 'od' then 0 else 1 end");
+    }
+
+    /**
+     * Its photos and scans, removed ones included: filter with `standing()`.
+     *
+     * @return HasMany<PrescriptionAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(PrescriptionAttachment::class);
     }
 
     /**

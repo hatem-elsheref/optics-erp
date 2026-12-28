@@ -30,7 +30,8 @@ use Illuminate\Validation\Validator;
  * (`spectacle_line_required`), and no line of a kind no purpose asks for (`line_kind_mismatch`); ADD only for near,
  * intermediate or progressive (`add_not_allowed`); both monocular PDs (else `pd_incomplete`) or a binocular one (not
  * both: `pd_conflict`), or none. The exam date defaults to the issue date of an outside prescription, else today in
- * Cairo; neither may be in the future, nor the exam before the issue.
+ * Cairo; neither may be in the future, nor the exam before the issue. `attachment_ids` are uploads sent from the form
+ * with `pending` (checked by LinkAttachments when saving).
  *
  * A correction may keep the original's examiner even if they could no longer be named (deactivated, moved, no longer
  * examining, or the correction is made in another branch); naming someone else is checked as usual.
@@ -65,6 +66,8 @@ final class StorePrescriptionRequest extends FormRequest
             'recall_months' => ['nullable', 'integer', 'between:1,60'],
             'pd_binocular' => OpticalRules::binocularPdRules(),
             'notes' => ['nullable', 'string', 'max:2000'],
+            'attachment_ids' => ['nullable', 'array'],
+            'attachment_ids.*' => ['required', 'string', 'distinct'],
             'lines' => ['nullable', 'array', 'max:4'],
             'lines.*' => ['array'],
             'lines.*.eye' => ['required', 'string', Rule::in(array_column(Eye::cases(), 'value'))],
@@ -125,6 +128,7 @@ final class StorePrescriptionRequest extends FormRequest
                 dia: self::decimal($line['dia'] ?? null),
                 brand: $line['brand'] ?? null,
             ), array_values($this->validated('lines'))),
+            attachmentIds: array_values($this->validated('attachment_ids') ?? []),
         );
     }
 
