@@ -75,8 +75,18 @@ describe('the values as typed', () => {
 
   it('lays the grid out left to right, as on paper, in Arabic too', async () => {
     await open()
-    const grid = cell('sph', 'od').closest('fieldset')!.parentElement!
-    expect(grid.getAttribute('dir')).toBe('ltr')
+    expect(cell('sph', 'od').closest('[dir]')!.getAttribute('dir')).toBe('ltr')
+    expect(cell('sph', 'od').closest('.\\@container')!.getAttribute('dir')).toBe('ltr')
+  })
+
+  it('copies the right eye to the left in one press, per group', async () => {
+    const { user } = await open()
+    await user.type(cell('sph', 'od'), '-1.5')
+    await user.type(cell('add', 'od'), '2')
+    await user.click(screen.getAllByRole('button', { name: /اليمنى إلى اليسرى/ })[0]!)
+    expect(cell('sph', 'os').value).toBe('-1.50')
+    expect(cell('add', 'os').value).toBe('+2.00')
+    expect(cell('prism', 'os').value).toBe('')
   })
 })
 

@@ -1,3 +1,4 @@
+import { HistoryIcon, TriangleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -25,35 +26,40 @@ function changeOf(field: OpticalField, previous: string | null, current: string)
 }
 
 /**
- * Under a value while typing: the baseline's value ("was −2.00") and the change from it, in the accent when it moved,
- * in warning with words when SPH moved by 1.00 or more.
+ * One quiet line under a value: the baseline's value behind a clock ("⟲ −2.00"), and only when the value moved, the
+ * change as a chip: the accent, or warning (with an icon and the words for a screen reader) when SPH moved 1.00 or more.
+ * The card's note above says what the clock means; the word "before" is still read out.
  */
 export function DeltaHint({ id, field, previous, current }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   if (previous === undefined || (previous === null && current.trim() === '')) return null
   const valid = opticalIssue(t, field, current) === null
   const change = valid ? changeOf(field, previous, current) : null
-  const moved = change !== null && Number(toUnits(change, change.split('.')[1]?.length ?? 0)) !== 0
+  const places = change?.split('.')[1]?.length ?? 0
+  const moved = change !== null && toUnits(change, places) !== 0
   const big = field === 'sph' && change !== null && Math.abs(toUnits(change, 2) ?? 0) >= 100
 
   return (
     <p
       id={id}
-      // The grid is left to right; the words read with the page.
-      dir={i18n.dir()}
-      className="flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted-foreground tabular-nums"
+      dir="ltr"
+      className="flex h-5 items-center justify-center gap-1 overflow-hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums"
     >
-      <span>{t('prescriptions.form.before')}</span>
-      {previous === null ? <span>{t('common.empty')}</span> : <span dir="ltr">{displayValue(field, previous)}</span>}
-      {change !== null && (
+      <HistoryIcon aria-hidden className="size-3 shrink-0 opacity-70" />
+      <span className="sr-only">{t('prescriptions.form.before')}</span>
+      {previous === null ? <span>{t('common.empty')}</span> : <span>{displayValue(field, previous)}</span>}
+      {moved && (
         <span
-          dir="ltr"
-          className={cn('font-medium', big ? 'text-warning' : moved ? 'text-primary' : 'text-muted-foreground')}
+          className={cn(
+            'inline-flex items-center gap-0.5 rounded-full px-1.5 leading-5 font-bold',
+            big ? 'bg-warning/15 text-warning' : 'bg-primary/12 text-primary',
+          )}
         >
-          {field === 'axis' && change !== '0' ? `${formatChange(change)}°` : formatChange(change)}
+          {big && <TriangleAlertIcon aria-hidden className="size-3" />}
+          {field === 'axis' ? `${formatChange(change)}°` : formatChange(change)}
         </span>
       )}
-      {big && <span className="font-medium text-warning">{t('prescriptions.form.bigChange')}</span>}
+      {big && <span className="sr-only">{t('prescriptions.form.bigChange')}</span>}
     </p>
   )
 }

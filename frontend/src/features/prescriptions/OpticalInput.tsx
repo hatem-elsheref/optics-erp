@@ -73,7 +73,7 @@ export function OpticalInput({ name, field, label, previous, className }: Props)
       // Keeps the focus (and the caret) in the field.
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => move(dir)}
-      className="grid h-1/2 w-5 place-items-center text-muted-foreground hover:text-foreground [&_svg]:size-3"
+      className="grid h-1/2 w-5 place-items-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
     >
       {dir === 1 ? <ChevronUpIcon aria-hidden /> : <ChevronDownIcon aria-hidden />}
     </button>
@@ -99,7 +99,7 @@ export function OpticalInput({ name, field, label, previous, className }: Props)
           aria-label={label}
           aria-invalid={Boolean(fieldState.error)}
           aria-describedby={describedBy || undefined}
-          className="px-6 text-center font-medium tabular-nums"
+          className="ps-2 pe-6 text-center text-[0.95rem] font-bold tabular-nums"
         />
         <div className="absolute inset-y-0.5 end-0.5 flex flex-col opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           {stepButton(1)}

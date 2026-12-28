@@ -136,7 +136,7 @@ export function PrescriptionForm({ customer, original }: Props) {
             </div>
           </div>
         </Card>
-        <footer className="sticky bottom-(--tabbar-h) z-10 -mx-4 flex items-center justify-end gap-2 border-t bg-background/95 px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <footer className="sticky bottom-(--tabbar-h) z-10 -mx-4 flex items-center justify-end gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <Button asChild variant="ghost" className="me-auto">
             <Link to={`/customers/${customer.id}?tab=prescriptions`}>{t('prescriptions.form.cancel')}</Link>
           </Button>

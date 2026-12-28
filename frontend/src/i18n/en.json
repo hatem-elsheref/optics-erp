@@ -1402,6 +1402,10 @@
       "od": "Right OD",
       "os": "Left OS"
     },
+    "eyesWord": {
+      "od": "Right",
+      "os": "Left"
+    },
     "kinds": {
       "spectacle": "Glasses",
       "contact": "Contact lenses"
@@ -1421,20 +1425,21 @@
       "in": "In",
       "out": "Out",
       "up": "Up",
-      "down": "Down"
+      "down": "Down",
+      "none": "None"
     },
     "placeholders": {
-      "sph": "-2.25",
-      "cyl": "-0.50",
-      "axis": "90",
-      "add": "+1.50",
-      "prism": "1.00",
-      "va": "6/6",
-      "pd": "31.5",
-      "pd_binocular": "63.0",
-      "height": "18.0",
-      "bc": "8.60",
-      "dia": "14.2",
+      "sph": "±0.00",
+      "cyl": "−0.00",
+      "axis": "1–180",
+      "add": "+0.00",
+      "prism": "0.00 Δ",
+      "va": "6/…",
+      "pd": "mm",
+      "pd_binocular": "mm",
+      "height": "mm",
+      "bc": "0.00",
+      "dia": "00.0",
       "brand": "Acuvue Oasys",
       "base": "—"
     },
@@ -1463,7 +1468,7 @@
       "issuedHint": "Becomes the exam date. Leave empty if it is not written.",
       "purpose": "Purpose",
       "values": "Values",
-      "valuesHint": "Type the value (-2.25) or use the arrows and + / − in steps of 0.25. Leave an eye empty if it was not measured.",
+      "valuesHint": "Type the value (-2.25) or use ↑ ↓ and + − in steps of 0.25; leave what was not measured empty.",
       "pdMode": "Pupillary distance",
       "pdMono": "Per eye",
       "pdBino": "Both eyes",
@@ -1494,7 +1499,12 @@
       "openCorrection": "Open the correction {{number}}",
       "back": "Back to the customer",
       "notFound": "We could not find this prescription.",
-      "notFoundHint": "The link may be old. Open it from the customer's page."
+      "notFoundHint": "The link may be old. Open it from the customer's page.",
+      "groupPower": "Power",
+      "groupFitting": "Prism, acuity and fitting",
+      "groupLensFit": "Lens fit",
+      "copyOd": "Same as right",
+      "copyOdLabel": "Copy {{group}} from the right eye to the left"
     },
     "timeline": {
       "title": "Prescriptions",
