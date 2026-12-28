@@ -68,6 +68,19 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 
 - The owner is whoever holds the system role (slug `owner`); the SPA tells by the slug, the backend by `is_system`.
 
+- Prescriptions (`src/features/prescriptions`): optical values stay text end to end. `optical.ts` (`FIELDS` ranges and
+  steps, `normalize`, `canonical`, `step`, `delta`, `axisTurn`, `transpose`, `formatDiopter` with a real minus and
+  `PL`) works in whole units of the last decimal place, never floats; `schema.ts` mirrors the server's rules
+  (StorePrescriptionRequest + OpticalRules) and `payload.ts` builds the exact body and maps `lines.<i>` errors back onto
+  the grid (`onFormPaths`). The form is a full page (`/customers/:id/prescriptions/new`, `/prescriptions/:id/correct`)
+  with `OpticalInput` (type, ↑/↓, + / − once a value is there, ± buttons out of the Tab order), `DeltaHint` against the
+  latest prescription (or the original being corrected), a sticky footer and `LeaveGuard` (`useBlocker` + beforeunload).
+  The timeline, compare sheet and print card live there too; `CustomerPage` gets the timeline as its `prescriptions`
+  prop from `AppRoutes` (features do not import each other). The print card `/prescriptions/:id/print` is outside the
+  shell (A5 `@page` while mounted, `.paper` tokens, `[data-print='hide']`, `?print=1` opens the dialog; QR by `uqr`).
+- `renderApp` uses a memory data router (`createMemoryRouter`), as `App` does, so `useBlocker` works in tests; it
+  returns `router` for `router.state.location`.
+
 ## Look, shell and primitives
 
 - Direction: `../.impeccable/surfaces/frontend-src-components-layout-appshell-tsx.md` (Borshama dark, refined). Teal

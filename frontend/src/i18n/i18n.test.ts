@@ -23,6 +23,10 @@ const CODES = [
   ...['already_member', 'not_member', 'holder_archived', 'customer_archived', 'try_again', 'before_or_equal'],
   ...['too_many_attachments', 'attachment_unavailable', 'file_unreadable', 'heic_unsupported', 'dimensions'],
   ...['mimetypes', 'file', 'uploaded'],
+  ...['numeric', 'between', 'multiple_of', 'not_zero', 'prohibited', 'prohibited_if', 'prohibited_if_accepted'],
+  ...['required_if', 'required_with', 'after_or_equal', 'boolean', 'date', 'lines_required', 'contact_line_required'],
+  ...['spectacle_line_required', 'line_kind_mismatch', 'add_not_allowed', 'pd_conflict', 'pd_incomplete'],
+  ...['examiner_not_eligible', 'already_corrected', 'different_customers'],
   ...['unknown', 'network'],
 ]
 

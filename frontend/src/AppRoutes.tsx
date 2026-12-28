@@ -1,7 +1,8 @@
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { NotFoundPage } from '@/components/ErrorPages'
+import { Loader } from '@/components/Loader'
 import { AppShell } from '@/components/layout/AppShell'
 import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
@@ -17,8 +18,22 @@ const BranchesPage = lazy(async () => ({ default: (await import('@/features/bran
 const CustomersPage = lazy(async () => ({
   default: (await import('@/features/customers/CustomersPage')).CustomersPage,
 }))
-const CustomerPage = lazy(async () => ({
-  default: (await import('@/features/customers/CustomerPage')).CustomerPage,
+// The customer page shows the prescriptions feature's timeline in its tab: put together here.
+const CustomerPage = lazy(async () => {
+  const [{ CustomerPage: Page }, { PrescriptionTimeline }] = await Promise.all([
+    import('@/features/customers/CustomerPage'),
+    import('@/features/prescriptions/PrescriptionTimeline'),
+  ])
+  return { default: () => <Page prescriptions={PrescriptionTimeline} /> }
+})
+const NewPrescriptionPage = lazy(async () => ({
+  default: (await import('@/features/prescriptions/PrescriptionFormPage')).NewPrescriptionPage,
+}))
+const CorrectPrescriptionPage = lazy(async () => ({
+  default: (await import('@/features/prescriptions/PrescriptionFormPage')).CorrectPrescriptionPage,
+}))
+const PrintCardPage = lazy(async () => ({
+  default: (await import('@/features/prescriptions/PrintCardPage')).PrintCardPage,
 }))
 const RolesPage = lazy(async () => ({ default: (await import('@/features/roles/RolesPage')).RolesPage }))
 const UsersPage = lazy(async () => ({ default: (await import('@/features/users/UsersPage')).UsersPage }))
@@ -37,6 +52,17 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         {/* Outside the shell: nothing else is reachable until a temporary password is replaced. */}
         <Route path={CHANGE_PASSWORD_PATH} element={<ChangePasswordPage />} />
+        {/* The exam card prints alone: no shell around it. */}
+        <Route element={<RequirePermission permission="customers.view" />}>
+          <Route
+            path="/prescriptions/:id/print"
+            element={
+              <Suspense fallback={<Loader />}>
+                <PrintCardPage />
+              </Suspense>
+            }
+          />
+        </Route>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path={screens.profile.path} element={<ProfilePage />} />
@@ -45,6 +71,12 @@ export function AppRoutes() {
           <Route element={<RequirePermission permission={screens.customers.permission} />}>
             <Route path={screens.customers.path} element={<CustomersPage />} />
             <Route path={`${screens.customers.path}/:id`} element={<CustomerPage />} />
+          </Route>
+          <Route element={<RequirePermission permission="customers.view" />}>
+            <Route element={<RequirePermission permission="prescriptions.create" />}>
+              <Route path={`${screens.customers.path}/:id/prescriptions/new`} element={<NewPrescriptionPage />} />
+              <Route path="/prescriptions/:id/correct" element={<CorrectPrescriptionPage />} />
+            </Route>
           </Route>
           <Route element={<RequirePermission permission={screens.branches.permission} />}>
             <Route path={screens.branches.path} element={<BranchesPage />} />

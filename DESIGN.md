@@ -401,3 +401,27 @@ Rules: sentences come from i18n templates with Arabic plural forms (zero, one, t
 equivalents, marked `<b>` (a name or figure), `<w>` (warning) and `<a>` (the figure that matters); user text is stripped
 of `<>` before it enters a template. Each layout has a skeleton of its own shape, keeps the layout button while loading,
 and shares one failure state (greeting, button, retry). Motion is the house `appear` and `rowEnter`, nothing more.
+
+## Optical inputs and the exam card (added 2026-12-28)
+
+- **Optical inputs** (`OpticalInput`): a text field, `dir="ltr"`, centred tabular figures, a translated example as
+  placeholder. The keyboard comes first: type `-2.25` (written to the field's places on leaving it: `-2.5` → `-2.50`,
+  `2` → `+2.00`, `pl` → `0.00`), ↑/↓ step, + / − step once a value is there and nothing is selected (so a sign can still
+  be typed first). Steps: SPH/CYL/ADD/prism 0.25, AXIS 1, PD and height 0.5, BC 0.05, DIA 0.1; a step stays inside the
+  range (an empty PD starts at 20.0). Two small chevrons on the field's end step with the pointer; they are not in the
+  Tab order, which runs along the OD row then the OS row.
+- **Grid**: from `md` a header row of value names and one row per eye (OD then OS); below `md` each eye is a bordered
+  block of labelled fields, OD first. Glasses and contact lenses are tabs; the PD is one for both eyes or one per eye
+  (a column then). Purposes are chips that press on (accent tint) and off.
+- **Change while typing** (`DeltaHint`, under each value): "was −2.00" in quiet ink and the change from it, accent when
+  it moved, warning with the words "Big change" when SPH moved by 1.00 or more (the Amber Rule). A line above the grid
+  says what it is measured against (the latest prescription, or the original being corrected). Values are shown with a
+  real minus (U+2212), a plus on positive powers, and `PL` for plano.
+- **Timeline and compare**: a card per prescription (date as title, number in mono, source badge, "corrected" neutral
+  badge with a link to its correction, transpose for display only); choosing two shows a floating bar (the one shadow)
+  with Compare, which opens an end sheet: values side by side, older to newer, the changed rows on a faint accent tint.
+- **Exam card** (`/prescriptions/:id/print`): no app chrome; on screen a sheet of paper (148 × 210 mm, `.paper` keeps
+  it white with dark ink in every theme) under a bar with Back and Print that is never printed. Printed on A5 with a
+  10 mm margin: shop and branch, title, number and date; customer, code, age, examiner or doctor and clinic; a black
+  on white QR of the customer code (drawn locally); the OD/OS table; PD, purpose, next exam, notes; a one-line footer.
+  It prints in the UI language; the browser saves it as PDF.

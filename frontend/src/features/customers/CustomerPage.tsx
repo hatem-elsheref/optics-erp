@@ -8,7 +8,7 @@ import {
   UserRoundXIcon,
   UsersRoundIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
 
@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/session'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
+import type { Customer } from './api'
 import { ArchiveDialog } from './ArchiveDialog'
 import { AttachmentsPanel } from './AttachmentsPanel'
 import { CustomerActivity } from './CustomerActivity'
@@ -46,20 +47,16 @@ function Back() {
   )
 }
 
-/** Task 9 puts the prescription history, compare and print here. */
-function PrescriptionsSlot() {
-  const { t } = useTranslation()
-  return (
-    <EmptyState
-      icon={GlassesIcon}
-      title={t('customers.prescriptions.soon')}
-      description={t('customers.prescriptions.soonHint')}
-    />
-  )
+type Props = {
+  /**
+   * The Prescriptions tab, given by the routes (it is the prescriptions feature's timeline; features do not import
+   * each other).
+   */
+  prescriptions: ComponentType<{ customer: Customer }>
 }
 
 /** A customer's page: who they are, their latest prescription, family, documents and history. Tab in the URL. */
-export function CustomerPage() {
+export function CustomerPage({ prescriptions: Prescriptions }: Props) {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const { can } = useAuth()
@@ -148,7 +145,7 @@ export function CustomerPage() {
           <FamilyPanel customer={customer} />
         </TabsContent>
         <TabsContent value="prescriptions">
-          <PrescriptionsSlot />
+          <Prescriptions customer={customer} />
         </TabsContent>
         <TabsContent value="attachments">
           <AttachmentsPanel customer={customer} />

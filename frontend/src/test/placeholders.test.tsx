@@ -6,7 +6,9 @@ import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { setAppearance } from '@/lib/appearance'
 
+import { customerOf, showCustomer } from './customers'
 import { csrf, makeMe, signedIn } from './me'
+import { examinersAre, recorderMe } from './prescriptions'
 import { renderApp } from './render'
 import { paged } from './paged'
 import { server, url } from './server'
@@ -80,6 +82,19 @@ describe('placeholders', () => {
     setAppearance({ theme: '#123456' })
     renderApp(<AppRoutes />, { route: '/settings' })
     within(await screen.findByRole('radiogroup', { name: ar.settings.theme.title }))
+    expect(bare()).toEqual([])
+  })
+
+  it('show on the prescription form, glasses and contact lenses', async () => {
+    signedIn(recorderMe(true))
+    showCustomer(customerOf({ id: 'c1' }))
+    examinersAre({ id: 'u1', name: 'منى' })
+    const { user } = renderApp(<AppRoutes />, { route: '/customers/c1/prescriptions/new' })
+    await screen.findByRole('heading', { level: 1, name: ar.prescriptions.form.titleNew })
+    expect(bare()).toEqual([])
+    await user.click(screen.getByRole('radio', { name: ar.prescriptions.form.external }))
+    await user.click(screen.getByRole('radio', { name: ar.prescriptions.form.pdMono }))
+    await user.click(screen.getByRole('tab', { name: ar.prescriptions.kinds.contact }))
     expect(bare()).toEqual([])
   })
 })

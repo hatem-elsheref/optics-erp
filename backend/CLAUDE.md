@@ -113,6 +113,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `corrected_by` id|null, `attachments_count` standing). `GET /api/prescriptions/compare?a=&b=` → `{a, b, deltas: {od|os:
   {spectacle|contact: {sph, cyl, axis, add}}}}`: b minus a as fixed-decimal strings, AXIS the short way round 180°
   (`"20"` from 170 to 10), null when either side lacks it; `exists`, `different`, `different_customers` (field `b`).
+- The SPA's prescription form (`frontend/src/features/prescriptions`) sends optical values as fixed-decimal strings
+  without a plus (`"-2.25"`, `"1.50"`, AXIS an integer), leaves out values not typed and the other source's fields,
+  sends `pd_binocular` or per-eye `pd` (never both), and links photos uploaded with `pending=1` via `attachment_ids`.
+  It maps `lines.<i>.<field>` errors back onto its grid by the order it sent the lines (spectacle OD, OS, contact OD, OS).
 - Attachments (`prescription_attachments`): `POST /api/customers/{customer}/attachments` (multipart, `X-Branch-Id`,
   `prescriptions.create`, `throttle:attachments` 30/min per shop and person → 429): `file` ≤ 8 MB, JPEG/PNG/WebP/HEIC/PDF by content (`mimetypes`, `max`); `prescription_id` (one
   of this customer's, `exists`; ≤ 5 standing: `too_many_attachments`) or `pending: true` (from the prescription form;

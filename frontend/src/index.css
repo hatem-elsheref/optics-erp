@@ -613,6 +613,19 @@ tr:focus-visible {
   --muted-foreground: #5d6679;
 }
 
+/* The exam card (prescriptions/PrintCard): paper in every theme, on screen and printed. */
+.paper {
+  color-scheme: light;
+  --background: #ffffff;
+  --card: #ffffff;
+  --muted: #f2f4f7;
+  --border: #d0d5dd;
+  --foreground: #101828;
+  --muted-foreground: #475467;
+  background: var(--card);
+  color: var(--foreground);
+}
+
 /* Printing a screen (a list, an activity trail): the page only, black on white, no chrome or controls. */
 @media print {
   :root,
@@ -640,7 +653,8 @@ tr:focus-visible {
   search,
   main button,
   main [role='toolbar'],
-  main [data-print='hide'] {
+  main [data-print='hide'],
+  [data-print='hide'] {
     display: none !important;
   }
   main {

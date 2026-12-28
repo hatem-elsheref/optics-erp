@@ -29,6 +29,8 @@ export const queryKeys = {
   customers: { ...domain('customers'), lookup: (phone: string) => [...root(), 'customers', 'lookup', phone] as const },
   /** A customer's documents and prescription photos: `list({ customer, page })`. */
   attachments: domain('attachments'),
+  /** Prescriptions, shop-wide: `detail(id)`, `list({ paged, customer, page })`, `list({ compare: [a, b] })`. */
+  prescriptions: domain('prescriptions'),
   /** The home screen's summary, always shop-wide (asked without a branch). */
   dashboard: () => [...root(), 'dashboard'] as const,
   /**
