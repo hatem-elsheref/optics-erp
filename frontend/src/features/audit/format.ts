@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { label } from '@/lib/audit'
 
-export { eventName, label } from '@/lib/audit'
+export { eventName, label, recordedRole, subjectText } from '@/lib/audit'
 
 /** In Cairo time, where the shops are, whatever the computer is set to. Latin digits, as elsewhere in the app. */
 export const occurredAt = (iso: string, language: string) =>

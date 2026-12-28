@@ -574,6 +574,7 @@ it('audits every change with severity notice and never the password', function (
         'username' => 'nour',
         'role_id' => $role->id,
         'role' => $role->name,
+        'role_slug' => $role->slug,
         'branch_ids' => [$this->mine->id],
         'permissions_grant' => [],
         'permissions_deny' => [],

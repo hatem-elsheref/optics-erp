@@ -57,7 +57,10 @@ final class SaveRole
                 event: $created ? 'role.created' : 'role.updated',
                 subject: $role,
                 subjectLabel: $role->name,
-                data: $created ? $after : ['before' => $before, 'after' => $after],
+                // The slug lets a screen name a starter role still under its seeded name in its own language.
+                data: $created
+                    ? [...$after, 'role_slug' => $role->slug]
+                    : ['role_slug' => $role->slug, 'before' => $before, 'after' => $after],
             ));
 
             return $role;

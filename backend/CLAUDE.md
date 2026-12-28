@@ -64,6 +64,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `reports.all_branches`,
   `customers.view`, `customers.manage`, `prescriptions.create`, `prescriptions.examine`; `*` = all.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
+  Seeded with Arabic names; `Role::nameIn($locale)` gives `lang/<locale>/roles.php` `defaults.<slug>` while the stored
+  name is still the seeded one (the users CSV uses it). Audit data written since carries `role_slug` beside a role's
+  name (`role.*` events at the top; `user.*` snapshots beside `role`), so the SPA can name it the same way.
 - Phones stored as E.164 (`+20…`).
 
 ## List filters and CSV export

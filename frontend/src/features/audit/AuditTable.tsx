@@ -8,7 +8,7 @@ import { RelativeTime } from '@/components/RelativeTime'
 import { Button } from '@/components/ui/button'
 
 import type { AuditEvent } from './api'
-import { eventName, occurredAt } from './format'
+import { eventName, occurredAt, subjectText } from './format'
 
 type Options = {
   branches: Map<string, string>
@@ -33,7 +33,7 @@ export function useAuditColumns({ branches, openId, onOpen }: Options): Column<A
           <span className="min-w-0">
             <span className="block font-medium">{eventName(t, event.event)}</span>
             {event.subject_label && (
-              <bdi className="block truncate text-xs text-muted-foreground md:hidden">{event.subject_label}</bdi>
+              <bdi className="block truncate text-xs text-muted-foreground md:hidden">{subjectText(event, t)}</bdi>
             )}
           </span>
         </span>
@@ -72,7 +72,7 @@ export function useAuditColumns({ branches, openId, onOpen }: Options): Column<A
       hideable: true,
       card: 'none',
       className: 'max-w-56 truncate',
-      cell: (event) => <bdi>{event.subject_label ?? '—'}</bdi>,
+      cell: (event) => <bdi>{subjectText(event, t) ?? '—'}</bdi>,
     },
     {
       id: 'branch',

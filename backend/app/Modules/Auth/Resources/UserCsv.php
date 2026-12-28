@@ -28,7 +28,7 @@ final readonly class UserCsv
             $user->name,
             $user->username,
             $user->phone,
-            $user->role->name,
+            $user->role->nameIn($this->locale),
             $user->branches->sortBy('code')->map(fn (Branch $branch): string => $branch->name)->implode($this->word('separator')),
             $this->word($user->is_active ? 'active' : 'inactive'),
             CsvDownload::time($user->last_login_at),

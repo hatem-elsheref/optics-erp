@@ -202,6 +202,22 @@ it('exports the filtered staff in the reader\'s language', function (string $loc
     'en' => ['en', ['Name', 'Username', 'Phone', 'Role', 'Branches', 'Status', 'Last sign-in', 'Created'], 'Inactive', ', '],
 ]);
 
+it('exports a seeded starter role in the reader\'s language, a renamed one as stored', function (string $locale, string $cashier) {
+    $this->actingAs(staffer('Admin', [], ['locale' => $locale], ['users.manage', 'branches.all']), 'sanctum');
+    // The shop's starter roles: one as seeded, one renamed.
+    $seeded = Role::query()->where('slug', 'cashier')->sole();
+    $renamed = tap(Role::query()->where('slug', 'optometrist')->sole())->update(['name' => 'فحص النظر']);
+    staffer('Bassem', [], ['role_id' => $seeded->id]);
+    staffer('Carmen', [], ['role_id' => $renamed->id]);
+
+    $rows = array_slice(csvRows('/api/users/export?sort=name&q=a'), 1);
+
+    expect(array_column($rows, 3, 0))->toMatchArray(['Bassem' => $cashier, 'Carmen' => 'فحص النظر']);
+})->with([
+    'ar' => ['ar', 'كاشير'],
+    'en' => ['en', 'Cashier'],
+]);
+
 it('takes users.manage to export, and a session', function () {
     $this->getJson($this->tenantUrl('/api/users/export'))->assertUnauthorized();
 

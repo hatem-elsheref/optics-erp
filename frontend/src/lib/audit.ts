@@ -7,6 +7,7 @@ import type { TFunction } from 'i18next'
 import { apiJson } from '@/api/http'
 
 import { withQuery, type Paged } from './paging'
+import { roleLabel } from './roles'
 
 /** Backend `AuditEventResource`, the parts shown. */
 export type AuditEvent = {
@@ -43,3 +44,26 @@ export const label = (t: TFunction, key: string, fallback: string) =>
   t(key as never, { defaultValue: fallback }) as unknown as string
 
 export const eventName = (t: TFunction, event: string) => label(t, `audit.events.${event}`, event)
+
+/** The slug the trail kept beside a role's name (`role_slug`, written since starter roles are named per language). */
+const slugIn = (data: Record<string, unknown> | null | undefined) =>
+  typeof data?.role_slug === 'string' ? data.role_slug : undefined
+
+/** What an event is about, in words: a role event's starter role in the UI language when its slug was kept. */
+export function subjectText(event: Pick<AuditEvent, 'event' | 'subject_label' | 'data'>, t: TFunction) {
+  if (event.subject_label === null || !event.event.startsWith('role.')) return event.subject_label
+  return roleLabel({ slug: slugIn(event.data), name: event.subject_label }, t)
+}
+
+/**
+ * A role name recorded in an event's data (`role` of a person, or `name` of a role event), named as `roleLabel`
+ * would with the slug recorded beside it, in the same snapshot or at the top of the event.
+ */
+export function recordedRole(
+  name: string,
+  column: Record<string, unknown>,
+  data: Record<string, unknown>,
+  t: TFunction,
+) {
+  return roleLabel({ slug: slugIn(column) ?? slugIn(data), name }, t)
+}

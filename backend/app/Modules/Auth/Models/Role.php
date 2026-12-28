@@ -46,6 +46,17 @@ final class Role extends Model
         return in_array(Permissions::ALL, $this->permissions, true) || in_array($permission, $this->permissions, true);
     }
 
+    /**
+     * The name in a language: a starter role still under its seeded (Arabic) name in that language's words
+     * (`lang/<locale>/roles.php`), any other name as the shop stored it.
+     */
+    public function nameIn(string $locale): string
+    {
+        $seeded = array_column(Permissions::starterRoles(), 'name', 'slug')[$this->slug] ?? null;
+
+        return $seeded !== null && $seeded === $this->name ? (string) trans('roles.defaults.'.$this->slug, locale: $locale) : $this->name;
+    }
+
     protected static function newFactory(): RoleFactory
     {
         return RoleFactory::new();

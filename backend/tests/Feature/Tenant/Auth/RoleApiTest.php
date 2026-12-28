@@ -111,12 +111,15 @@ it('creates, updates and deletes a role, auditing each', function () {
     $events = AuditEvent::query()->orderBy('id')->get()->keyBy('event');
     expect(AuditEvent::query()->count())->toBe(3)
         ->and($events->keys()->all())->toEqualCanonicalizing(['role.created', 'role.updated', 'role.deleted'])
-        ->and($events['role.created']->data)->toEqual(['name' => 'Auditor', 'permissions' => ['branches.all', 'audit.view']])
+        ->and($events['role.created']->data)->toEqual([
+            'name' => 'Auditor', 'permissions' => ['branches.all', 'audit.view'], 'role_slug' => $role->slug,
+        ])
         ->and($events['role.updated']->data)->toEqual([
+            'role_slug' => $role->slug,
             'before' => ['name' => 'Auditor', 'permissions' => ['branches.all', 'audit.view']],
             'after' => ['name' => 'Reader', 'permissions' => ['audit.view']],
         ])
-        ->and($events['role.deleted']->data)->toEqual(['name' => 'Reader', 'permissions' => ['audit.view']]);
+        ->and($events['role.deleted']->data)->toEqual(['name' => 'Reader', 'permissions' => ['audit.view'], 'role_slug' => $role->slug]);
 
     foreach ($events as $event) {
         expect($event->subject_id)->toBe($role->id)

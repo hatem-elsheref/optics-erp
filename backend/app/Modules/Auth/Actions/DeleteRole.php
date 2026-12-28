@@ -45,7 +45,7 @@ final class DeleteRole
                 event: 'role.deleted',
                 subject: $role,
                 subjectLabel: $role->name,
-                data: $role->only(['name', 'permissions']),
+                data: [...$role->only(['name', 'permissions']), 'role_slug' => $role->slug],
             ));
         }, attempts: 3);
     }

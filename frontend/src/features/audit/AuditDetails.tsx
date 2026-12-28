@@ -4,7 +4,7 @@ import { CopyButton } from '@/components/CopyButton'
 import { cn } from '@/lib/utils'
 
 import type { AuditEvent } from './api'
-import { label, valueText } from './format'
+import { label, recordedRole, valueText } from './format'
 
 type Props = { event: AuditEvent; branches: Map<string, string> }
 
@@ -30,10 +30,15 @@ export function AuditDetails({ event, branches }: Props) {
   const after = record(event.data.after)
   const diff = Boolean(before && after)
   const columns = before && after ? [before, after] : [event.data]
-  // The role's name says more than its id.
+  // The role's name says more than its id; its slug only names a starter role in the UI language.
   const fields = [...new Set(columns.flatMap(Object.keys))].filter(
-    (field) => field !== 'role_id' || !columns.some((column) => 'role' in column),
+    (field) => field !== 'role_slug' && (field !== 'role_id' || !columns.some((column) => 'role' in column)),
   )
+  const isRoleName = (field: string) => field === 'role' || (field === 'name' && event.event.startsWith('role.'))
+  const shown = (field: string, column: Record<string, unknown>) =>
+    isRoleName(field) && typeof column[field] === 'string' && column[field] !== ''
+      ? recordedRole(column[field], column, event.data, t)
+      : valueText(field, column[field], names)
   const changed = (field: string) => diff && !same(before![field], after![field])
   const ordered = diff ? [...fields.filter(changed), ...fields.filter((field) => !changed(field))] : fields
   const names = { t, language: i18n.language, branches }
@@ -84,9 +89,7 @@ export function AuditDetails({ event, branches }: Props) {
                           )}
                         >
                           <span className="inline-flex max-w-full items-center gap-1">
-                            <bdi dir={LATIN.has(field) ? 'ltr' : undefined}>
-                              {valueText(field, column[field], names)}
-                            </bdi>
+                            <bdi dir={LATIN.has(field) ? 'ltr' : undefined}>{shown(field, column)}</bdi>
                             {COPYABLE.has(field) && typeof column[field] === 'string' && column[field] !== '' && (
                               <CopyButton value={column[field]} label={fieldName(field)} className="-my-1" />
                             )}

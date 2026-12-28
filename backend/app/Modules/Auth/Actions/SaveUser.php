@@ -155,6 +155,7 @@ final class SaveUser
             'username' => $user->username,
             'role_id' => $user->role->id,
             'role' => $user->role->name,
+            'role_slug' => $user->role->slug,
             'branch_ids' => $branchIds,
             'permissions_grant' => $user->permissions_grant,
             'permissions_deny' => $user->permissions_deny,

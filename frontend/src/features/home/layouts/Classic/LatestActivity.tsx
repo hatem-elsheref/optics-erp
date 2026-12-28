@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { EventTile } from '@/components/EventIcon'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { eventName, type AuditEvent } from '@/lib/audit'
+import { eventName, subjectText, type AuditEvent } from '@/lib/audit'
 import { useAuth } from '@/lib/session'
 import { RelativeTime } from '@/components/RelativeTime'
 import { cn } from '@/lib/utils'
@@ -37,7 +37,7 @@ function Row({ run, branches }: { run: Run; branches: Map<string, string> }) {
           {event.subject_label && (
             <span className="font-normal text-muted-foreground">
               {' · '}
-              <bdi>{event.subject_label}</bdi>
+              <bdi>{subjectText(event, t)}</bdi>
             </span>
           )}
         </p>

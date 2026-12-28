@@ -7,7 +7,7 @@ import { CopyButton } from '@/components/CopyButton'
 
 import type { AuditEvent } from './api'
 import { AuditDetails } from './AuditDetails'
-import { eventName, occurredAt } from './format'
+import { eventName, occurredAt, subjectText } from './format'
 
 type Props = {
   event: AuditEvent
@@ -47,7 +47,7 @@ export function AuditDetailSheet({ event, branches, onClose, returnFocus }: Prop
           <div className="min-w-0">
             <SheetTitle className="text-lg">{eventName(t, event.event)}</SheetTitle>
             <SheetDescription>
-              <bdi>{event.subject_label ?? '—'}</bdi>
+              <bdi>{subjectText(event, t) ?? '—'}</bdi>
             </SheetDescription>
           </div>
         </header>

@@ -49,6 +49,7 @@ final class CreateOwner
                     'username' => $user->username,
                     'role_id' => $role->id,
                     'role' => $role->name,
+                    'role_slug' => $role->slug,
                     'branch_ids' => [$data->branchId],
                     'permissions_grant' => [],
                     'permissions_deny' => [],

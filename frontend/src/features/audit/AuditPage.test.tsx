@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/AppRoutes'
 import i18n from '@/i18n'
 import ar from '@/i18n/ar.json'
+import en from '@/i18n/en.json'
 import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { Path } from '@/test/Path'
 import { renderApp } from '@/test/render'
@@ -195,6 +196,39 @@ describe('activity log', () => {
       screen.getByText(new Intl.ListFormat('ar', { type: 'unit' }).format([maadi.name, nasrCity.name])),
     ).toBeTruthy()
     expect(screen.getByText(ar.permissions.audit.view)).toBeTruthy()
+  })
+
+  it('names starter roles in the UI language when the trail kept their slug, else as stored', async () => {
+    await i18n.changeLanguage('en')
+    trail(() =>
+      page([
+        event({
+          id: 'e1',
+          event: 'user.updated',
+          subject_label: 'سارة',
+          data: {
+            before: { name: 'سارة', role_id: 'r2', role: 'كاشير', role_slug: 'cashier' },
+            after: { name: 'سارة', role_id: 'r3', role: 'خزينة', role_slug: 'cashier' },
+          },
+        }),
+        event({
+          id: 'e2',
+          actor_name: 'منى',
+          event: 'role.updated',
+          subject_label: 'المدير',
+          data: { role_slug: 'owner' },
+        }),
+        event({ id: 'e3', actor_name: 'كريم', event: 'role.deleted', subject_label: 'كاشير', data: { name: 'كاشير' } }),
+      ]),
+    )
+    const view = open()
+    expect(await screen.findByRole('cell', { name: en.roles.defaults.owner })).toBeTruthy()
+    expect(screen.getByRole('cell', { name: 'كاشير' })).toBeTruthy()
+
+    await view.user.click(within(await row('حاتم')).getByRole('button', { name: en.audit.details }))
+    expect(screen.getByText(en.roles.defaults.cashier)).toBeTruthy()
+    expect(screen.getByText('خزينة')).toBeTruthy()
+    expect(screen.queryByRole('rowheader', { name: 'role_slug' })).toBeNull()
   })
 
   it('has no actor filter without users.manage', async () => {

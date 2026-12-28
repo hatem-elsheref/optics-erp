@@ -216,6 +216,55 @@ describe('adding and editing', () => {
     expect(client.getQueryState(queryKeys.users.all())?.isInvalidated).toBe(true)
   })
 
+  it('opens a starter role under its name in the UI language, and saving it untouched keeps the stored name', async () => {
+    await i18n.changeLanguage('en')
+    list(cashier)
+    const bodies: { name: string }[] = []
+    server.use(
+      http.put(url('/api/roles/r2'), async ({ request }) => {
+        bodies.push((await request.json()) as { name: string })
+        return HttpResponse.json({ data: cashier })
+      }),
+    )
+    const view = open()
+    const enRow = await row(en.roles.defaults.cashier)
+    await view.user.click(within(enRow).getByRole('button', { name: new RegExp(en.list.rowActions.split('{{')[0]!) }))
+    await view.user.click(await screen.findByRole('menuitem', { name: en.common.edit }))
+    const sheet = await dialog()
+    await within(sheet).findByRole('checkbox', { name: en.permissions.audit.view })
+    const field = screen.getByLabelText<HTMLInputElement>(en.roles.name)
+    expect(field.value).toBe(en.roles.defaults.cashier)
+
+    await view.user.click(box(sheet, en.permissions.users.manage))
+    await view.user.click(within(sheet).getByRole('button', { name: en.common.save }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]!.name).toBe(cashier.name)
+  })
+
+  it('sends a real rename of a starter role as typed', async () => {
+    await i18n.changeLanguage('en')
+    list(cashier)
+    const bodies: { name: string }[] = []
+    server.use(
+      http.put(url('/api/roles/r2'), async ({ request }) => {
+        bodies.push((await request.json()) as { name: string })
+        return HttpResponse.json({ data: cashier })
+      }),
+    )
+    const view = open()
+    const enRow = await row(en.roles.defaults.cashier)
+    await view.user.click(within(enRow).getByRole('button', { name: new RegExp(en.list.rowActions.split('{{')[0]!) }))
+    await view.user.click(await screen.findByRole('menuitem', { name: en.common.edit }))
+    const sheet = await dialog()
+    await within(sheet).findByRole('checkbox', { name: en.permissions.audit.view })
+    const field = screen.getByLabelText<HTMLInputElement>(en.roles.name)
+    await view.user.clear(field)
+    await view.user.type(field, 'Front desk')
+    await view.user.click(within(sheet).getByRole('button', { name: en.common.save }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]!.name).toBe('Front desk')
+  })
+
   it.each([
     ['loading', () => delay('infinite')],
     ['refused', () => new HttpResponse(null, { status: 403 })],

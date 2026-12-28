@@ -9,6 +9,7 @@ import { FormSection, FormSheet, FormSheetCancel } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { roleLabel } from '@/lib/roles'
 
 import { useRoleAccess } from './access'
 import type { Role } from './api'
@@ -36,9 +37,11 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
   const { t } = useTranslation()
   const { lockOf } = useRoleAccess()
   const lock = lockOf(role)
+  // A starter role opens under its name in the UI language; left as it is, the stored name goes back unchanged.
+  const shownName = role ? roleLabel(role, t) : ''
   const form = useForm({
     resolver: zodResolver(roleSchema(t)),
-    defaultValues: { name: role?.name ?? '', permissions: role?.permissions ?? [] },
+    defaultValues: { name: shownName, permissions: role?.permissions ?? [] },
   })
   const save = useSaveRole(role?.id, (error) => {
     const users = leftWithoutBranch(error)
@@ -57,7 +60,8 @@ export function RoleForm({ role, onClose, returnFocus }: Props) {
   const blocked = save.isPending || !catalogue.data
 
   const submit = form.handleSubmit((values) => {
-    if (!lock && !blocked) save.mutate(values, { onSuccess: onClose })
+    const name = role && values.name === shownName ? role.name : values.name
+    if (!lock && !blocked) save.mutate({ ...values, name }, { onSuccess: onClose })
   })
 
   const note = lock === 'system' ? t('roles.systemNote') : lock === 'beyond' ? t('roles.beyondNote') : undefined
