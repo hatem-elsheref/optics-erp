@@ -113,13 +113,33 @@ describe('settings', () => {
     expect(root.style.getPropertyValue('--text-scale')).toBe('1.25')
   })
 
+  it('switches the table style, zebra for the classic style only, and the sticky header', async () => {
+    const { user } = open()
+    const styles = within(await group(ar.settings.table.title))
+    const zebra = () => screen.getByRole('switch', { name: new RegExp(ar.settings.table.zebra) })
+
+    await user.click(zebra())
+    expect(root.hasAttribute('data-zebra')).toBe(true)
+
+    await user.click(styles.getByRole('radio', { name: ar.settings.table.floating }))
+    expect(root.dataset.table).toBe('floating')
+    expect(root.hasAttribute('data-zebra')).toBe(false)
+    expect(zebra().hasAttribute('disabled')).toBe(true)
+
+    await user.click(screen.getByRole('switch', { name: new RegExp(ar.settings.table.sticky) }))
+    expect(getAppearance()).toMatchObject({ tableStyle: 'floating', tableZebra: true, tableSticky: false })
+  })
+
   it('restores the defaults', async () => {
     setAppearance({ mode: 'light', theme: 'rose', sideLook: 'dark', sideMode: 'rail', density: 'compact' })
+    setAppearance({ tableStyle: 'floating', tableZebra: true, tableSticky: false })
     const { user } = open()
 
     await user.click(await screen.findByRole('button', { name: ar.settings.restore }))
 
     expect(getAppearance()).toMatchObject({ mode: 'dark', theme: 'teal', sideLook: 'default', sideMode: 'normal' })
+    expect(getAppearance()).toMatchObject({ tableStyle: 'classic', tableZebra: false, tableSticky: true })
+    expect(root.dataset.table).toBe('classic')
     expect(root.classList.contains('light')).toBe(false)
     expect(await screen.findByText(ar.settings.restored)).toBeTruthy()
   })

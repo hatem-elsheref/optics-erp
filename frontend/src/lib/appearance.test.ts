@@ -43,7 +43,16 @@ describe('appearance', () => {
     expect(root.classList.contains('light')).toBe(false)
     expect(root.dataset.density).toBe('comfortable')
     expect(root.dataset.font).toBe('tajawal')
+    expect(root.dataset.table).toBe('classic')
+    expect(root.hasAttribute('data-zebra')).toBe(false)
     expect(document.getElementById('accent-css')).toBeNull()
+  })
+
+  it('keeps the table style and puts it on <html>', () => {
+    setAppearance({ tableStyle: 'floating', tableZebra: true })
+    expect(root.dataset.table).toBe('floating')
+    expect(root.hasAttribute('data-zebra')).toBe(false)
+    expect(stored()).toMatchObject({ tableStyle: 'floating', tableZebra: true, tableSticky: true })
   })
 
   it('applies a change to <html> at once and keeps it', () => {
@@ -95,6 +104,10 @@ describe('appearance', () => {
       sideMode: 'hover',
     })
     expect(parseAppearance('not json')).toEqual(DEFAULT_APPEARANCE)
+    expect(parseAppearance('{"tableStyle":"cards","tableZebra":"yes","tableSticky":false}')).toEqual({
+      ...DEFAULT_APPEARANCE,
+      tableSticky: false,
+    })
     // Amber was replaced (too close to the warning colour): a stored choice of it becomes fuchsia.
     expect(parseAppearance('{"theme":"amber"}').theme).toBe('fuchsia')
     expect(parseAppearance(null, { theme: 'light', rail: '1' })).toMatchObject({ mode: 'light', sideMode: 'rail' })

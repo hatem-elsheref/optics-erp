@@ -21,6 +21,9 @@
 @import 'tw-animate-css';
 
 @custom-variant light (&:where(.light, .light *));
+/* Table style (Settings): `data-table` and `data-zebra` on <html>, from the appearance store. */
+@custom-variant floating (&:where([data-table='floating'] *));
+@custom-variant zebra (&:where([data-zebra] *));
 
 /*
  * Design tokens (shadcn names). Dark is the default; `.light` on <html> swaps every role at once (src/lib/theme.ts).
@@ -703,4 +706,19 @@ tr:focus-visible {
 .awning[data-muted] {
   background: repeating-linear-gradient(90deg, var(--muted-foreground) 0 28px, var(--muted) 28px 56px);
   opacity: 0.45;
+}
+
+/*
+ * Floating rows (Settings › Table style): the row's actions show on hover or focus where there is a mouse, and while
+ * their menu is open; on touch they are always there. The cell keeps its surface: only what is inside fades.
+ */
+@media (hover: hover) {
+  :root[data-table='floating'] [data-row-actions] > * {
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+  :root[data-table='floating'] tr:is(:hover, :focus-within, [data-state='selected']) [data-row-actions] > *,
+  :root[data-table='floating'] [data-row-actions]:has([data-state='open']) > * {
+    opacity: 1;
+  }
 }

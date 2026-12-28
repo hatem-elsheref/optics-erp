@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 
-/** The card's footer strip (the pager), on the card's own surface under a hairline. */
+import { look } from './tableLook'
+
+/** The pager: a strip on the card under a hairline (classic), or a bar of its own under the rows (floating). */
 export function TableFooter({ children }: { children: ReactNode }) {
-  return <div className="rounded-b-xl border-t px-3 py-2 sm:px-4">{children}</div>
+  return <div className={look.footer}>{children}</div>
 }
 
 /** A thin bar sliding along the card's top edge while the next page is read; the rows stay, dimmed. */

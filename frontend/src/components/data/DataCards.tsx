@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 
 import type { DataTableProps } from './DataTable'
 import { StaleBar, TableFooter } from './TableChrome'
+import { look } from './tableLook'
 
 /**
  * A table on a phone: each row a card. The title column(s) lead, the actions sit at the top end, and the other
@@ -23,12 +24,12 @@ export function DataCards<Row extends RowData>({
   const rows = columns.table.getRowModel().rows
 
   return (
-    <div className="relative rounded-xl border bg-card">
+    <div className={look.cards}>
       {stale && <StaleBar />}
       <ul
         aria-label={label}
         aria-busy={stale || undefined}
-        className={cn('flex flex-col divide-y transition-opacity duration-150', stale && 'opacity-55')}
+        className={cn(look.cardList, 'transition-opacity duration-150', stale && 'opacity-55')}
       >
         {rows.map((row, index) => {
           const cells = row.getVisibleCells()
@@ -48,7 +49,10 @@ export function DataCards<Row extends RowData>({
                 }
               }}
               data-state={activeId === row.id ? 'selected' : undefined}
-              className="flex flex-col gap-3 p-4 text-sm outline-none first:rounded-t-xl last:rounded-b-xl focus-visible:bg-muted/60 data-[state=selected]:bg-primary/8"
+              className={cn(
+                'flex flex-col gap-3 p-4 text-sm outline-none focus-visible:bg-muted/60 data-[state=selected]:bg-primary/8',
+                look.card,
+              )}
             >
               <div className="flex min-w-0 items-start gap-2">
                 <div className="min-w-0 flex-1">

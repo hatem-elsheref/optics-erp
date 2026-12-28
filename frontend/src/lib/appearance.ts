@@ -1,8 +1,8 @@
 /**
- * How this browser looks (Settings): mode, theme colour, font, sidebar style and width, density, text size and the
- * layout of Home. Kept in
+ * How this browser looks (Settings): mode, theme colour, font, sidebar style and width, density, text size, the
+ * layout of Home and the look of tables. Kept in
  * localStorage, not on the account, because the counter screen and the owner's phone need not match. Applied to
- * <html> (class `light`, `data-density`, `data-font`, `--text-scale`, an accent <style>), and before the first paint by the inline
+ * <html> (class `light`, `data-density`, `data-font`, `data-table`, `data-zebra`, `--text-scale`, an accent <style>), and before the first paint by the inline
  * script in index.html, which reads the same keys: keep the two in step.
  */
 import { useSyncExternalStore } from 'react'
@@ -20,6 +20,8 @@ export type TextScale = 90 | 100 | 110 | 125
 export type Font = 'tajawal' | 'cairo'
 /** What Home looks like (owner, 2026-12-28): a written brief, the day on a time axis, a launcher, the branches, or the classic dashboard. */
 export type HomeLayout = 'brief' | 'timeline' | 'launcher' | 'branches' | 'classic'
+/** How lists draw (owner, 2026-12-28): one card with hairline rows, or each row a surface of its own. */
+export type TableStyle = 'classic' | 'floating'
 
 /** `theme` is a preset id (accent.ts) or a "#rrggbb" colour. */
 export type Appearance = {
@@ -31,6 +33,11 @@ export type Appearance = {
   textScale: TextScale
   font: Font
   homeLayout: HomeLayout
+  tableStyle: TableStyle
+  /** Every other row tinted; the classic style only. */
+  tableZebra: boolean
+  /** The header stays under the app bar while the rows scroll. */
+  tableSticky: boolean
 }
 
 export const MODES: readonly Mode[] = ['dark', 'light', 'system']
@@ -40,6 +47,7 @@ export const DENSITIES: readonly Density[] = ['comfortable', 'compact']
 export const TEXT_SCALES: readonly TextScale[] = [90, 100, 110, 125]
 export const FONTS: readonly Font[] = ['tajawal', 'cairo']
 export const HOME_LAYOUTS: readonly HomeLayout[] = ['brief', 'timeline', 'launcher', 'branches', 'classic']
+export const TABLE_STYLES: readonly TableStyle[] = ['classic', 'floating']
 /**
  * Tajawal reads about one step smaller than Cairo at the same size, so the whole interface is drawn that much larger
  * with it. Applied in index.css (`--font-scale` per `data-font`); kept here as the one place that names the numbers.
@@ -55,6 +63,9 @@ export const DEFAULT_APPEARANCE: Appearance = {
   textScale: 100,
   font: 'tajawal',
   homeLayout: 'brief',
+  tableStyle: 'classic',
+  tableZebra: false,
+  tableSticky: true,
 }
 
 export const APPEARANCE_KEY = 'optics.appearance'
@@ -67,6 +78,8 @@ const LIGHT_QUERY = '(prefers-color-scheme: light)'
 
 const pick = <T>(list: readonly T[], value: unknown, fallback: T): T =>
   list.includes(value as T) ? (value as T) : fallback
+
+const flag = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
 
 const renamed = (theme: unknown) =>
   typeof theme === 'string' && Object.hasOwn(RENAMED_THEMES, theme) ? RENAMED_THEMES[theme] : theme
@@ -88,6 +101,9 @@ export function parseAppearance(raw: string | null, legacy: { theme?: string | n
     textScale: pick(TEXT_SCALES, value.textScale, d.textScale),
     font: pick(FONTS, value.font, d.font),
     homeLayout: pick(HOME_LAYOUTS, value.homeLayout, d.homeLayout),
+    tableStyle: pick(TABLE_STYLES, value.tableStyle, d.tableStyle),
+    tableZebra: flag(value.tableZebra, d.tableZebra),
+    tableSticky: flag(value.tableSticky, d.tableSticky),
   } satisfies Appearance
 }
 
@@ -146,6 +162,8 @@ function apply(look: Appearance) {
   root.classList.toggle('light', mode === 'light')
   root.dataset.density = look.density
   root.dataset.font = look.font
+  root.dataset.table = look.tableStyle
+  root.toggleAttribute('data-zebra', look.tableStyle === 'classic' && look.tableZebra)
   root.style.setProperty('--font-scale', String(FONT_SCALE[look.font]))
   root.style.setProperty('--text-scale', String(look.textScale / 100))
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', mode)

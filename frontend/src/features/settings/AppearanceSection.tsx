@@ -8,9 +8,10 @@ import { ChoiceCards } from './ChoiceCards'
 import { FontPicker } from './FontPicker'
 import { Group } from './Group'
 import { MiniApp } from './MiniApp'
+import { TableStyleSection } from './TableStyleSection'
 import { ThemePicker } from './ThemePicker'
 
-/** Mode (dark, light, system), the theme colour, the font and the layout of Home. */
+/** Mode (dark, light, system), the theme colour, the font, the layout of Home and the table style. */
 export function AppearanceSection() {
   const { t } = useTranslation()
   const { mode, theme, sideLook, homeLayout } = useAppearance()
@@ -60,6 +61,7 @@ export function AppearanceSection() {
           }))}
         />
       </Group>
+      <TableStyleSection />
     </>
   )
 }

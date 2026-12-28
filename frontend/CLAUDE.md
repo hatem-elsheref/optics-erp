@@ -47,7 +47,9 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   `numeric`, `hideBelow`, `hideable`, `card`) via `useColumns(tableId, …)`, which keeps column visibility per table
   in localStorage (`ColumnsMenu` switches them). Server sort through `SortableHead` + `nextSort` (`aria-sort`); sticky
   header; focusable rows (Enter opens); `cards` turns rows into cards under 768px. Cells must not be new components
-  each render (they are rendered through a stable `renderCell`).
+  each render (they are rendered through a stable `renderCell`). Its two looks (classic lines / floating rows, zebra)
+  live in `tableLook.ts` as `floating:` / `zebra:` classes keyed to `data-table` / `data-zebra` on `<html>`; never
+  style one screen's table apart.
 - `DataToolbar` fixes the order of every list toolbar: search, filters, then **"Clear filters", always shown, always
   the last item of the filter group, disabled while nothing is set** (the sort is not a filter); columns/export/primary
   at the far end. Under 640px the filters fold into a bottom sheet behind "Filters (n)", Clear still last there.
@@ -76,9 +78,10 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   Type scale is fixed (`text-xs`…`text-3xl`, ~1.125); numbers are tabular everywhere.
 - Appearance (Settings, per browser): one store, `@/lib/appearance` (`useAppearance()`, `setAppearance()`,
   `resetAppearance()`), stored as `optics.appearance`: mode (dark/light/system), theme colour (preset id or hex,
-  made readable by `@/lib/accent`), font (Tajawal default, Cairo), sidebar look and width, density, text size, and
-  `homeLayout` (Home: brief by default, timeline, launcher, branches, classic). It
-  sets `light`, `data-density`, `data-font`, `--text-scale` and an accent `<style>` on `<html>`; `index.html` repeats
+  made readable by `@/lib/accent`), font (Tajawal default, Cairo), sidebar look and width, density, text size,
+  `homeLayout` (Home: brief by default, timeline, launcher, branches, classic) and the table style (`tableStyle`
+  classic/floating, `tableZebra`, `tableSticky`). It sets `light`, `data-density`, `data-font`, `data-table`,
+  `data-zebra`, `--text-scale` and an accent `<style>` on `<html>`; `index.html` repeats
   that before paint (keep the two in step). `useTheme()` / `toggleTheme()` from `@/lib/theme` are the quick dark/light
   toggle over it. Heights that follow density are `h-(--row-h)`, `h-(--head-h)`, `h-(--control-h)`, `h-(--nav-h)`.
   A per-browser yes/no: `useStoredFlag(key)` from `@/lib/storedFlag`.

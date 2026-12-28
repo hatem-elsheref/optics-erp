@@ -909,6 +909,19 @@
       "compact": "Compact",
       "compactHint": "More rows on screen"
     },
+    "table": {
+      "title": "Table style",
+      "hint": "How lists look on every screen. Row height follows the Density setting.",
+      "classic": "Lines",
+      "classicHint": "One card, hairlines between rows",
+      "floating": "Separate rows",
+      "floatingHint": "Each row its own small card, spaced apart",
+      "zebra": "Zebra stripes",
+      "zebraHint": "Easier to follow a row across a long table",
+      "zebraClassicOnly": "For the Lines style only",
+      "sticky": "Sticky header",
+      "stickyHint": "Column names stay in view while you scroll"
+    },
     "text": {
       "title": "Text size",
       "hint": "Scales all text and spacing together.",

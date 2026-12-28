@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
+import { setAppearance } from '@/lib/appearance'
 import type { User } from '@/lib/users'
 import { makeMe, maadi, nasrCity, signedIn } from '@/test/me'
 import { listQuery, paged } from '@/test/paged'
@@ -217,5 +218,41 @@ describe('table', () => {
     open()
     await screen.findByRole('cell', { name: 'موظف 1' })
     expect(screen.queryByRole('columnheader', { name: ar.users.phone })).toBeNull()
+  })
+})
+
+describe('table style', () => {
+  const box = () => document.querySelector<HTMLElement>('[data-slot="table-box"]')!
+
+  it('draws the classic card by default, with a sticky header', async () => {
+    staff(3)
+    open()
+    await screen.findByRole('cell', { name: 'موظف 1' })
+    expect(document.documentElement.dataset.table).toBe('classic')
+    expect(box().dataset.style).toBe('classic')
+    expect(box().querySelector('thead')?.className).toContain('sticky')
+  })
+
+  it('draws floating rows with the same rows, header and pager, and can let the header scroll away', async () => {
+    setAppearance({ tableStyle: 'floating', tableSticky: false })
+    staff(40)
+    const { user } = open()
+    await screen.findByRole('cell', { name: 'موظف 1' })
+    expect(document.documentElement.dataset.table).toBe('floating')
+    expect(box().dataset.style).toBe('floating')
+    expect(box().querySelector('thead')?.className).not.toContain('sticky')
+    expect(screen.getAllByRole('row')).toHaveLength(16)
+    await user.click(pageButton(2))
+    expect(await screen.findByRole('cell', { name: 'موظف 16' })).toBeTruthy()
+  })
+
+  it('stripes rows only in the classic style', async () => {
+    const root = document.documentElement
+    setAppearance({ tableZebra: true })
+    expect(root.hasAttribute('data-zebra')).toBe(true)
+    setAppearance({ tableStyle: 'floating' })
+    expect(root.hasAttribute('data-zebra')).toBe(false)
+    setAppearance({ tableStyle: 'classic' })
+    expect(root.hasAttribute('data-zebra')).toBe(true)
   })
 })

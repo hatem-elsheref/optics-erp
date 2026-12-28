@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { TableCell, TableHead } from '@/components/ui/table'
+import { useAppearance } from '@/lib/appearance'
 import { rowEnter } from '@/lib/motion'
 import { nextSort } from '@/lib/useListParams'
 import { useMediaQuery } from '@/lib/useMediaQuery'
@@ -12,6 +13,7 @@ import type { ColumnsState } from './columns'
 import { DataCards } from './DataCards'
 import { StaleBar, TableFooter } from './TableChrome'
 import { SortableHead } from './SortableHead'
+import { look } from './tableLook'
 
 export type DataTableProps<Row extends RowData> = {
   columns: ColumnsState<Row>
@@ -38,11 +40,13 @@ const hideClass = { sm: 'max-sm:hidden', md: 'max-md:hidden', lg: 'max-lg:hidden
 /**
  * The app's one list table (TanStack Table): server-sorted headers with `aria-sort`, columns that can be switched off,
  * a header that sticks under the app bar, rows that are focusable and open on Enter, and a soft entrance on the
- * first load. Density comes from the appearance store through `--row-h` / `--head-h`.
+ * first load. Density comes from the appearance store through `--row-h` / `--head-h`; the style (classic or
+ * floating rows, zebra) through `data-table` / `data-zebra` on <html> (`tableLook.ts`), the sticky header from the store.
  */
 export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
   const { columns, label, sort = '', sortFallback = '', onSort, stale, onRowEnter, activeId, cards, footer } = props
   const phone = useMediaQuery('(max-width: 767px)')
+  const { tableStyle, tableSticky } = useAppearance()
   // The rows of the first load rise in; later pages and searches swap in place.
   const [entering] = useState(() => new Set(columns.table.getRowModel().rows.map((row) => row.id)))
 
@@ -58,12 +62,12 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
   }
 
   return (
-    <div data-slot="table-box" className="relative w-full rounded-xl border bg-card [overflow-x:clip]">
+    <div data-slot="table-box" data-style={tableStyle} className={look.box}>
       {stale && <StaleBar />}
-      <table aria-label={label} aria-busy={stale || undefined} className="w-full border-collapse text-sm">
-        <thead className="sticky top-16 z-10 bg-muted [&_th:first-child]:rounded-ss-xl [&_th:last-child]:rounded-se-xl">
+      <table aria-label={label} aria-busy={stale || undefined} className={look.table}>
+        <thead data-sticky={tableSticky || undefined} className={cn(look.head, tableSticky && 'sticky top-16')}>
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b">
+            <tr key={group.id} className={look.headRow}>
               {group.headers.map((header) => {
                 const meta = header.column.columnDef.meta
                 const words = header.column.columnDef.header as string
@@ -92,7 +96,7 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
             </tr>
           ))}
         </thead>
-        <tbody className={cn('transition-opacity duration-150 [&_tr:last-child]:border-0', stale && 'opacity-55')}>
+        <tbody className={cn(look.body, stale && 'opacity-55')}>
           {rows.map((row, index) => (
             <motion.tr
               key={row.id}
@@ -100,7 +104,7 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
               tabIndex={onRowEnter ? 0 : undefined}
               onKeyDown={enter(row.original)}
               data-state={activeId === row.id ? 'selected' : undefined}
-              className="border-b transition-colors duration-100 hover:bg-muted/50 focus-visible:bg-muted/60 data-[state=selected]:bg-primary/8"
+              className={look.row}
             >
               {row.getVisibleCells().map((cell) => {
                 const meta = cell.column.columnDef.meta
@@ -108,6 +112,7 @@ export function DataTable<Row extends RowData>(props: DataTableProps<Row>) {
                   <TableCell
                     key={cell.id}
                     numeric={meta?.numeric}
+                    data-row-actions={meta?.card === 'end' || undefined}
                     className={cn(meta?.hideBelow && hideClass[meta.hideBelow], meta?.className)}
                   >
                     <FlexRender cell={cell} />

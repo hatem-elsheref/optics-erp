@@ -284,6 +284,11 @@ Card surface, hairline, 14px radius, 16 to 20px padding. A KPI tile is label, ic
 - Sortable columns use `SortableHead` (arrow plus `aria-sort`).
 - Row actions sit behind one ⋮ menu (`RowActions`) in the last column; destructive items are coral, set apart by a separator, and confirmed in a dialog. An editable row is focusable and Enter edits it.
 - While new results load, the old rows stay at 60 percent opacity.
+- **Two styles, switched in Settings › Appearance › "شكل الجداول / Table style"** (per device, in the appearance store, reset by "restore defaults"; `data-table="classic|floating"` and `data-zebra` on `<html>`, variants `floating:` / `zebra:` in `index.css`, class strings in `components/data/tableLook.ts`). Every `DataTable` follows it; no screen forks it.
+  - **Lines / خطوط (classic, default):** the card above. Optional **zebra stripes** (every other row on a muted tint; hover goes one step deeper). Zebra is for this style only: the switch is disabled under floating rows and `data-zebra` is never set there.
+  - **Separate rows / صفوف منفصلة (floating):** no outer card; the header is a light label row on the page colour; each row is its own surface (card colour, hairline, 12px radius, 6px apart). Hover lifts the row 1px with a soft drop shadow and an accent-soft border; the selected row takes a 1px accent edge. The row's actions fade in on hover or focus where there is a mouse (and while their menu is open), always visible on touch. The pager becomes a detached bar under the rows. The one place a resting list row may carry a shadow is this hover lift.
+  - Row height follows density in both. **Sticky header** is a separate switch, on by default.
+  - Phones: both keep the card list; classic is one divided card, floating a card per row with gaps.
 
 ### Toolbar
 
@@ -349,7 +354,7 @@ Teal hairline and 6 percent teal fill, a store icon on a teal tile, the branch n
 ## Lists, controls and motion (added 2026-12-28)
 
 - **List toolbars:** search, then filters, then **Clear filters** — always shown, always the last item of the filter group, disabled when no filter or search is active (sort is not a filter). Export, column visibility and the primary action sit apart at the far end. On phones the filters fold into a Filters sheet with the active count; Clear stays last inside it. (Owner rule.)
-- **Pagination:** lists page by number. The pager is the table card's own footer (same surface, hairline top border), never a bar floating under it: on one side "عرض 1–15 من 240" (tabular, the total in bold) and a quiet "صفوف: 15 ▾" menu (10/15/25/50/100, current one checked); on the other one compact group — prev, numbers (1 and the last always; current page in accent-soft with accent text, not a solid block), next. A gap "…" opens a small "go to page" box. No first/last buttons. One page → only the words and the rows menu. Phone: prev, "3 / 16", next. While the next page loads the rows stay, dimmed, under a thin bar on the card's top edge. Page in the URL; no load-more.
+- **Pagination:** lists page by number. The pager is the table card's own footer (same surface, hairline top border), never a bar floating under it (except under the floating-rows table style, where it is a detached bar of its own): on one side "عرض 1–15 من 240" (tabular, the total in bold) and a quiet "صفوف: 15 ▾" menu (10/15/25/50/100, current one checked); on the other one compact group — prev, numbers (1 and the last always; current page in accent-soft with accent text, not a solid block), next. A gap "…" opens a small "go to page" box. No first/last buttons. One page → only the words and the rows menu. Phone: prev, "3 / 16", next. While the next page loads the rows stay, dimmed, under a thin bar on the card's top edge. Page in the URL; no load-more.
 - **Phones:** staff and activity lists become cards; tables never scroll the page sideways.
 - **Motion:** `motion/react`, 150–250 ms ease-out, small distances, no springs; reduced motion respected.
 - **Selects:** Headless UI listbox/combobox with type-to-filter, groups, hint line and picture slot; multi-select shows chips.

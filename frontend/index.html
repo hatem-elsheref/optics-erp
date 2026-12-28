@@ -27,6 +27,8 @@
         document.querySelector('meta[name="color-scheme"]').content = m
         if (a.density === 'compact') d.dataset.density = 'compact'
         if (a.font === 'cairo') d.dataset.font = 'cairo'
+        d.dataset.table = a.tableStyle === 'floating' ? 'floating' : 'classic'
+        if (a.tableStyle !== 'floating' && a.tableZebra === true) d.setAttribute('data-zebra', '')
         if ([90, 110, 125].indexOf(a.textScale) > -1) d.style.setProperty('--text-scale', a.textScale / 100)
         var css = localStorage.getItem('optics.accent-css')
         if (css) {
