@@ -25,7 +25,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
   `role_system`, `role_in_use`, `beyond_own`, `branches_required`, `last_owner`, `self_deactivate`, `self_password`,
   `phone_invalid`, `password_like_login`, `different`, `password_change_required` (403), `not_pending`,
-  `login_required`, `username_phone_like`, `contact_required`, `holder_change_required`, `invalid_credentials`,
+  `login_required`, `username_phone_like`, `contact_required`, `holder_change_required`, `holder_needs_phone`,
+  `member_needs_mobile`, `already_in_family` (`params.family_id`), `already_member`, `not_member`, `holder_archived`,
+  `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
   `invalid` (no rule name to give).
@@ -66,12 +68,22 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   (assigned), `status`, `sort` = `name` (default)|`created_at`|`last_login_at` (never signed in sorts as oldest).
 - `GET /api/branches`: `q` (name, code), `status`, `sort` = `code` (default)|`name`|`created_at`. `GET /api/roles`: `q` (name).
 - `GET /api/customers` (`customers.view`, tenant-wide): `q` (≥2 characters: code prefix, `name_search` contains the
-  `ArabicSearch` form, and with ≥4 digits after `Phone::searchDigits` those digits in `mobile_search`/
-  `mobile_alt_search`, bringing the rest of a matching family; exact code/phone first), `due` = `overdue` (before
+  `ArabicSearch` form, and with ≥4 typed digits those digits in `mobile_search`/`mobile_alt_search` — the
+  `Phone::searchDigits` form when ≥4 long, else as typed less a leading `00` (so `0123` finds a number ending 0123;
+  after a typed `+` nothing: `+2010`) — bringing the rest of a matching family; exact code/phone first), `due` = `overdue` (before
   today) | `this_month` (today to month end; Cairo), `has_family`, `archived` (1/0, true/false; default only active),
   `sort` = `-created_at` (default)|`name`|`code`|`last_exam`. `GET /api/customers/lookup?phone=` (exact number, own or
   alternative, archived too with `archived_at`, ≤10). Customer writes need `X-Branch-Id`; phones go through
   `Phone::parse` in the request (`phone_invalid`) and the model hook (blank = null; a leading `00` is stored as `+`).
+- Families (`customers.manage`, `X-Branch-Id`): `POST /api/customers/{customer}/family-members` = existing
+  `{customer_id, relationship, move?}` or new `{name, relationship, …customer fields}` (relationship not `holder`) → 201
+  the customer; a customer with no family becomes holder of a new one (`holder_needs_phone`); another family's member
+  only with `move` (`already_in_family`). `PATCH /api/families/{family}` `{name?, holder_id?}` → the family (holder: an
+  active member with a phone; the old holder takes the mirrored relationship). `DELETE /api/families/{family}/members/
+  {customer}` → the family, or `null` when it dissolved (404 outside it; `holder_change_required`, `member_needs_mobile`).
+  A family exists only with ≥2 members: the last one left (with a phone) is set free and the row deleted. Every write
+  locks customers, then family rows in id order, in one retried transaction. Audit `family.member_added|member_moved|
+  member_removed|holder_changed` (subject the family); a rename is not audited.
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
   rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting

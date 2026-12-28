@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Customers\Resources;
 
 use App\Modules\Customers\Models\Customer;
-use App\Modules\Customers\Models\Family;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,7 +36,7 @@ final class CustomerResource extends JsonResource
             'whatsapp_opt_in' => $customer->whatsapp_opt_in,
             'whatsapp_opt_in_at' => $customer->whatsapp_opt_in_at?->toIso8601String(),
             'relationship' => $customer->relationship?->value,
-            'family' => $customer->family === null ? null : $this->family($customer->family),
+            'family' => $customer->family === null ? null : (new FamilyResource($customer->family))->toArray($request),
             // Prescriptions are not recorded yet.
             'last_exam_on' => null,
             'latest_prescription' => null,
@@ -46,24 +45,6 @@ final class CustomerResource extends JsonResource
             'archived_at' => $customer->archived_at?->toIso8601String(),
             'created_at' => $customer->created_at?->toIso8601String(),
             'updated_at' => $customer->updated_at?->toIso8601String(),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function family(Family $family): array
-    {
-        return [
-            'id' => $family->id,
-            'name' => $family->name,
-            'holder_id' => $family->holder_customer_id,
-            'members' => $family->members->map(fn (Customer $member): array => [
-                'id' => $member->id,
-                'code' => $member->code,
-                'name' => $member->name,
-                'relationship' => $member->relationship?->value,
-                'mobile' => $member->mobile,
-                'archived_at' => $member->archived_at?->toIso8601String(),
-            ])->values()->all(),
         ];
     }
 }

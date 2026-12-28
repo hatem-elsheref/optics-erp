@@ -58,6 +58,12 @@ final readonly class Phone
         return (string) preg_replace('/^00(?=\d{6})/', '', $digits);
     }
 
+    /** Only the digits that were typed, as 0 to 9, nothing dropped. */
+    public static function typedDigits(string $raw): string
+    {
+        return (string) preg_replace('/\D+/', '', self::asciiDigits($raw));
+    }
+
     /** Enough of a stored number to recognise it in the audit trail, never all of it. */
     public static function mask(string $phone): string
     {

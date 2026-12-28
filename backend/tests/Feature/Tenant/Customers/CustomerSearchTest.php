@@ -61,6 +61,13 @@ it('does not match phones on fewer than four digits', function () {
         ->and(customersFound('xyz'))->toBe([]);
 });
 
+it('finds the last four digits even when they start with 0', function (string $q) {
+    Customer::factory()->create(['name' => 'Ahmed', 'mobile' => '01012340123']);
+    Customer::factory()->create(['name' => 'Other', 'mobile' => '01099990000']);
+
+    expect(customersFound($q))->toBe(['Ahmed']);
+})->with(['0123', '0 1 2 3', '٠١٢٣', '40123', '340123']);
+
 it('counts the digits after normalising, so a typed prefix alone matches no phone', function (string $q) {
     Customer::factory()->create(['name' => 'Mona', 'mobile' => '01110000000']);
     Customer::factory()->create(['name' => 'Ali', 'mobile' => '+201010101010']);

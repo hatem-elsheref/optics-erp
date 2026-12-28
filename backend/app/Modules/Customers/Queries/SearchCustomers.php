@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
  * The customer list and its search, newest first unless asked otherwise. Archived customers only when asked.
  *
  * A search of 2 characters or more finds the start of a code, the name however its Arabic letters are written, and,
- * when it has 4 digits or more, those digits in either phone number; with a phone match comes the rest of that family.
+ * when 4 digits or more were typed, those digits in either phone number (see digits()); with a phone match comes the rest of that family.
  * An exact code or phone comes first.
  */
 final class SearchCustomers
@@ -89,9 +89,7 @@ final class SearchCustomers
     /** @param  Builder<Customer>  $customers */
     private function search(Builder $customers, string $search): void
     {
-        // Fewer than 4 digits once normalised (+2010 is 10) would match half the phone book; none would match every number.
-        $digits = Phone::searchDigits($search);
-        $digits = strlen($digits) >= 4 ? $digits : '';
+        $digits = $this->digits($search);
         $phone = fn (Builder $query) => $query
             ->where('mobile_search', 'like', Like::contains($digits))
             ->orWhere('mobile_alt_search', 'like', Like::contains($digits));
@@ -110,5 +108,29 @@ final class SearchCustomers
             'case when code = ? or mobile_search = ? or mobile_alt_search = ? then 0 else 1 end',
             [$search, $digits, $digits],
         );
+    }
+
+    /**
+     * The digits to look for in phones, or '' for none. Fewer than 4 typed would match half the phone book. Normalised
+     * when that leaves 4 or more; otherwise as typed (less a leading 00), so last digits starting 0 (0123) still match,
+     * unless a country was typed (+2010 is 10): that is the start of a number, not its end.
+     */
+    private function digits(string $search): string
+    {
+        $typed = Phone::typedDigits($search);
+
+        if (strlen($typed) < 4) {
+            return '';
+        }
+
+        $normalised = Phone::searchDigits($search);
+
+        if (strlen($normalised) >= 4) {
+            return $normalised;
+        }
+
+        $typed = (string) preg_replace('/^00/', '', $typed);
+
+        return str_starts_with(ltrim($search), '+') || strlen($typed) < 4 ? '' : $typed;
     }
 }
