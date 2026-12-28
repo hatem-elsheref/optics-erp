@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Customers\Models;
+
+use App\Modules\Customers\Enums\Gender;
+use App\Modules\Customers\Enums\Relationship;
+use App\Shared\Phone\Phone;
+use App\Shared\Text\ArabicSearch;
+use Carbon\CarbonImmutable;
+use Database\Factories\Customers\CustomerFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A person the shop serves, known in every branch. Archived, never deleted.
+ *
+ * `name_search`, `mobile_search` and `mobile_verified` follow `name` and `mobile` on every model save; a query-builder
+ * update bypasses that.
+ *
+ * @property string $id
+ * @property string $code
+ * @property string|null $family_id
+ * @property Relationship|null $relationship
+ * @property string $name
+ * @property string $name_search
+ * @property string|null $mobile
+ * @property bool $mobile_verified
+ * @property string|null $mobile_search
+ * @property string|null $mobile_alt
+ * @property Gender|null $gender
+ * @property CarbonImmutable|null $birth_date
+ * @property bool $birth_date_estimated
+ * @property string|null $notes
+ * @property CarbonImmutable|null $next_exam_due_on
+ * @property bool $whatsapp_opt_in
+ * @property CarbonImmutable|null $whatsapp_opt_in_at
+ * @property string $created_branch_id
+ * @property string $created_by
+ * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read Family|null $family
+ */
+final class Customer extends Model
+{
+    /** @use HasFactory<CustomerFactory> */
+    use HasFactory;
+
+    use HasUlids;
+
+    protected $fillable = [
+        'code', 'family_id', 'relationship', 'name', 'mobile', 'mobile_alt', 'gender', 'birth_date', 'birth_date_estimated',
+        'notes', 'next_exam_due_on', 'whatsapp_opt_in', 'whatsapp_opt_in_at', 'created_branch_id', 'created_by', 'archived_at',
+    ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['mobile_verified' => false, 'birth_date_estimated' => false, 'whatsapp_opt_in' => false];
+
+    /** @return BelongsTo<Family, $this> */
+    public function family(): BelongsTo
+    {
+        return $this->belongsTo(Family::class);
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /** Whole years on today's date in Cairo. */
+    public function age(): ?int
+    {
+        if ($this->birth_date === null) {
+            return null;
+        }
+
+        $today = CarbonImmutable::now('Africa/Cairo');
+        $beforeBirthday = $today->format('md') < $this->birth_date->format('md');
+
+        return $today->year - $this->birth_date->year - ($beforeBirthday ? 1 : 0);
+    }
+
+    /** The number to reach them on: their own, else the family holder's. */
+    public function contactPhone(): ?string
+    {
+        return $this->mobile ?? $this->family?->holder?->mobile;
+    }
+
+    protected static function booted(): void
+    {
+        self::saving(function (self $customer): void {
+            if ($customer->isDirty('name')) {
+                $customer->name_search = ArabicSearch::normalise($customer->name);
+            }
+
+            if ($customer->isDirty('mobile')) {
+                // What is not a phone number is left as given (refusing it is the request's job), unverified.
+                $phone = $customer->mobile === null ? null : Phone::parse($customer->mobile);
+                $customer->mobile = $phone->value ?? $customer->mobile;
+                $customer->mobile_verified = $phone->verified ?? false;
+                $customer->mobile_search = $customer->mobile === null ? null : Phone::searchDigits($customer->mobile);
+            }
+        });
+    }
+
+    protected static function newFactory(): CustomerFactory
+    {
+        return CustomerFactory::new();
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'relationship' => Relationship::class,
+            'gender' => Gender::class,
+            'mobile_verified' => 'boolean',
+            'birth_date' => 'immutable_date',
+            'birth_date_estimated' => 'boolean',
+            'next_exam_due_on' => 'immutable_date',
+            'whatsapp_opt_in' => 'boolean',
+            'whatsapp_opt_in_at' => 'immutable_datetime',
+            'archived_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

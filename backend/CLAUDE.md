@@ -53,7 +53,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `auth.me`, `auth.logout`, `auth.password` with 403 `errors.auth[0].code = password_change_required`.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
-  `reports.all_branches`; `*` = all.
+  `reports.all_branches`,
+  `customers.view`, `customers.manage`, `prescriptions.create`, `prescriptions.examine`; `*` = all.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
 - Phones stored as E.164 (`+20…`).
 

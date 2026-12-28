@@ -22,6 +22,7 @@ it('expands * to every permission', function () {
         ->and(Permissions::all())->toBe([
             'branches.manage', 'branches.all', 'users.manage', 'roles.manage',
             'settings.manage', 'audit.view', 'reports.all_branches',
+            'customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine',
         ]);
 });
 
@@ -37,7 +38,14 @@ it('lists starter roles with owner as system *', function () {
     ])
         ->and($roles[0])->toMatchArray(['system' => true, 'permissions' => [Permissions::ALL]]);
 
+    expect(array_column($roles, 'permissions', 'slug'))->toMatchArray([
+        'optometrist' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
+        'cashier' => ['customers.view', 'customers.manage', 'prescriptions.create'],
+        'storekeeper' => ['customers.view'],
+        'lab_technician' => ['customers.view'],
+    ]);
+
     foreach (array_slice($roles, 1) as $role) {
-        expect($role)->toMatchArray(['system' => false, 'permissions' => []]);
+        expect($role['system'])->toBeFalse();
     }
 });

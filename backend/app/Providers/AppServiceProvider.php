@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Customers\Models\Customer;
+use App\Modules\Customers\Models\Family;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
@@ -46,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
         // Enforced, so recording a model that is missing here fails. Neither stancl nor Sanctum's sessions use morphs.
         Relation::enforceMorphMap([
             'branch' => Branch::class,
+            'customer' => Customer::class,
+            'family' => Family::class,
             'role' => Role::class,
             'user' => User::class,
         ]);

@@ -16,6 +16,7 @@ final class Permissions
         'settings' => ['settings.manage'],
         'audit' => ['audit.view'],
         'reports' => ['reports.all_branches'],
+        'customers' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
     ];
 
     /** @return list<string> */
@@ -33,10 +34,16 @@ final class Permissions
     {
         return [
             ['slug' => 'owner', 'name' => 'المدير', 'system' => true, 'permissions' => [self::ALL]],
-            ['slug' => 'optometrist', 'name' => 'أخصائي بصريات', 'system' => false, 'permissions' => []],
-            ['slug' => 'cashier', 'name' => 'كاشير', 'system' => false, 'permissions' => []],
-            ['slug' => 'storekeeper', 'name' => 'أمين مخزن', 'system' => false, 'permissions' => []],
-            ['slug' => 'lab_technician', 'name' => 'فني معمل', 'system' => false, 'permissions' => []],
+            [
+                'slug' => 'optometrist', 'name' => 'أخصائي بصريات', 'system' => false,
+                'permissions' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
+            ],
+            [
+                'slug' => 'cashier', 'name' => 'كاشير', 'system' => false,
+                'permissions' => ['customers.view', 'customers.manage', 'prescriptions.create'],
+            ],
+            ['slug' => 'storekeeper', 'name' => 'أمين مخزن', 'system' => false, 'permissions' => ['customers.view']],
+            ['slug' => 'lab_technician', 'name' => 'فني معمل', 'system' => false, 'permissions' => ['customers.view']],
         ];
     }
 
