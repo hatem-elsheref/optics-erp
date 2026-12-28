@@ -10,12 +10,14 @@ type Props = {
   rows: ScanRow[]
   active: number
   loading: boolean
+  /** Why there is nothing to show, when the search did not answer. */
+  failure?: string
   onHover: (index: number) => void
   onPick: (index: number) => void
 }
 
 /** The list under the scan field: products found by name, then the variants of the one chosen. */
-export function ScanResults({ id, rows, active, loading, onHover, onPick }: Props) {
+export function ScanResults({ id, rows, active, loading, failure, onHover, onPick }: Props) {
   const { t } = useTranslation()
 
   return (
@@ -25,9 +27,16 @@ export function ScanResults({ id, rows, active, loading, onHover, onPick }: Prop
       onMouseDown={(event) => event.preventDefault()}
       className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-pop)]"
     >
-      {rows.length === 0 && (
-        <p className="px-2.5 py-2 text-sm text-muted-foreground">{t(loading ? 'common.loading' : 'list.noResults')}</p>
-      )}
+      {rows.length === 0 &&
+        (failure ? (
+          <p role="alert" className="px-2.5 py-2 text-sm font-medium text-destructive">
+            {failure}
+          </p>
+        ) : (
+          <p className="px-2.5 py-2 text-sm text-muted-foreground">
+            {t(loading ? 'common.loading' : 'list.noResults')}
+          </p>
+        ))}
       <ul id={id} role="listbox" aria-label={t('scan.results')}>
         {rows.map((row, index) => (
           <li

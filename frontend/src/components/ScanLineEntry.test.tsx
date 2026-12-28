@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -100,6 +100,93 @@ describe('ScanLineEntry', () => {
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1))
     expect(document.activeElement).toBe(field)
+  })
+
+  /** A one-variant product whose answer waits until `answer()`. */
+  function slowProduct() {
+    const asked: number[] = []
+    let answer = () => {}
+    const gate = new Promise<void>((resolve) => (answer = resolve))
+    const answered = vi.fn()
+    server.use(
+      http.get(url('/api/products'), () => paged([productRow({ variants_count: 1 })])),
+      http.get(url('/api/products/p1'), async () => {
+        asked.push(1)
+        await gate
+        answered()
+        return HttpResponse.json({ data: productOf() })
+      }),
+    )
+    /** Lets the answer through and gives it time to be handled. */
+    const settle = async () => {
+      answer()
+      await waitFor(() => expect(answered).toHaveBeenCalled())
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    }
+    return { asked, settle }
+  }
+
+  it('adds once however often a product is picked while its variants load', async () => {
+    const { asked, settle } = slowProduct()
+    const { user, onAdd, field } = open()
+    await user.type(field, 'راي')
+    const found = await screen.findByRole('option', { name: /RB5154/ })
+
+    await user.keyboard('{Enter}{Enter}')
+    await user.click(found)
+    await settle()
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    expect(asked).toHaveLength(1)
+  })
+
+  it.each([
+    ['Escape', '{Escape}', 'راي'],
+    ['more typing', ' 2000', 'راي 2000'],
+  ])('drops a late answer after %s, leaving what is typed', async (_name, keys, left) => {
+    const { settle } = slowProduct()
+    const { user, onAdd, field } = open()
+    await user.type(field, 'راي')
+    await screen.findByRole('option', { name: /RB5154/ })
+    await user.keyboard('{Enter}')
+
+    await user.keyboard(keys)
+    await settle()
+
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(field.value).toBe(left)
+  })
+
+  it('drops a late answer once the field is left', async () => {
+    const { settle } = slowProduct()
+    const { user, onAdd, field } = open()
+    await user.type(field, 'راي')
+    await screen.findByRole('option', { name: /RB5154/ })
+    await user.keyboard('{Enter}')
+
+    await user.tab()
+    await settle()
+
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('says a failed search failed, not that there is nothing, and tries again on Enter', async () => {
+    let calls = 0
+    server.use(
+      http.get(url('/api/products'), () => {
+        calls += 1
+        return calls === 1 ? HttpResponse.json({ message: 'Server Error' }, { status: 500 }) : paged([productRow()])
+      }),
+    )
+    const { user, field } = open()
+
+    await user.type(field, 'راي')
+
+    expect((await screen.findByRole('alert')).textContent).toBe(ar.errors.unknown)
+    expect(screen.queryByText(ar.list.noResults)).toBeNull()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('option', { name: /RB5154/ })).toBeTruthy()
   })
 
   it('takes nothing while disabled', () => {

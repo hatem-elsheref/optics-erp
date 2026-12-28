@@ -39,6 +39,10 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   const add = useRef(onAdd)
   const queue = useRef(Promise.resolve())
   const mounted = useRef(true)
+  // A pick waits for the product's variants. Its answer counts only if nothing was typed, scanned or closed meanwhile
+  // (`turn` moved on), and no second pick is taken while it is on its way.
+  const turn = useRef(0)
+  const picking = useRef<number | null>(null)
   useEffect(() => {
     add.current = onAdd
   })
@@ -59,6 +63,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   }, [text])
 
   const close = () => {
+    turn.current += 1
     setQuery('')
     setVariants(null)
     setActive(0)
@@ -91,16 +96,22 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   }
 
   const choose = async (product: FoundProduct) => {
+    const mine = turn.current
+    if (picking.current === mine) return
+    picking.current = mine
+    const stale = () => !mounted.current || turn.current !== mine
     try {
       const list = await variantsOf(product, branchId)
-      if (!mounted.current) return
+      if (stale()) return
       if (list.length === 1) return done(list[0]!)
       setActive(0)
       if (list.length > 1) return setVariants(list)
       setProblem(t('scan.noVariants'))
       setQuery('')
     } catch (error) {
-      toast.error(errorMessage(error))
+      if (!stale()) toast.error(errorMessage(error))
+    } finally {
+      if (picking.current === mine) picking.current = null
     }
   }
 
@@ -137,6 +148,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
       const words = text.trim()
       const barcode = normaliseScan(words)
       if (barcode !== null) scan(barcode)
+      else if (!variants && words === query && found.isError) void found.refetch()
       else if (rows && (variants || words === query)) pick(active)
       else if (words !== '') setQuery(words)
     } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count > 0) {
@@ -153,6 +165,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     input,
     text,
     type: (next: string) => {
+      turn.current += 1
       setText(next)
       setProblem('')
       setVariants(null)
@@ -163,6 +176,15 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     close,
     results: rows,
     loading: found.isFetching,
+    // A failed search is not an empty one. Offline the query waits, unasked.
+    failure:
+      variants || found.isFetching
+        ? undefined
+        : found.isError
+          ? errorMessage(found.error)
+          : found.isPaused
+            ? t('errors.network')
+            : undefined,
     active,
     setActive,
     pick,

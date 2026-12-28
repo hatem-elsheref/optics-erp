@@ -53,6 +53,7 @@ export function ScanLineEntry({ onAdd, placeholder, disabled }: Props) {
           rows={scan.results!}
           active={scan.active}
           loading={scan.loading}
+          failure={scan.failure}
           onHover={scan.setActive}
           onPick={scan.pick}
         />
