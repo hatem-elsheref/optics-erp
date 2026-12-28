@@ -15,7 +15,15 @@ final class NextSku
 
     public function handle(): string
     {
+        return $this->block(1)[0];
+    }
+
+    /** @return list<string> `count` SKUs in a row, taken at once */
+    public function block(int $count): array
+    {
         // Sequences are kept per year: always the same one.
-        return DocumentNumber::variant($this->numbers->handle('variant', CarbonImmutable::create(2000), shopWide: true));
+        $first = $this->numbers->reserve('variant', CarbonImmutable::create(2000), true, $count);
+
+        return array_map(DocumentNumber::variant(...), range($first, $first + $count - 1));
     }
 }

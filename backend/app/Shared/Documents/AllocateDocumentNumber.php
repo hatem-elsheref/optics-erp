@@ -7,6 +7,7 @@ namespace App\Shared\Documents;
 use App\Shared\Branching\CurrentBranch;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use LogicException;
 
 /**
@@ -27,6 +28,18 @@ final class AllocateDocumentNumber
      */
     public function handle(string $type, CarbonImmutable $on, bool $shopWide = false): int
     {
+        return $this->reserve($type, $on, $shopWide, 1);
+    }
+
+    /**
+     * Takes `count` numbers in a row at once and returns the first. As `handle()`, inside the writing transaction.
+     */
+    public function reserve(string $type, CarbonImmutable $on, bool $shopWide, int $count): int
+    {
+        if ($count < 1) {
+            throw new InvalidArgumentException("Cannot reserve {$count} numbers.");
+        }
+
         if (DB::transactionLevel() === 0) {
             throw new LogicException('AllocateDocumentNumber must run inside a transaction.');
         }
@@ -43,7 +56,7 @@ final class AllocateDocumentNumber
 
         $number = (int) DB::table('document_sequences')->where($key)->lockForUpdate()->value('next_number');
 
-        DB::table('document_sequences')->where($key)->increment('next_number');
+        DB::table('document_sequences')->where($key)->increment('next_number', $count);
 
         return $number;
     }

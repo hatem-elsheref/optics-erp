@@ -52,11 +52,12 @@ final class GenerateBarcodes
             ->lockForUpdate()
             ->get();
 
-        foreach ($variants as $variant) {
-            $variant->update(['barcode' => $this->nextBarcode->handle(), 'barcode_source' => BarcodeSource::Generated]);
-        }
-
         $count = $variants->count();
+        $barcodes = $this->nextBarcode->block($count);
+
+        foreach ($variants->values() as $i => $variant) {
+            $variant->update(['barcode' => $barcodes[$i], 'barcode_source' => BarcodeSource::Generated]);
+        }
 
         if ($count > 0) {
             $this->audit->handle(new AuditEntry(

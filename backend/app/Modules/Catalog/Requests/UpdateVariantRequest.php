@@ -10,8 +10,8 @@ use App\Modules\Catalog\Requests\Concerns\ValidatesVariantInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Changes only the fields sent: price, reorder point, barcode, `archived`, and a frame's colour and size. A lens's powers
- * and a size label make the variant what it is: they are `prohibited`.
+ * Changes only the fields sent: price, reorder point, barcode, `archived`, a frame's colour and size, and a solution's or
+ * accessory's size label. A lens's powers make the variant what it is: they are `prohibited`.
  */
 final class UpdateVariantRequest extends FormRequest
 {
@@ -28,9 +28,11 @@ final class UpdateVariantRequest extends FormRequest
         $rules = array_fill_keys(VariantData::ATTRIBUTES, ['prohibited']);
         $editable = self::commonRules();
 
-        if (in_array($this->route('variant')->product->kind, [ProductKind::Frame, ProductKind::Sunglasses], true)) {
-            $editable += self::frameRules();
-        }
+        $editable += match ($this->route('variant')->product->kind) {
+            ProductKind::Frame, ProductKind::Sunglasses => self::frameRules(),
+            ProductKind::Solution, ProductKind::Accessory => ['variant_label' => ['nullable', 'string', 'max:80']],
+            default => [],
+        };
 
         foreach ($editable as $field => $fieldRules) {
             $rules[$field] = ['sometimes', ...$fieldRules];
@@ -41,7 +43,7 @@ final class UpdateVariantRequest extends FormRequest
 
     public function variantData(): VariantData
     {
-        $fields = [...VariantData::FRAME, ...array_keys(self::commonRules()), 'archived'];
+        $fields = [...VariantData::EDITABLE, ...array_keys(self::commonRules()), 'archived'];
         $values = array_intersect_key($this->validated(), array_flip($fields));
 
         if (isset($values['archived'])) {

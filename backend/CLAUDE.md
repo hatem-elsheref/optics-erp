@@ -153,7 +153,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `(product_id, signature)` unique: `VariantSignature` (the kind's attributes, folded). `barcode` unique per shop;
   `Ean13::normalise` before storing or looking one up (drops spaces and hyphens, folds Arabic digits; anything else is
   null), `Ean13::fromSequence` for the shop's own (prefix `2`; `Support/NextBarcode`, SKUs `Support/NextSku`, both inside
-  the writing transaction). Optical Laravel rules: `OpticalRanges::rules($field)`.
+  the writing transaction, a block at once: `AllocateDocumentNumber::reserve`).
+  Optical Laravel rules: `OpticalRanges::rules($field)`.
 - Numbers: `DocumentNumber::product` `P-2027-000001` (shop-wide per year), `variant` `V-0000001` (shop-wide, never
   resets: allocate on a fixed date), `adjustment` `ADJ-<BRANCH>-2027-000001`.
 - Optical ranges, steps and places: `App\Shared\Optics\OpticalRanges` (prescriptions' `OpticalRules` uses it).
@@ -170,9 +171,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   cyl_to?, axis?, add?, bc?, dia?}}` (`PowerGrid`: 0.25 steps, CYL 0 = none) → 201 `{data: created variants, meta:
   {created, skipped}}`. All or nothing; a list refuses an existing signature (`variant_duplicate`, field `variants.<i>`),
   a grid skips and counts it; over 1,000 new is `grid_too_large`; `barcode_taken` (`variants.<i>.barcode`), `invalid` for
-  an unreadable one; missing barcodes are generated. `product_ordered_no_stock`, `product_archived` (field `product`).
-  `PATCH /api/variants/{id}` `{price?, reorder_point?, barcode?, archived?, frame colour/size?}` (other attributes
-  `prohibited`; `variant_duplicate` field `variant`, `barcode_taken` field `barcode`). Both lock the product row first.
+  an unreadable one; missing barcodes are generated. Rows are bulk-inserted (no per-variant queries); a call that creates any writes one
+  `variants.generated {count}`, no `variant.created`. `product_ordered_no_stock`, `product_archived` (field `product`).
+  `PATCH /api/variants/{id}` `{price?, reorder_point?, barcode?, archived?, frame colour/size?, variant_label?
+  (solution/accessory)}` (other attributes `prohibited`; `variant_duplicate` field `variant`, `barcode_taken` field `barcode`). Both lock the product row first.
   `POST /api/variants/barcodes {product_id?}` → `meta.generated` (archived variants and products skipped).
 - `GET /api/variants/lookup?barcode=` (`products.view`): exact after `Ean13::normalise`, archived too (`archived_at`);
   `VariantResource` plus `product {id, name, kind, brand}` and `quantity_here`; else 404 `not_found`.
@@ -182,7 +184,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Stock on the list (`quantity_here`, `stock`) reads `stock_levels` when `StockTable::exists()`; without the table or a
   branch everything is `out`. `ordered` products match no `stock` value.
 - Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
-  `variants.generated {count}` (a grid; subject the product), `barcodes.generated {count}`.
+  `variants.generated {count}` (subject the product), `barcodes.generated {count}`.
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,

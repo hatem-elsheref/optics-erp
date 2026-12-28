@@ -8,6 +8,7 @@ use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\Data\AuditEntry;
 use App\Modules\Catalog\Data\VariantData;
 use App\Modules\Catalog\Enums\BarcodeSource;
+use App\Modules\Catalog\Enums\ProductKind;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Support\BarcodeRace;
@@ -18,12 +19,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Changes the fields sent. A change of colour or size must not make it another variant of the product
+ * Changes the fields sent. A change of colour, size or size label must not make it another variant of the product
  * (`variant_duplicate`); a barcode typed in is a supplier's. Archiving is recorded as its own event.
  */
 final class UpdateVariant
 {
-    private const AUDITED = ['price', 'reorder_point', 'barcode', 'barcode_source', ...VariantData::FRAME];
+    private const AUDITED = ['price', 'reorder_point', 'barcode', 'barcode_source', ...VariantData::EDITABLE];
 
     public function __construct(private readonly RecordAudit $audit) {}
 
@@ -49,7 +50,7 @@ final class UpdateVariant
             $this->barcode($variant, $data->values['barcode']);
         }
 
-        if ($variant->isDirty(VariantData::FRAME)) {
+        if ($variant->isDirty(VariantData::EDITABLE)) {
             $this->sign($product, $variant);
         }
 
@@ -81,11 +82,13 @@ final class UpdateVariant
 
     private function sign(Product $product, ProductVariant $variant): void
     {
-        if ($variant->color_name === null && $variant->color_code === null && $variant->eye_size === null) {
+        $frame = in_array($product->kind, [ProductKind::Frame, ProductKind::Sunglasses], true);
+
+        if ($frame && $variant->color_name === null && $variant->color_code === null && $variant->eye_size === null) {
             ApiError::make('color_name', 'required');
         }
 
-        $variant->signature = VariantSignature::for($product->kind, $variant->only(VariantData::FRAME));
+        $variant->signature = VariantSignature::for($product->kind, $variant->only(VariantData::EDITABLE));
 
         if ($variant->isDirty('signature')
             && $product->variants()->whereKeyNot($variant->id)->where('signature', $variant->signature)->exists()) {

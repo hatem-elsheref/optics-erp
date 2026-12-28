@@ -111,6 +111,48 @@ it('never hands the same number to concurrent callers', function () {
     }
 })->group('mysql');
 
+it('reserves blocks that never overlap', function () {
+    $original = DB::getDefaultConnection();
+
+    foreach (['first', 'second'] as $name) {
+        config(["database.connections.{$name}" => config('database.connections.tenant')]);
+        DB::connection($name)->statement('set session innodb_lock_wait_timeout = 1');
+    }
+
+    $reserveOn = function (string $name, int $count): int {
+        DB::setDefaultConnection($name);
+
+        return app(AllocateDocumentNumber::class)->reserve('variant', CarbonImmutable::parse('2000-01-01'), true, $count);
+    };
+
+    try {
+        DB::connection('first')->beginTransaction();
+        DB::connection('second')->beginTransaction();
+        expect($reserveOn('first', 1000))->toBe(1);
+
+        expect(fn () => $reserveOn('second', 5))->toThrow(QueryException::class, 'Lock wait timeout');
+
+        DB::connection('first')->commit();
+        DB::connection('second')->rollBack();
+
+        DB::connection('second')->beginTransaction();
+        expect($reserveOn('second', 5))->toBe(1001)
+            ->and($reserveOn('second', 1))->toBe(1006);
+        DB::connection('second')->commit();
+    } finally {
+        DB::setDefaultConnection($original);
+
+        foreach (['first', 'second'] as $name) {
+            DB::connection($name)->rollBack(0);
+            DB::purge($name);
+        }
+    }
+})->group('mysql');
+
+it('refuses to reserve nothing', function () {
+    DB::transaction(fn () => app(AllocateDocumentNumber::class)->reserve('variant', CarbonImmutable::parse('2000-01-01'), true, 0));
+})->throws(InvalidArgumentException::class);
+
 it('formats document numbers', function () {
     expect(DocumentNumber::customer(2027, 123))->toBe('C-2027-000123')
         ->and(DocumentNumber::prescription('maadi', 2027, 45))->toBe('RX-MAADI-2027-000045')

@@ -7,6 +7,7 @@ namespace App\Modules\Catalog\Actions;
 use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\Data\AuditEntry;
 use App\Modules\Catalog\Data\NewVariantsData;
+use App\Modules\Catalog\Data\VariantData;
 use App\Modules\Catalog\Enums\BarcodeSource;
 use App\Modules\Catalog\Enums\ProductKind;
 use App\Modules\Catalog\Models\Product;
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\DB;
 final class AddVariants
 {
     public const MAX_NEW = 1000;
+
+    private const CHUNK = 500;
 
     public function __construct(
         private readonly NextSku $nextSku,
@@ -48,6 +51,7 @@ final class AddVariants
         $taken = $product->variants()->pluck('signature')->flip()->all();
         $adding = [];
         $barcodes = [];
+        $used = $this->used($new->variants);
         $skipped = 0;
 
         foreach ($new->variants as $i => $data) {
@@ -66,7 +70,7 @@ final class AddVariants
             $barcode = $data->values['barcode'] ?? null;
 
             if ($barcode !== null) {
-                if (isset($barcodes[$barcode]) || ProductVariant::query()->where('barcode', $barcode)->exists()) {
+                if (isset($barcodes[$barcode]) || isset($used[$barcode])) {
                     ApiError::make("variants.{$i}.barcode", 'barcode_taken');
                 }
 
@@ -81,31 +85,9 @@ final class AddVariants
             ApiError::make($new->fromGrid ? 'grid' : 'variants', 'grid_too_large', ['max' => self::MAX_NEW]);
         }
 
-        $created = [];
+        $created = $this->insert($product, $adding, $barcodes);
 
-        foreach ($adding as $values) {
-            $source = isset($values['barcode']) ? BarcodeSource::Supplier : BarcodeSource::Generated;
-            $variant = $product->variants()->create([
-                ...$values,
-                'sku' => $this->nextSku->handle(),
-                'barcode' => $values['barcode'] ?? $this->nextBarcode->handle($barcodes),
-                'barcode_source' => $source,
-            ]);
-            $created[] = $variant->setRelation('product', $product);
-
-            if (! $new->fromGrid) {
-                $this->audit->handle(new AuditEntry(
-                    event: 'variant.created',
-                    subject: $variant,
-                    subjectLabel: $product->name,
-                    data: [
-                        'sku' => $variant->sku, 'product_id' => $product->id, 'barcode' => $variant->barcode, 'price' => $variant->price,
-                    ],
-                ));
-            }
-        }
-
-        if ($new->fromGrid && $created !== []) {
+        if ($created !== []) {
             $this->audit->handle(new AuditEntry(
                 event: 'variants.generated',
                 subject: $product,
@@ -115,6 +97,71 @@ final class AddVariants
         }
 
         return ['created' => $created, 'skipped' => $skipped];
+    }
+
+    /**
+     * Which of the supplied barcodes a variant of any product already has, read at once.
+     *
+     * @param  list<VariantData>  $variants
+     * @return array<string, mixed> them, as keys
+     */
+    private function used(array $variants): array
+    {
+        $supplied = array_filter(array_map(static fn (VariantData $data) => $data->values['barcode'] ?? null, $variants));
+
+        if ($supplied === []) {
+            return [];
+        }
+
+        return ProductVariant::query()->whereIn('barcode', array_values($supplied))->pluck('barcode')->flip()->all();
+    }
+
+    /**
+     * Numbers are taken in one block and rows written many at a time: a full grid costs a handful of queries.
+     *
+     * @param  list<array<string, mixed>>  $adding
+     * @param  array<string, mixed>  $supplied  barcodes among them, as keys
+     * @return list<ProductVariant>
+     */
+    private function insert(Product $product, array $adding, array $supplied): array
+    {
+        if ($adding === []) {
+            return [];
+        }
+
+        $skus = $this->nextSku->block(count($adding));
+        $missing = count($adding) - count($supplied);
+        $generated = $missing === 0 ? [] : $this->nextBarcode->block($missing, $supplied);
+        // Rows written together must name the same columns.
+        $blank = array_fill_keys((new ProductVariant)->getFillable(), null);
+        $created = [];
+        $next = 0;
+
+        foreach ($adding as $i => $values) {
+            $barcode = $values['barcode'] ?? null;
+            $variant = new ProductVariant([
+                ...$blank,
+                ...$values,
+                'product_id' => $product->id,
+                'sku' => $skus[$i],
+                'barcode' => $barcode ?? $generated[$next++],
+                'barcode_source' => $barcode === null ? BarcodeSource::Generated : BarcodeSource::Supplier,
+            ]);
+            $variant->setAttribute('id', $variant->newUniqueId());
+            $variant->updateTimestamps();
+            $created[] = $variant;
+        }
+
+        foreach (array_chunk($created, self::CHUNK) as $chunk) {
+            ProductVariant::query()->insert(array_map(static fn (ProductVariant $variant) => $variant->getAttributes(), $chunk));
+        }
+
+        foreach ($created as $variant) {
+            $variant->exists = true;
+            $variant->syncOriginal()->setRelation('product', $product);
+        }
+
+        return $created;
     }
 
     private function refuse(Product $product, ProductKind $kind): void

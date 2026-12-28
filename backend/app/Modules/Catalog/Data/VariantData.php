@@ -12,8 +12,11 @@ final readonly class VariantData
         'color_name', 'color_code', 'eye_size', 'bridge', 'temple', 'sph', 'cyl', 'axis', 'add', 'bc', 'dia', 'variant_label',
     ];
 
-    /** The attributes that can be changed on a frame afterwards. */
+    /** The attributes that can be changed afterwards on a frame. */
     public const FRAME = ['color_name', 'color_code', 'eye_size', 'bridge', 'temple'];
+
+    /** All that can be changed afterwards, on a frame or (the size label) a solution or accessory. */
+    public const EDITABLE = [...self::FRAME, 'variant_label'];
 
     /**
      * @param  array<string, mixed>  $values  validated, keyed by column, only those sent: ATTRIBUTES (powers as

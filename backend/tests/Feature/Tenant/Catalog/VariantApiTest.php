@@ -13,6 +13,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Resources\VariantResource;
 use App\Shared\Documents\Ean13;
 use App\Shared\Http\ApiError;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -84,7 +85,8 @@ describe('adding frame variants', function () {
         }
 
         expect(array_unique(array_column($response->json('data'), 'sku')))->toHaveCount(4)
-            ->and(AuditEvent::query()->where('event', 'variant.created')->count())->toBe(4)
+            ->and(AuditEvent::query()->where('event', 'variants.generated')->sole()->data['count'])->toBe(4)
+            ->and(AuditEvent::query()->where('event', 'variant.created')->count())->toBe(0)
             ->and(AuditEvent::query()->where('event', 'barcodes.generated')->count())->toBe(0);
     });
 
@@ -180,6 +182,36 @@ describe('lenses', function () {
         addVariants($id, ['variants' => array_fill(0, 1001, ['sph' => '1.00'])])->assertUnprocessable()
             ->assertJsonPath('errors.variants.0.code', 'grid_too_large');
         expect(ProductVariant::query()->count())->toBe(0);
+    });
+
+    it('adds a thousand in a handful of queries', function () {
+        $id = newProductId(['kind' => 'spectacle_lens']);
+        // A number already on somebody's shelf, in the middle of the block.
+        $other = newProductId(['name' => 'Frame']);
+        addVariants($other, ['variants' => [['color_code' => 'C1', 'barcode' => Ean13::fromSequence(500)]]])->assertCreated();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        // 200 spheres × 5 cylinders.
+        $response = addVariants($id, ['grid' => [
+            'sph_from' => '-30.00', 'sph_to' => '19.75', 'cyl_from' => '0', 'cyl_to' => '-1.00', 'axis' => 90,
+        ]])->assertCreated()->assertJsonPath('meta', ['created' => 1000, 'skipped' => 0]);
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($queries)->toBeLessThan(50);
+
+        $rows = ProductVariant::query()->where('product_id', $id)->get();
+        expect($rows)->toHaveCount(1000)
+            ->and($rows->pluck('sku')->unique())->toHaveCount(1000)
+            ->and($rows->pluck('barcode')->unique())->toHaveCount(1000)
+            ->and($rows->pluck('barcode'))->not->toContain(Ean13::fromSequence(500))
+            ->and($rows->every(fn (ProductVariant $v) => Ean13::isValid($v->barcode)))->toBeTrue()
+            ->and($rows->pluck('barcode_source.value')->unique()->all())->toBe(['generated'])
+            ->and($rows->every(fn (ProductVariant $v) => $v->created_at !== null))->toBeTrue()
+            ->and($response->json('data.0.sph'))->toBe('-30.00')
+            ->and($response->json('data.0.price'))->toBe('500.00')
+            ->and(AuditEvent::query()->where('event', 'variants.generated')->where('subject_id', $id)->count())->toBe(1);
     });
 
     it('needs an axis only when the grid has a cylinder', function () {
@@ -286,6 +318,25 @@ describe('fields of another kind', function () {
         'a lens field' => [['coatings' => ['ar']], 'coatings', 'prohibited'],
         'ordered' => [['stock_mode' => 'ordered'], 'stock_mode', 'in'],
     ]);
+});
+
+it('renames a size label, keeping it apart from the others', function () {
+    $id = newProductId(['kind' => 'solution', 'name' => 'Renu']);
+    [$small, $large] = array_column(
+        addVariants($id, ['variants' => [['variant_label' => '120 ml'], ['variant_label' => '36 ml']]])->json('data'), 'id',
+    );
+
+    variantWrite('PATCH', "/variants/{$large}", ['variant_label' => '360 ml'])->assertOk()
+        ->assertJsonPath('data.label', '360 ml')->assertJsonPath('data.variant_label', '360 ml');
+    expect(AuditEvent::query()->where('event', 'variant.updated')->sole()->data['after'])->toBe(['variant_label' => '360 ml']);
+
+    variantWrite('PATCH', "/variants/{$large}", ['variant_label' => ' 120 ML '])->assertUnprocessable()
+        ->assertJsonPath('errors.variant.0.code', 'variant_duplicate');
+    // Without a label it would be the default variant over again.
+    variantWrite('PATCH', "/variants/{$small}", ['variant_label' => null])->assertUnprocessable()
+        ->assertJsonPath('errors.variant.0.code', 'variant_duplicate');
+    variantWrite('PATCH', "/variants/{$small}", ['color_name' => 'Blue'])->assertUnprocessable()
+        ->assertJsonPath('errors.color_name.0.code', 'prohibited');
 });
 
 describe('changing a variant', function () {
