@@ -27,12 +27,12 @@ use Illuminate\Validation\Rule;
  * | BC       | 7.00 … 10.00     | 0.05                                      |
  * | DIA      | 12.0 … 16.0      | 0.1                                       |
  *
- * ADD, prism, VA, monocular PD and height belong to glasses; BC, DIA and brand to contact lenses. A field of the other
- * kind is refused (`prohibited`).
+ * Prism, VA, monocular PD and height belong to glasses; BC, DIA and brand to contact lenses; ADD to both (multifocal
+ * contact lenses). A field of the other kind is refused (`prohibited`).
  */
 final class OpticalRules
 {
-    private const SPECTACLE_ONLY = ['add', 'prism', 'prism_base', 'va', 'pd', 'height'];
+    private const SPECTACLE_ONLY = ['prism', 'prism_base', 'va', 'pd', 'height'];
 
     private const CONTACT_ONLY = ['bc', 'dia', 'brand'];
 

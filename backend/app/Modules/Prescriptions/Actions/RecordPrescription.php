@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Records a prescription in the current branch, numbered in that branch's sequence of the Cairo year it is recorded in
- * (not the exam's), and moves the customer's next exam if it became their latest. With `$corrects` it replaces that
- * prescription, which may be corrected only once (`already_corrected`).
+ * (not the exam's), and moves the customer's next exam if it became their latest. An archived customer gets no new
+ * prescription (`customer_archived`). With `$corrects` it replaces that prescription, which may be corrected only once
+ * (`already_corrected`); that is allowed for an archived customer too.
  *
  * Every write of a customer's prescriptions locks the customer row first, so the correction check and the recall read
  * what the others committed.
@@ -39,6 +40,10 @@ final class RecordPrescription
         // Everything is built inside: a retried attempt must insert afresh, not update rows the failed one rolled back.
         return DB::transaction(function () use ($customer, $data, $actor, $corrects): Prescription {
             $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+
+            if ($corrects === null && $customer->archived_at !== null) {
+                ApiError::make('customer', 'customer_archived');
+            }
 
             if ($corrects !== null && Prescription::query()->where('corrects_id', $corrects->id)->exists()) {
                 ApiError::make('prescription', 'already_corrected');

@@ -256,8 +256,20 @@ it('needs lines that fit the purpose', function (array $body, string $field, str
         ['lines' => [['eye' => 'od', 'kind' => 'spectacle', 'sph' => '-1.00', 'add' => '1.50']]], 'lines.0.add', 'add_not_allowed',
     ],
     'both monocular and binocular PD' => [
-        ['pd_binocular' => '62.0', 'lines' => [['eye' => 'od', 'kind' => 'spectacle', 'sph' => '-1.00', 'pd' => '31.0']]],
+        ['pd_binocular' => '62.0', 'lines' => [rxLine(['pd' => '31.0']), rxLine(['eye' => 'os', 'pd' => '31.0'])]],
         'pd_binocular', 'pd_conflict',
+    ],
+    'one monocular PD alone' => [['lines' => [rxLine(['pd' => '31.0']), rxLine(['eye' => 'os'])]], 'lines', 'pd_incomplete'],
+    'a contact line without the contact purpose' => [
+        ['lines' => [rxLine(), rxLine(['kind' => 'contact'])]], 'lines.1.kind', 'line_kind_mismatch',
+    ],
+    'a spectacle line with only the contact purpose' => [
+        ['purpose' => ['contact'], 'lines' => [rxLine(['kind' => 'contact']), rxLine(['eye' => 'os'])]],
+        'lines.1.kind', 'line_kind_mismatch',
+    ],
+    'an exam before the issue date' => [
+        ['source' => 'external', 'examiner_id' => null, 'doctor_name' => 'x', 'issued_on' => '2026-12-20', 'examined_on' => '2026-12-19'],
+        'examined_on', 'after_or_equal',
     ],
     'the same eye and kind twice' => [
         ['lines' => [['eye' => 'od', 'kind' => 'spectacle', 'sph' => '-1.00'], ['eye' => 'od', 'kind' => 'spectacle', 'sph' => '-1.25']]],
@@ -276,6 +288,52 @@ it('needs lines that fit the purpose', function (array $body, string $field, str
     'recall of 0 months' => [['recall_months' => 0], 'recall_months', 'between'],
     'recall of 61 months' => [['recall_months' => 61], 'recall_months', 'between'],
 ]);
+
+it('reports each PD error once, however many lines carry a PD', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+    $both = [rxLine(['pd' => '31.0']), rxLine(['eye' => 'os', 'pd' => '31.5'])];
+
+    rxRecord(['pd_binocular' => '62.0', 'lines' => $both])->assertUnprocessable()
+        ->assertJsonPath('errors', ['pd_binocular' => [['code' => 'pd_conflict', 'params' => []]]]);
+    rxRecord(['purpose' => ['distance', 'contact'], 'lines' => [rxLine(['pd' => '31.0']), rxLine(['kind' => 'contact'])]])
+        ->assertUnprocessable()->assertJsonPath('errors', ['lines' => [['code' => 'pd_incomplete', 'params' => []]]]);
+
+    rxRecord(['lines' => $both])->assertCreated()->assertJsonPath('data.lines.1.pd', '31.5');
+    rxRecord(['pd_binocular' => '62.0', 'lines' => [rxLine(), rxLine(['eye' => 'os'])]])->assertCreated();
+    $external = ['source' => 'external', 'examiner_id' => null, 'doctor_name' => 'x'];
+    rxRecord([...$external, 'issued_on' => '2026-12-20', 'examined_on' => '2026-12-20'])->assertCreated();
+});
+
+it('takes an ADD on a contact line for near vision', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+
+    rxRecord(['purpose' => ['near', 'contact'], 'lines' => [rxLine(), rxLine(['kind' => 'contact', 'add' => '1.50'])]])
+        ->assertCreated()->assertJsonPath('data.lines.1.add', '1.50');
+});
+
+it('records no new prescription for an archived customer, but corrects an existing one', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+    $existing = rxRecord()->assertCreated()->json('data.id');
+    $this->customer->update(['archived_at' => now()]);
+
+    expect(rxCode(rxRecord(), 'customer'))->toBe('customer_archived')
+        ->and(Prescription::query()->count())->toBe(1)
+        ->and(DB::table('document_sequences')->where('type', 'prescription')->value('next_number'))->toBe(2);
+
+    rxCorrect($existing)->assertCreated()->assertJsonPath('data.corrects_id', $existing);
+});
+
+it('lets a correction keep an examiner who can no longer be named, and checks a new one', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+    $original = rxRecord()->assertCreated()->json('data.id');
+    $this->examiner->update(['is_active' => false]);
+    $other = rxUser(['prescriptions.examine'], Branch::factory()->create());
+
+    expect(rxCode(rxCorrect($original, ['examiner_id' => $other->id]), 'examiner_id'))->toBe('examiner_not_eligible')
+        ->and(rxCode(rxRecord(), 'examiner_id'))->toBe('examiner_not_eligible');
+
+    rxCorrect($original)->assertCreated()->assertJsonPath('data.examiner.id', $this->examiner->id);
+});
 
 it('gives the range of a refused value', function () {
     $this->actingAs(rxUser(), 'sanctum');
@@ -340,8 +398,7 @@ it('never changes or removes a saved prescription', function () {
     foreach (['PUT', 'PATCH', 'DELETE'] as $method) {
         $response = $this->withHeader('X-Branch-Id', $this->branch->id)
             ->json($method, $this->tenantUrl("/api/prescriptions/{$id}"), rxBody());
-        expect($response->status())
-            ->toBeIn([404, 405]);
+        expect($response->status())->toBe(404);
     }
 
     expect(PrescriptionLine::query()->where('prescription_id', $id)->pluck('sph')->all())->toEqualCanonicalizing(['-2.25', '0.00'])
@@ -435,7 +492,6 @@ it('shows the last exam in the customer list and sorts by it', function () {
 });
 
 it('needs prescriptions.create and a branch', function () {
-    $this->actingAs(rxUser(['customers.view', 'customers.manage', 'prescriptions.examine']), 'sanctum');
     $prescription = Prescription::query()->findOrFail(
         $this->actingAs(rxUser(), 'sanctum')->withHeader('X-Branch-Id', $this->branch->id)
             ->postJson($this->tenantUrl('/api/customers/'.$this->customer->id.'/prescriptions'), rxBody())->json('data.id'),

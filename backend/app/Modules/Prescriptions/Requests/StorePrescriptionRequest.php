@@ -27,9 +27,13 @@ use Illuminate\Validation\Validator;
  * In-shop exams name an examiner allowed in the current branch (`examiner_not_eligible`); outside prescriptions name
  * the doctor. Lines follow OpticalRules, one per eye and kind (`distinct`), at least one (`lines_required`), with a
  * contact line for the contact purpose (`contact_line_required`) and a spectacle line for the others
- * (`spectacle_line_required`); ADD only for near, intermediate or progressive (`add_not_allowed`); monocular PDs or a
- * binocular one, not both (`pd_conflict`). The exam date defaults to the issue date of an outside prescription, else
- * today in Cairo; neither may be in the future.
+ * (`spectacle_line_required`), and no line of a kind no purpose asks for (`line_kind_mismatch`); ADD only for near,
+ * intermediate or progressive (`add_not_allowed`); both monocular PDs (else `pd_incomplete`) or a binocular one (not
+ * both: `pd_conflict`), or none. The exam date defaults to the issue date of an outside prescription, else today in
+ * Cairo; neither may be in the future, nor the exam before the issue.
+ *
+ * A correction may keep the original's examiner even if they could no longer be named (deactivated, moved, no longer
+ * examining, or the correction is made in another branch); naming someone else is checked as usual.
  */
 final class StorePrescriptionRequest extends FormRequest
 {
@@ -52,7 +56,10 @@ final class StorePrescriptionRequest extends FormRequest
             'doctor_name' => ['nullable', 'required_if:source,external', 'prohibited_if:source,in_shop', 'string', 'max:120'],
             'clinic_name' => ['nullable', 'prohibited_if:source,in_shop', 'string', 'max:120'],
             'issued_on' => ['nullable', 'prohibited_if:source,in_shop', 'date_format:Y-m-d', "before_or_equal:{$today}"],
-            'examined_on' => ['nullable', 'date_format:Y-m-d', "before_or_equal:{$today}"],
+            'examined_on' => [
+                'nullable', 'date_format:Y-m-d', "before_or_equal:{$today}",
+                ...(is_string($this->input('issued_on')) ? ['after_or_equal:issued_on'] : []),
+            ],
             'purpose' => ['required', 'array'],
             'purpose.*' => ['required', 'string', 'distinct', Rule::in(array_column(Purpose::cases(), 'value'))],
             'recall_months' => ['nullable', 'integer', 'between:1,60'],
@@ -137,6 +144,9 @@ final class StorePrescriptionRequest extends FormRequest
         ));
         $seen = [];
         $kinds = [];
+        $pdEyes = [];
+        $wantsSpectacle = array_filter($purposes, fn (Purpose $purpose): bool => $purpose->isSpectacle()) !== [];
+        $wantsContact = in_array(Purpose::Contact, $purposes, true);
 
         foreach ($lines as $i => $line) {
             $key = json_encode([$line['eye'] ?? null, $line['kind'] ?? null]);
@@ -150,17 +160,31 @@ final class StorePrescriptionRequest extends FormRequest
                 $validator->errors()->add("lines.{$i}.add", 'add_not_allowed');
             }
 
-            if (self::given($line['pd'] ?? null) && self::given($this->input('pd_binocular'))) {
-                $validator->errors()->add('pd_binocular', 'pd_conflict');
+            if (self::given($line['pd'] ?? null)) {
+                $pdEyes[] = $line['eye'] ?? null;
+            }
+
+            // Left to the purpose rules when no purpose is valid.
+            $kind = $line['kind'] ?? null;
+            if ($purposes !== [] && (
+                ($kind === LineKind::Contact->value && ! $wantsContact) || ($kind === LineKind::Spectacle->value && ! $wantsSpectacle)
+            )) {
+                $validator->errors()->add("lines.{$i}.kind", 'line_kind_mismatch');
             }
         }
 
-        if (in_array(Purpose::Contact, $purposes, true) && ! in_array(LineKind::Contact->value, $kinds, true)) {
+        // Each once, however many lines carry a PD.
+        if ($pdEyes !== [] && self::given($this->input('pd_binocular'))) {
+            $validator->errors()->add('pd_binocular', 'pd_conflict');
+        } elseif ($pdEyes !== [] && array_diff([Eye::Od->value, Eye::Os->value], $pdEyes) !== []) {
+            $validator->errors()->add('lines', 'pd_incomplete');
+        }
+
+        if ($wantsContact && ! in_array(LineKind::Contact->value, $kinds, true)) {
             $validator->errors()->add('lines', 'contact_line_required');
         }
 
-        $needsSpectacle = array_filter($purposes, fn (Purpose $purpose): bool => $purpose->isSpectacle()) !== [];
-        if ($needsSpectacle && ! in_array(LineKind::Spectacle->value, $kinds, true)) {
+        if ($wantsSpectacle && ! in_array(LineKind::Spectacle->value, $kinds, true)) {
             $validator->errors()->add('lines', 'spectacle_line_required');
         }
     }
@@ -170,6 +194,11 @@ final class StorePrescriptionRequest extends FormRequest
         $examiner = $this->input('examiner_id');
 
         if ($this->input('source') !== Source::InShop->value || ! is_string($examiner) || $validator->errors()->has('examiner_id')) {
+            return;
+        }
+
+        $original = $this->route('prescription');
+        if ($original instanceof Prescription && $original->examiner_id === $examiner) {
             return;
         }
 

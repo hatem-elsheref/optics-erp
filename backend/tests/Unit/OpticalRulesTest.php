@@ -44,6 +44,7 @@ dataset('optical table', [
     'CYL' => ['cyl', LineKind::Spectacle, '-10.00', '10.00', '-10.25', '10.25', '-0.30', 'MultipleOf', ['axis' => 90]],
     'AXIS' => ['axis', LineKind::Spectacle, 1, 180, 0, 181, 90.5, 'Integer', ['cyl' => '-1.00']],
     'ADD' => ['add', LineKind::Spectacle, '0.50', '4.00', '0.25', '4.25', '1.10', 'MultipleOf', []],
+    'ADD contact' => ['add', LineKind::Contact, '0.50', '4.00', '0.25', '4.25', '1.10', 'MultipleOf', []],
     'Prism' => ['prism', LineKind::Spectacle, '0.25', '10.00', '0.00', '10.25', '0.30', 'MultipleOf', ['prism_base' => 'in']],
     'PD mono' => ['pd', LineKind::Spectacle, '20.0', '40.0', '19.5', '40.5', '31.2', 'MultipleOf', []],
     'Height' => ['height', LineKind::Spectacle, '10.0', '40.0', '9.5', '40.5', '20.3', 'MultipleOf', []],
@@ -109,8 +110,9 @@ it('keeps spectacle and contact fields to their own kind', function () {
             ['add' => '1.00', 'prism' => '1.00', 'prism_base' => 'in', 'va' => '6/6', 'pd' => '31.0', 'height' => '20.0'],
             LineKind::Contact,
         ))
+        // ADD belongs to both: multifocal contact lenses.
         ->toBe([
-            'add' => ['Prohibited'], 'prism' => ['Prohibited'], 'prism_base' => ['Prohibited'],
+            'prism' => ['Prohibited'], 'prism_base' => ['Prohibited'],
             'va' => ['Prohibited'], 'pd' => ['Prohibited'], 'height' => ['Prohibited'],
         ]);
 });

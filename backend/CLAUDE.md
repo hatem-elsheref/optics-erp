@@ -29,7 +29,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `member_needs_mobile`, `already_in_family` (`params.family_id`), `already_member`, `not_member`, `holder_archived`,
   `customer_archived`, `try_again` (409: the rows changed while being read; send again),
   `examiner_not_eligible`, `lines_required`, `contact_line_required`, `spectacle_line_required`, `add_not_allowed`,
-  `pd_conflict`, `not_zero`, `already_corrected`,
+  `pd_conflict`, `pd_incomplete`, `line_kind_mismatch`, `not_zero`, `already_corrected`,
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
@@ -96,7 +96,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `App\Shared\Database\Immutable` (update/delete throw `LogicException('immutable')`; no PUT/PATCH/DELETE routes).
   Optical ranges/steps in `OpticalRules` (spec §7.4); values stored DECIMAL, returned as fixed-decimal strings. `in_shop`
   needs an `examiner_id` from `GET /api/examiners` (active, `prescriptions.examine`, in the branch or `branches.all`);
-  `external` needs `doctor_name`; `examined_on` defaults to `issued_on`, else today (Cairo), never future. Latest =
+  `external` needs `doctor_name`; `examined_on` defaults to `issued_on`, else today (Cairo), never future nor before
+  `issued_on`. A correction may keep the original's examiner even if no longer eligible. Both monocular PDs, or
+  binocular, or none (`pd_incomplete`, `pd_conflict`); a line's kind needs its purpose (`line_kind_mismatch`). No new
+  prescription for an archived customer (`customer_archived`, field `customer`); corrections allowed. Latest =
   `LatestPrescription` (max `examined_on`, then `created_at`, corrected ones out); `RefreshCustomerRecall` sets
   `next_exam_due_on` = latest + `recall_months` (default 12) under the customer row lock. Audit `prescription.created|
   corrected` (subject the prescription). Customer page: `latest_prescription {id, number, examined_on, source, purpose,
