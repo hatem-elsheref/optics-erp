@@ -150,7 +150,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
     subject_id, branch_id}, truncated}` (`audit.view`, the trail's visibility, newest first).
   - `branches_today[] {id, name, code, is_active, staff[], hours[], attention[]}` (`users.manage`): every active branch
     with `branches.all`, else the assigned ones (switched off included). `staff` = active people in reach working there
-    `{id, name, role {id, name}, first_login_at, last_login_at, failed_logins_today}` (today's `auth.login` /
+    `{id, name, role {id, slug, name}, first_login_at, last_login_at, failed_logins_today}` (today's `auth.login` /
     `auth.login_failed` about them); `hours` = `{hour 0–23, events, failed}` for hours with events (`audit.view`, else
     `[]`); `attention` = `failed_logins {count}` (≥3 in 24h, `audit.view`) and `password_reset_requests {count}` of that
     branch's people. An event counts for a branch through `branch_id` or `branch_ids`. Read in fixed queries: one

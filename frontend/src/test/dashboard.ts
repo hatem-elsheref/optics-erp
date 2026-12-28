@@ -99,7 +99,7 @@ function staff(id: string, name: string, role: string, firstUtc: string | null, 
   return {
     id,
     name,
-    role: { id: `${id}-role`, name: role },
+    role: { id: `${id}-role`, slug: `${id}-role`, name: role },
     first_login_at: at,
     last_login_at: at,
     failed_logins_today: failed,

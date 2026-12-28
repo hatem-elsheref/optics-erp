@@ -67,6 +67,8 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   (a list of permissions means any one of them).
 
 - The owner is whoever holds the system role (slug `owner`); the SPA tells by the slug, the backend by `is_system`.
+- A role's name is shown through `roleLabel(role, t)` (`@/lib/roles`): a starter role still under its seeded Arabic
+  name reads `roles.defaults.<slug>`; a renamed or shop-made role reads as stored. Branch names are always as stored.
 
 - Prescriptions (`src/features/prescriptions`): optical values stay text end to end. `optical.ts` (`FIELDS` ranges and
   steps, `normalize`, `canonical`, `step`, `delta`, `axisTurn`, `transpose`, `formatDiopter` with a real minus and

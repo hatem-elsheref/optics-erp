@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { label } from '@/lib/audit'
-import { useAllRoles } from '@/lib/roles'
+import { useAllRoles, roleLabel } from '@/lib/roles'
 import { cairoDay } from '@/lib/time'
 
 import { givesAllBranches } from './access'
@@ -45,7 +45,7 @@ export function UserOverview({ user }: { user: User }) {
         <dl className="divide-y">
           <Item term={t('users.phone')}>{user.phone ? <span dir="ltr">{user.phone}</span> : none}</Item>
           <Item term={t('users.username')}>{user.username ? <span dir="ltr">{user.username}</span> : none}</Item>
-          <Item term={t('users.role')}>{user.role.name}</Item>
+          <Item term={t('users.role')}>{roleLabel(user.role, t)}</Item>
           <Item term={t('users.lastLogin')}>
             <LastSeen at={user.last_login_at} />
           </Item>

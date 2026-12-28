@@ -33,7 +33,7 @@ export type Today = { first_event_at: string | null; events: DayEvent[]; truncat
 export type StaffToday = {
   id: string
   name: string
-  role: { id: string; name: string }
+  role: { id: string; slug: string; name: string }
   first_login_at: string | null
   last_login_at: string | null
   failed_logins_today: number

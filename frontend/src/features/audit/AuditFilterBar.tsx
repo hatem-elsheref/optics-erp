@@ -10,6 +10,7 @@ import { Avatar } from '@/components/layout/Avatar'
 import type { Branch } from '@/lib/branches'
 import { useAuth } from '@/lib/session'
 import { useAllUsers } from '@/lib/users'
+import { roleLabel } from '@/lib/roles'
 
 import type { AuditEvent, AuditFilters } from './api'
 import { EVENTS } from './events'
@@ -57,7 +58,7 @@ export function AuditFilterBar({ filters, branches, onChange, filtered, onClear,
               options={(users.data ?? []).map((user) => ({
                 value: user.id,
                 label: user.name,
-                hint: user.username ? `@${user.username}` : user.role?.name,
+                hint: user.username ? `@${user.username}` : user.role && roleLabel(user.role, t),
                 picture: <Avatar name={user.name} tone="neutral" className="size-6 text-[0.6875rem]" />,
               }))}
               onChange={(actor_id) => onChange({ actor_id })}

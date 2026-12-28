@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Avatar } from '@/components/layout/Avatar'
 import { useAuth } from '@/lib/session'
 import { cairoClock } from '@/lib/time'
+import { roleLabel } from '@/lib/roles'
 
 import type { StaffToday as Person } from '../../api'
 import { sortStaff } from './branchData'
@@ -61,7 +62,7 @@ export function StaffToday({ staff }: { staff: Person[] }) {
                   <bdi>{person.name}</bdi>
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  <bdi>{person.role.name}</bdi>
+                  <bdi>{roleLabel(person.role, t)}</bdi>
                 </span>
               </span>
               <Status person={person} />

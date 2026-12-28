@@ -1,5 +1,6 @@
 /** The role list, read by the roles screen and by the staff screen's role picker. Roles are tenant-wide. */
 import { useQuery } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 
 import { apiJson } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
@@ -27,3 +28,23 @@ export const useAllRoles = () =>
     queryKey: queryKeys.roles.list({ all: true }),
     queryFn: ({ signal }) => allPages((page) => listRoles(page, signal)),
   })
+
+/** The starter roles' names as seeded (backend `Permissions::starterRoles()`), by slug. */
+const SEEDED_NAMES: Record<string, string> = {
+  owner: 'المدير',
+  optometrist: 'أخصائي بصريات',
+  cashier: 'كاشير',
+  storekeeper: 'أمين مخزن',
+  lab_technician: 'فني معمل',
+}
+
+type DefaultRole = 'owner' | 'optometrist' | 'cashier' | 'storekeeper' | 'lab_technician'
+
+/**
+ * A role's name to show: a starter role still under its seeded (Arabic) name in the UI language, any other name as
+ * the shop stored it (a renamed starter role included).
+ */
+export function roleLabel(role: { slug?: string; name: string }, t: TFunction): string {
+  const slug = role.slug
+  return slug !== undefined && SEEDED_NAMES[slug] === role.name ? t(`roles.defaults.${slug as DefaultRole}`) : role.name
+}

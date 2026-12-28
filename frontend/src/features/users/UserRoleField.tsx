@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Field } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import type { Role } from '@/lib/roles'
+import { type Role, roleLabel } from '@/lib/roles'
 
 import { useUserAccess } from './access'
 import type { UserValues } from './schema'
@@ -32,7 +32,7 @@ export function UserRoleField({ control, roles, current }: Props) {
           placeholder={t('users.chooseRole')}
           options={offered.map((role) => ({
             value: role.id,
-            label: role.name,
+            label: roleLabel(role, t),
             hint: role.permissions.includes('*')
               ? t('roles.allPermissions')
               : t('roles.permissionCount', { count: role.permissions.length }),

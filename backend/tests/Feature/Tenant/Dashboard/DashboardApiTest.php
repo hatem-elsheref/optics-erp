@@ -389,7 +389,7 @@ it('lists each branch\'s active staff within reach, with how their sign-ins went
         ->and($staff[$mona->id])->toBe([
             'id' => $mona->id,
             'name' => $mona->name,
-            'role' => ['id' => $mona->role->id, 'name' => $mona->role->name],
+            'role' => ['id' => $mona->role->id, 'slug' => $mona->role->slug, 'name' => $mona->role->name],
             'first_login_at' => $first->occurred_at->toIso8601String(),
             'last_login_at' => $last->occurred_at->toIso8601String(),
             'failed_logins_today' => 2,

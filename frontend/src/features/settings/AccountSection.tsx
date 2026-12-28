@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/session'
+import { roleLabel } from '@/lib/roles'
 
 import { Group } from './Group'
 
@@ -21,7 +22,7 @@ export function AccountSection() {
             <bdi>{me.name}</bdi>
           </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            <bdi>{me.role.name}</bdi> · <bdi>{me.tenant.name}</bdi>
+            <bdi>{roleLabel(me.role, t)}</bdi> · <bdi>{me.tenant.name}</bdi>
           </p>
         </div>
         <Button asChild variant="outline">

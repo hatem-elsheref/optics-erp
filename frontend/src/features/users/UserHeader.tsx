@@ -6,7 +6,7 @@ import { Avatar } from '@/components/layout/Avatar'
 import { screens } from '@/components/layout/screens'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useAllRoles } from '@/lib/roles'
+import { useAllRoles, roleLabel } from '@/lib/roles'
 
 import { useUserAccess } from './access'
 import type { User } from './api'
@@ -29,7 +29,7 @@ export function UserHeader({ user, act, busy }: Props) {
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-extrabold tracking-tight">{user.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="outline">{user.role.name}</Badge>
+            <Badge tone="outline">{roleLabel(user.role, t)}</Badge>
             <Badge tone={user.is_active ? 'success' : 'neutral'} dot>
               {t(user.is_active ? 'users.active' : 'users.inactive')}
             </Badge>

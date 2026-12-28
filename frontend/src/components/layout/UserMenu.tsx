@@ -25,6 +25,7 @@ import { useAuth } from '@/lib/session'
 import { Kbd } from '@/components/ui/command'
 import { setAppearance, useAppearance, type Mode } from '@/lib/appearance'
 import { useLogout } from '@/lib/useSignOut'
+import { roleLabel } from '@/lib/roles'
 
 import { Avatar } from './Avatar'
 import { screens } from './screens'
@@ -55,7 +56,7 @@ export function UserMenu() {
         <Avatar name={me.name} />
         <span className="hidden min-w-0 text-start leading-tight md:block">
           <span className="block max-w-36 truncate text-sm font-medium">{me.name}</span>
-          <span className="block max-w-36 truncate text-xs text-muted-foreground">{me.role.name}</span>
+          <span className="block max-w-36 truncate text-xs text-muted-foreground">{roleLabel(me.role, t)}</span>
         </span>
         <ChevronDownIcon aria-hidden className="hidden size-4 text-muted-foreground md:block" />
       </DropdownMenuTrigger>
@@ -64,7 +65,7 @@ export function UserMenu() {
           <Avatar name={me.name} className="size-10 text-base" />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-bold">{me.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{me.role.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{roleLabel(me.role, t)}</p>
           </div>
         </div>
         <p className="mx-1 mb-1 flex items-center gap-2 rounded-lg bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">

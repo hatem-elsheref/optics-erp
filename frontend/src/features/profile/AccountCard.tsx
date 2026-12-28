@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Avatar } from '@/components/layout/Avatar'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/session'
+import { roleLabel } from '@/lib/roles'
 
 function Item({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -27,7 +28,7 @@ export function AccountCard() {
         <div className="min-w-0">
           <p className="truncate text-lg font-bold">{me.name}</p>
           <div className="mt-1 flex flex-wrap justify-center gap-1.5">
-            <Badge tone="outline">{me.role.name}</Badge>
+            <Badge tone="outline">{roleLabel(me.role, t)}</Badge>
           </div>
         </div>
       </div>

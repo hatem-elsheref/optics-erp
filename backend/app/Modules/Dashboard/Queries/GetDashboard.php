@@ -201,7 +201,7 @@ final class GetDashboard
                     ->map(fn (User $person): array => [
                         'id' => $person->id,
                         'name' => $person->name,
-                        'role' => ['id' => $person->role->id, 'name' => $person->role->name],
+                        'role' => ['id' => $person->role->id, 'slug' => $person->role->slug, 'name' => $person->role->name],
                         'first_login_at' => $logins[$person->id]['first'] ?? null,
                         'last_login_at' => $logins[$person->id]['last'] ?? null,
                         'failed_logins_today' => $logins[$person->id]['failed'] ?? 0,

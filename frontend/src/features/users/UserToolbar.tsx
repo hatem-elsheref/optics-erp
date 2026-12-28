@@ -5,7 +5,7 @@ import { ExportButton } from '@/components/data/ExportButton'
 import { FilterSelect } from '@/components/data/FilterSelect'
 import { SearchInput } from '@/components/data/SearchInput'
 import { useAllBranches } from '@/lib/branches'
-import { useAllRoles } from '@/lib/roles'
+import { useAllRoles, roleLabel } from '@/lib/roles'
 import { useAuth } from '@/lib/session'
 import type { useListParams } from '@/lib/useListParams'
 import { useTranslation } from 'react-i18next'
@@ -43,7 +43,7 @@ export function UserToolbar({ params, filtered, onClear, columns }: Props) {
           <FilterSelect
             label={t('users.role')}
             value={values.role_id}
-            options={roles.map((role) => ({ value: role.id, label: role.name }))}
+            options={roles.map((role) => ({ value: role.id, label: roleLabel(role, t) }))}
             onChange={(role_id) => update({ role_id })}
           />
           {branches.length > 1 && (

@@ -6,7 +6,7 @@ import type { Column } from '@/components/data/columns'
 import { RowActions } from '@/components/data/RowActions'
 import { Avatar } from '@/components/layout/Avatar'
 import { Badge } from '@/components/ui/badge'
-import { useAllRoles } from '@/lib/roles'
+import { useAllRoles, roleLabel } from '@/lib/roles'
 
 import { givesAllBranches } from './access'
 import type { User } from './api'
@@ -65,7 +65,7 @@ export function useUserColumns(
       id: 'role',
       header: t('users.role'),
       hideable: true,
-      cell: (user) => <Badge tone="outline">{user.role.name}</Badge>,
+      cell: (user) => <Badge tone="outline">{roleLabel(user.role, t)}</Badge>,
     },
     {
       id: 'branches',

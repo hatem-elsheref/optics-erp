@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { roleLabel } from '@/lib/roles'
 
 import type { Role } from './api'
 import { useDeleteRole } from './hooks'
@@ -36,7 +37,7 @@ export function DeleteRoleDialog({ role, onClose, returnFocus }: Props) {
         }}
       >
         <DialogHeader>
-          <DialogTitle>{t('roles.deleteTitle', { name: role.name })}</DialogTitle>
+          <DialogTitle>{t('roles.deleteTitle', { name: roleLabel(role, t) })}</DialogTitle>
           <DialogDescription>{t('roles.deleteBody')}</DialogDescription>
         </DialogHeader>
         {remove.isError && (

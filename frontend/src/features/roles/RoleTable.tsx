@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Column } from '@/components/data/columns'
 import { RowActions, type RowAction } from '@/components/data/RowActions'
 import { Badge } from '@/components/ui/badge'
+import { roleLabel } from '@/lib/roles'
 
 import { useRoleAccess } from './access'
 import type { Role } from './api'
@@ -53,7 +54,7 @@ export function useRoleColumns({ onOpen, onDelete }: Handlers): Column<Role>[] {
           >
             {role.is_system ? <LockIcon className="size-4" /> : <ShieldIcon className="size-4" />}
           </span>
-          <span className="font-medium">{role.name}</span>
+          <span className="font-medium">{roleLabel(role, t)}</span>
           {role.is_system && <Badge tone="outline">{t('roles.system')}</Badge>}
         </div>
       ),
@@ -82,7 +83,7 @@ export function useRoleColumns({ onOpen, onDelete }: Handlers): Column<Role>[] {
       header: t('roles.actions'),
       srHeader: true,
       className: 'w-12 px-2 text-end',
-      cell: (role) => <RowActions label={t('list.rowActions', { name: role.name })} actions={actions(role)} />,
+      cell: (role) => <RowActions label={t('list.rowActions', { name: roleLabel(role, t) })} actions={actions(role)} />,
     },
   ]
 }

@@ -8,6 +8,7 @@ import { RelativeTime } from '@/components/RelativeTime'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/tooltip'
+import { roleLabel } from '@/lib/roles'
 
 import type { PasswordRequest } from './api'
 import { BranchChips } from './BranchChips'
@@ -46,7 +47,7 @@ export function useRequestColumns({ setTemporary, askDismiss }: Actions): Column
       id: 'role',
       header: t('users.role'),
       hideBelow: 'md',
-      cell: ({ user }) => <Badge tone="outline">{user.role.name}</Badge>,
+      cell: ({ user }) => <Badge tone="outline">{roleLabel(user.role, t)}</Badge>,
     },
     {
       id: 'branches',
