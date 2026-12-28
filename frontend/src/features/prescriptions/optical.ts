@@ -45,9 +45,9 @@ export function fromUnits(units: number, places: number): string {
   return places === 0 ? `${sign}${digits}` : `${sign}${digits.slice(0, -places)}.${digits.slice(-places)}`
 }
 
-/** "+1.50", "−2.25" (a real minus), "PL" for plano; an em dash when not given. */
+/** "+1.50", "−2.25" (a real minus), "PL" for plano; empty when not given (a dash would read as a minus). */
 export function formatDiopter(value: string | null): string {
-  if (value === null || value === '') return '—'
+  if (value === null || value === '') return ''
   const units = toUnits(value, placesOf(value))
   if (units === null) return value
   if (units === 0) return 'PL'
@@ -61,9 +61,9 @@ export function formatChange(value: string): string {
   return units > 0 ? `+${value.replace(/^\+/, '')}` : `${MINUS}${value.slice(1)}`
 }
 
-/** A value with its sign as the field shows it ("+1.50" for diopters), else as it is. */
+/** A value with its sign as the field shows it ("+1.50" for diopters), else as it is; empty when not given. */
 export function displayValue(field: OpticalField, value: string | null): string {
-  if (value === null) return '—'
+  if (value === null) return ''
   if (field === 'axis') return `${value}°`
   return FIELDS[field].signed ? formatDiopter(value) : value
 }
@@ -153,6 +153,14 @@ export function addMonths(date: string, months: number): string {
   const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
   target.setUTCDate(Math.min(day, last))
   return target.toISOString().slice(0, 10)
+}
+
+/** Whole years from a bare birth date to a bare date (the birthday counts on its day), as the server counts age. */
+export function ageOn(birthDate: string, date: string): number {
+  const [birthYear, birthMonth, birthDay] = birthDate.split('-').map(Number) as [number, number, number]
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  const before = month < birthMonth || (month === birthMonth && day < birthDay)
+  return year - birthYear - (before ? 1 : 0)
 }
 
 /** "2 نوفمبر 2027" / "2 November 2027": a bare date with its year, Latin digits. */

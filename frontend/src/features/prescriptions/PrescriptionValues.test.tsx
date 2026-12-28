@@ -135,3 +135,63 @@ describe('a correction', () => {
     expect(sent[0]!.body.examiner_id).toBe('u7')
   })
 })
+
+describe('multifocal contact lenses', () => {
+  it('sends an ADD typed on a contact line when only contact lenses are asked for', async () => {
+    const sent = rxSaves()
+    const { user } = await open()
+    await user.click(screen.getByRole('button', { name: ar.prescriptions.purposes.distance }))
+    await user.click(screen.getByRole('button', { name: ar.prescriptions.purposes.contact }))
+    await user.click(tab('contact'))
+    await user.type(cell('sph', 'od'), '-1')
+    await user.type(cell('add', 'od'), '2')
+    await user.click(screen.getByRole('button', { name: f.save }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body.purpose).toEqual(['contact'])
+    expect(sent[0]!.body.lines).toEqual([{ eye: 'od', kind: 'contact', sph: '-1.00', add: '2.00' }])
+  })
+
+  it('refuses an ADD on glasses for distance alone, but not on the contact line beside it', async () => {
+    const sent = rxSaves()
+    const { user } = await open()
+    await user.click(screen.getByRole('button', { name: ar.prescriptions.purposes.contact }))
+    await user.type(cell('sph', 'od'), '-1')
+    await user.type(cell('add', 'od'), '2')
+    await user.click(tab('contact'))
+    await user.type(cell('sph', 'od'), '-1')
+    await user.type(cell('add', 'od'), '2')
+    await user.click(screen.getByRole('button', { name: f.save }))
+
+    await waitFor(() => expect(tab('spectacle').getAttribute('aria-selected')).toBe('true'))
+    expect(tab('spectacle').textContent).toContain(f.tabHasErrors)
+    expect(tab('contact').textContent).not.toContain(f.tabHasErrors)
+    expect(sent).toHaveLength(0)
+  })
+
+  it('keeps a contact line ADD through a correction', async () => {
+    showPrescription(
+      rxFull({
+        id: 'p1',
+        purpose: ['contact'],
+        pd_binocular: null,
+        lines: [
+          rxLine({ eye: 'od', kind: 'contact', sph: '-1.00', add: '2.00', bc: '8.60' }),
+          rxLine({ eye: 'os', kind: 'contact', sph: '-1.25', add: '2.00', bc: '8.60' }),
+        ],
+      }),
+    )
+    const sent = rxSaves()
+    const { user } = await open('/prescriptions/p1/correct')
+    await waitFor(() => expect(picker(f.examiner).textContent).toContain('د. سامي'))
+    await user.click(tab('contact'))
+    await waitFor(() => expect(cell('add', 'od').value).toBe('+2.00'))
+    await user.click(screen.getByRole('button', { name: f.save }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.body.lines).toEqual([
+      { eye: 'od', kind: 'contact', sph: '-1.00', add: '2.00', bc: '8.60' },
+      { eye: 'os', kind: 'contact', sph: '-1.25', add: '2.00', bc: '8.60' },
+    ])
+  })
+})

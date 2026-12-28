@@ -280,7 +280,7 @@ Card surface, hairline, 14px radius, 16 to 20px padding. A KPI tile is label, ic
 ### Data table
 
 - A card with a hairline and 12px radius; a sticky muted header (44px, caption semibold) and 48px rows with hairlines and a muted hover. A selected row has a faint teal fill.
-- People lead with an avatar and two lines (name, handle). Missing values are an em dash in quiet ink.
+- People lead with an avatar and two lines (name, handle). Missing values are an em dash in quiet ink, except clinical (optical) values: those are an empty cell with a screen-reader-only "empty" (`EmptyValue`), since a dash reads as a minus, above all on black-and-white paper.
 - Sortable columns use `SortableHead` (arrow plus `aria-sort`).
 - Row actions sit behind one ⋮ menu (`RowActions`) in the last column; destructive items are coral, set apart by a separator, and confirmed in a dialog. An editable row is focusable and Enter edits it.
 - While new results load, the old rows stay at 60 percent opacity.

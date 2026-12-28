@@ -41,7 +41,7 @@ describe('the exam card', () => {
     expect(card.getByText('RX-MAA-2026-000004')).toBeTruthy()
     expect(card.getByText('أحمد محمود')).toBeTruthy()
     expect(card.getByText('C-2026-000001')).toBeTruthy()
-    expect(await card.findByText('41 سنة')).toBeTruthy()
+    expect(await card.findByText(p.ageNow.replace('{{age}}', '41 سنة'))).toBeTruthy()
     expect(card.getByText('د. سامي')).toBeTruthy()
     expect(card.getByText('\u22122.00')).toBeTruthy()
     expect(card.getByText('PL')).toBeTruthy()
@@ -89,6 +89,58 @@ describe('the exam card', () => {
       expect(head.textContent).toBe(heading)
       expect(alignOf(head)).toBe(alignOf(cell))
     }
+  })
+
+  it('marks a corrected card, on paper too, with the prescription that replaced it', async () => {
+    showPrescription(rxFull({ id: 'p1', corrected_by: { id: 'p2', number: 'RX-MAA-2026-000005' } }))
+    renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })
+    const article = await screen.findByRole('article', { name: p.title })
+    const banner = within(article).getByRole('note')
+    expect(banner.textContent).toBe(p.correctedBanner.replace('{{number}}', '\u2068RX-MAA-2026-000005\u2069'))
+    expect(banner.closest('[data-print="hide"]')).toBeNull()
+    expect(within(article).queryByText(/RX-MAA-2026-000004.*تصحيح/)).toBeNull()
+  })
+
+  it('says which prescription a correction corrects', async () => {
+    showPrescription(
+      rxFull({
+        id: 'p2',
+        number: 'RX-MAA-2026-000005',
+        corrects_id: 'p1',
+        corrects: { id: 'p1', number: 'RX-MAA-2026-000004' },
+      }),
+    )
+    renderApp(<AppRoutes />, { route: '/prescriptions/p2/print' })
+    const card = within(await screen.findByRole('article', { name: p.title }))
+    expect(card.getByText(p.corrects.replace('{{number}}', '\u2068RX-MAA-2026-000004\u2069'))).toBeTruthy()
+    expect(card.queryByRole('note')).toBeNull()
+  })
+
+  it('gives the age on the exam date, not today', async () => {
+    showCustomer(customerOf({ id: 'c1', name: 'أحمد محمود', birth_date: '1985-11-03', age: 41 }))
+    showPrescription(rxFull({ id: 'p1', examined_on: '2026-11-02' }))
+    renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })
+    const card = within(await screen.findByRole('article', { name: p.title }))
+    expect(await card.findByText('40 سنة')).toBeTruthy()
+    expect(card.queryByText(/41/)).toBeNull()
+  })
+
+  it("says the age is today's when the birth date is not known", async () => {
+    showPrescription(rxFull({ id: 'p1' }))
+    renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })
+    const card = within(await screen.findByRole('article', { name: p.title }))
+    expect(await card.findByText(p.ageNow.replace('{{age}}', '41 سنة'))).toBeTruthy()
+  })
+
+  it('leaves values not given empty on paper, with a word for screen readers', async () => {
+    showPrescription(rxFull({ id: 'p1', lines: [rxLine({ eye: 'od', sph: '-2.00', cyl: '-0.50', axis: 90 })] }))
+    renderApp(<AppRoutes />, { route: '/prescriptions/p1/print' })
+    const table = within(await screen.findByRole('article', { name: p.title })).getByRole('table')
+    expect(table.textContent).not.toMatch(/[—–-]/)
+    const os = within(table).getByRole('row', { name: new RegExp(ar.prescriptions.eyesShort.os) })
+    const cells = within(os).getAllByRole('cell')
+    expect(cells.map((cell) => cell.textContent)).toEqual(cells.map(() => ar.common.empty))
+    for (const cell of cells) expect(cell.firstElementChild!.className).toContain('sr-only')
   })
 
   it('names the doctor and clinic of an outside prescription', async () => {

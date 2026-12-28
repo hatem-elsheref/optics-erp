@@ -47,6 +47,9 @@ final class PrescriptionResource extends JsonResource
             'pd_binocular' => OpticalRules::format($prescription->pd_binocular),
             'notes' => $prescription->notes,
             'corrects_id' => $prescription->corrects_id,
+            'corrects' => $prescription->corrects === null
+                ? null
+                : ['id' => $prescription->corrects->id, 'number' => $prescription->corrects->number],
             'corrected_by' => $prescription->correction === null
                 ? null
                 : ['id' => $prescription->correction->id, 'number' => $prescription->correction->number],
@@ -60,7 +63,8 @@ final class PrescriptionResource extends JsonResource
     }
 
     /**
-     * The short form of the customer's page: the latest card. Needs `lines`.
+     * The short form of the customer's page: the latest card, and the PD baseline of the next one (the binocular PD
+     * here, the monocular ones on the lines). Needs `lines`.
      *
      * @return array<string, mixed>
      */
@@ -72,6 +76,7 @@ final class PrescriptionResource extends JsonResource
             'examined_on' => $prescription->examined_on->toDateString(),
             'source' => $prescription->source->value,
             'purpose' => $prescription->purpose,
+            'pd_binocular' => OpticalRules::format($prescription->pd_binocular),
             'lines' => self::lines($prescription, $request),
         ];
     }

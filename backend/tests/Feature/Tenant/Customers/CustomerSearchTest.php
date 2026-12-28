@@ -113,6 +113,25 @@ it('finds a customer by the start of their code, exact codes first', function ()
     expect(customersFound('C-2027-000001', '&sort=name'))->toBe(['Second', 'C-2027-000001 namesake']);
 });
 
+it('finds a customer by the number part of their code, with or without the year and the zeros', function (string $q) {
+    Customer::factory()->create(['name' => 'Wanted', 'code' => 'C-2026-000123', 'mobile' => '01099990000']);
+    Customer::factory()->create(['name' => 'Longer', 'code' => 'C-2026-001234', 'mobile' => '01099990001']);
+    Customer::factory()->create(['name' => 'Other year', 'code' => 'C-2025-000124', 'mobile' => '01099990002']);
+
+    expect(customersFound($q))->toBe(['Wanted']);
+})->with(['000123', '123', '0123', '2026-000123', '2026-123', '١٢٣']);
+
+it('finds the number part in every year, exact code first', function () {
+    Customer::factory()->create(['name' => 'Last year', 'code' => 'C-2025-000123']);
+    Customer::factory()->create(['name' => 'This year', 'code' => 'C-2026-000123']);
+    Customer::factory()->create(['name' => 'Phone', 'code' => 'C-2026-000999', 'mobile' => '01000012345']);
+
+    expect(customersFound('123', '&sort=name'))->toBe(['Last year', 'This year'])
+        ->and(customersFound('2025-000123'))->toBe(['Last year'])
+        ->and(customersFound('0001234', '&sort=name'))->toBe(['Phone'])
+        ->and(customersFound('12'))->toBe([]);
+});
+
 it('brings the whole family when one member matches by phone, exact phone matches first', function () {
     $holder = Customer::factory()->create(['name' => 'Hassan', 'mobile' => '01011112222']);
     $family = Family::query()->create(['holder_customer_id' => $holder->id]);

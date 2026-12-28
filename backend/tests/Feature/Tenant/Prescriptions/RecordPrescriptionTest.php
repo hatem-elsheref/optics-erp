@@ -311,6 +311,27 @@ it('takes an ADD on a contact line for near vision', function () {
         ->assertCreated()->assertJsonPath('data.lines.1.add', '1.50');
 });
 
+it('takes an ADD on a contact line for contact lenses alone (multifocal), and keeps it through a correction', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+    $contact = fn (string $eye) => ['eye' => $eye, 'kind' => 'contact', 'sph' => '-1.00', 'add' => '2.00', 'bc' => '8.60'];
+
+    $id = rxRecord(['purpose' => ['contact'], 'lines' => [$contact('od'), $contact('os')]])
+        ->assertCreated()->assertJsonPath('data.lines.0.add', '2.00')->assertJsonPath('data.lines.1.add', '2.00')->json('data.id');
+
+    rxCorrect($id, ['purpose' => ['contact'], 'lines' => [$contact('od'), $contact('os')]])
+        ->assertCreated()->assertJsonPath('data.lines.0.add', '2.00');
+});
+
+it('still refuses an ADD on a spectacle line when only distance and contact lenses are asked for', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+
+    expect(rxCode(rxRecord(['purpose' => ['distance', 'contact'], 'lines' => [
+        rxLine(['add' => '1.50']), rxLine(['kind' => 'contact', 'add' => '1.50']),
+    ]]), 'lines.0.add'))->toBe('add_not_allowed')
+        ->and(rxRecord(['purpose' => ['distance', 'contact'], 'lines' => [rxLine(), rxLine(['kind' => 'contact', 'add' => '1.50'])]])
+            ->assertCreated()->json('data.lines.1.add'))->toBe('1.50');
+});
+
 it('records no new prescription for an archived customer, but corrects an existing one', function () {
     $this->actingAs(rxUser(), 'sanctum');
     $existing = rxRecord()->assertCreated()->json('data.id');
@@ -468,6 +489,20 @@ it('keeps the latest prescription when an older outside one is entered later', f
     $sameDay = rxRecord(['examined_on' => '2026-12-01', 'recall_months' => 3])->assertCreated()->json('data.id');
     expect(app(LatestPrescription::class)->for($this->customer)?->id)->toBe($sameDay)
         ->and($this->customer->refresh()->next_exam_due_on?->toDateString())->toBe('2027-03-01');
+});
+
+it('gives the PD baseline in the customer\'s latest prescription', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+    rxRecord(['pd_binocular' => '63.5'])->assertCreated();
+    $show = fn () => $this->getJson($this->tenantUrl('/api/customers/'.$this->customer->id))->assertOk();
+
+    $show()->assertJsonPath('data.latest_prescription.pd_binocular', '63.5');
+
+    $this->travel(1)->minutes();
+    rxRecord(['lines' => [rxLine(['pd' => '31.0']), rxLine(['eye' => 'os', 'pd' => '32.5'])]])->assertCreated();
+    $show()->assertJsonPath('data.latest_prescription.pd_binocular', null)
+        ->assertJsonPath('data.latest_prescription.lines.0.pd', '31.0')
+        ->assertJsonPath('data.latest_prescription.lines.1.pd', '32.5');
 });
 
 it('shows the last exam in the customer list and sorts by it', function () {

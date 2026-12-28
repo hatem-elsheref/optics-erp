@@ -96,7 +96,7 @@ export function PrescriptionForm({ customer, original }: Props) {
             tab={rx.tab}
             onTab={rx.setTab}
             baseline={baseline}
-            baselinePd={original ? original.pd_binocular : undefined}
+            baselinePd={original ? original.pd_binocular : customer.latest_prescription?.pd_binocular}
           />
         </Card>
         <Card title={t('prescriptions.form.more')}>

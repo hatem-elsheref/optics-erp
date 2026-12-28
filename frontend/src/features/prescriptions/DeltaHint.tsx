@@ -44,7 +44,7 @@ export function DeltaHint({ id, field, previous, current }: Props) {
       className="flex flex-wrap items-center justify-center gap-x-1.5 text-xs text-muted-foreground tabular-nums"
     >
       <span>{t('prescriptions.form.before')}</span>
-      <span dir="ltr">{displayValue(field, previous)}</span>
+      {previous === null ? <span>{t('common.empty')}</span> : <span dir="ltr">{displayValue(field, previous)}</span>}
       {change !== null && (
         <span
           dir="ltr"

@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import i18n from '@/i18n'
 
-import { addMonths, canonical, delta, formatChange, formatDiopter, normalize, step, transpose } from './optical'
+import {
+  addMonths,
+  ageOn,
+  canonical,
+  delta,
+  displayValue,
+  formatChange,
+  formatDiopter,
+  normalize,
+  step,
+  transpose,
+} from './optical'
 import { emptyLine, prescriptionSchema, type PrescriptionFormValues } from './schema'
 
 describe('formatDiopter', () => {
@@ -11,7 +22,23 @@ describe('formatDiopter', () => {
     expect(formatDiopter('-2.25')).toBe('\u22122.25')
     expect(formatDiopter('0.00')).toBe('PL')
     expect(formatDiopter('-0.00')).toBe('PL')
-    expect(formatDiopter(null)).toBe('—')
+  })
+
+  it('leaves a value not given empty, never a dash that prints like a minus', () => {
+    expect(formatDiopter(null)).toBe('')
+    expect(formatDiopter('')).toBe('')
+    expect(displayValue('sph', null)).toBe('')
+    expect(displayValue('axis', null)).toBe('')
+    expect(displayValue('pd_binocular', null)).toBe('')
+  })
+})
+
+describe('ageOn', () => {
+  it('counts whole years up to the day, birthdays on the day itself', () => {
+    expect(ageOn('1985-11-03', '2026-11-02')).toBe(40)
+    expect(ageOn('1985-11-02', '2026-11-02')).toBe(41)
+    expect(ageOn('2000-02-29', '2025-02-28')).toBe(24)
+    expect(ageOn('2000-02-29', '2025-03-01')).toBe(25)
   })
 })
 

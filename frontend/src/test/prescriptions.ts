@@ -69,6 +69,7 @@ export const rxFull = (over: Partial<Prescription> = {}): Prescription => ({
   customer: { id: 'c1', code: 'C-2026-000001', name: 'أحمد محمود' },
   recorded_by: { id: 'u1', name: 'منى' },
   corrected_by: null,
+  corrects: null,
   attachments: [],
   ...over,
 })

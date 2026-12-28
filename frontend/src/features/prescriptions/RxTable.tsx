@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { EmptyValue } from '@/components/ui/empty-value'
 import { cn } from '@/lib/utils'
 
 import type { Line } from './api'
@@ -24,7 +25,7 @@ function columnsOf(kind: Kind, lines: Line[]): Column[] {
 
 function Cell({ column, value }: { column: Column; value: string | number | null }) {
   const { t } = useTranslation()
-  if (value === null) return <span className="text-muted-foreground">—</span>
+  if (value === null) return <EmptyValue />
   if (column === 'prism_base') return <>{t(`prescriptions.bases.${value as 'in'}`)}</>
   if (column === 'va' || column === 'brand') return <bdi>{value}</bdi>
   return <>{displayValue(column as OpticalField, String(value))}</>
@@ -38,7 +39,7 @@ type Props = {
   className?: string
 }
 
-/** One kind's two eyes as a small left-to-right table: a row per eye, a column per value; a value not given is an em dash. */
+/** One kind's two eyes as a small left-to-right table: a row per eye, a column per value; a value not given is an empty cell. */
 export function RxTable({ kind, lines, transposed, className }: Props) {
   const { t, i18n } = useTranslation()
   const ofKind = lines.filter((line) => line.kind === kind)

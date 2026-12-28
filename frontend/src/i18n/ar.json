@@ -19,7 +19,8 @@
     "deleted": "تم الحذف.",
     "shown": "المعروض: {{count}}",
     "undo": "تراجع",
-    "undone": "تم التراجع"
+    "undone": "تم التراجع",
+    "empty": "فارغ"
   },
   "home": {
     "greeting": {
@@ -686,7 +687,8 @@
         "created": "إضافة عميل",
         "updated": "تعديل عميل",
         "archived": "أرشفة عميل",
-        "restored": "استعادة عميل"
+        "restored": "استعادة عميل",
+        "exported": "تصدير قائمة العملاء"
       },
       "family": {
         "member_added": "إضافة فرد للعائلة",
@@ -1526,11 +1528,14 @@
     },
     "print": {
       "title": "كارت الكشف",
+      "correctedBanner": "مُصحَّحة — استُبدلت بالوصفة {{number}} (لا تُستخدم)",
+      "corrects": "تصحيح للوصفة {{number}}",
       "print": "طباعة",
       "back": "رجوع",
       "customer": "العميل",
       "code": "الكود",
       "age": "السن",
+      "ageNow": "{{age}} (السن الحالي)",
       "examiner": "الفاحص",
       "doctor": "الطبيب",
       "clinic": "العيادة",

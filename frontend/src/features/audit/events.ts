@@ -22,6 +22,7 @@ export const EVENTS = [
   'customer.updated',
   'customer.archived',
   'customer.restored',
+  'customer.exported',
   'family.member_added',
   'family.member_moved',
   'family.member_removed',

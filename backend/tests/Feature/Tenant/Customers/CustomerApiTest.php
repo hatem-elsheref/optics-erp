@@ -495,3 +495,23 @@ it('exports the list with its filters as CSV', function () {
     expect(customerCsv()[0][0])->toBe('الكود');
     expect($family->id)->toBeString();
 });
+
+it('records each export in the trail: the filters and the row count, never a phone number', function () {
+    $clerk = customerClerk();
+    $this->actingAs($clerk, 'sanctum');
+    customerFamily();
+    Customer::factory()->create(['name' => 'Archived', 'archived_at' => now()]);
+
+    customerCsv('?sort=name&has_family=1&q=%D8%AD%D8%B3%D9%86');
+    customerCsv('?q=01011112222'); // the holder, and the child through the family
+
+    $events = AuditEvent::query()->where('event', 'customer.exported')->orderBy('occurred_at')->orderBy('id')->get();
+    expect($events)->toHaveCount(2)
+        ->and($events[0]->actor_id)->toBe($clerk->id)
+        // Stored as JSON, which keeps no key order.
+        ->and($events[0]->data)->toEqual([
+            'filters' => ['q' => 'حسن', 'has_family' => true, 'archived' => false, 'sort' => 'name'], 'rows' => 2,
+        ])
+        ->and($events[1]->data)->toEqual(['filters' => ['q' => '[number]', 'archived' => false, 'sort' => '-created_at'], 'rows' => 2])
+        ->and(json_encode($events[1]->data))->not->toContain('1011112222');
+});

@@ -19,7 +19,8 @@
     "deleted": "Deleted.",
     "shown": "Showing {{count}}",
     "undo": "Undo",
-    "undone": "Undone"
+    "undone": "Undone",
+    "empty": "empty"
   },
   "home": {
     "greeting": {
@@ -686,7 +687,8 @@
         "created": "Customer added",
         "updated": "Customer edited",
         "archived": "Customer archived",
-        "restored": "Customer restored"
+        "restored": "Customer restored",
+        "exported": "Customer list exported"
       },
       "family": {
         "member_added": "Family member added",
@@ -1526,11 +1528,14 @@
     },
     "print": {
       "title": "Exam card",
+      "correctedBanner": "Corrected — replaced by {{number}} (do not use)",
+      "corrects": "Corrects {{number}}",
       "print": "Print",
       "back": "Back",
       "customer": "Customer",
       "code": "Code",
       "age": "Age",
+      "ageNow": "{{age}} (current age)",
       "examiner": "Examiner",
       "doctor": "Doctor",
       "clinic": "Clinic",

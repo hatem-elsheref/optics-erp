@@ -1,8 +1,9 @@
+import { TriangleAlertIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CustomerBrief, Prescription } from './api'
-import { addMonths, displayValue, fullDate } from './optical'
+import { addMonths, ageOn, displayValue, fullDate } from './optical'
 import { QrCode } from './QrCode'
 import { RxTable } from './RxTable'
 import { KINDS } from './schema'
@@ -18,9 +19,24 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 
 type Props = { prescription: Prescription; customer: CustomerBrief | undefined; shop: string }
 
+/** A prescription number inside a sentence, kept whole and left to right in Arabic too (Unicode isolates). */
+const isolated = (number: string) => `\u2068${number}\u2069`
+
+/** The age on the exam date from the birth date; else today's age, said to be today's; else a dash. */
+function Age({ customer, on }: { customer: CustomerBrief | undefined; on: string }) {
+  const { t } = useTranslation()
+  if (customer?.birth_date) return <>{t('customers.page.years', { count: ageOn(customer.birth_date, on) })}</>
+  if (customer?.age != null) {
+    return <>{t('prescriptions.print.ageNow', { age: t('customers.page.years', { count: customer.age }) })}</>
+  }
+  return <>—</>
+}
+
 /**
  * The A5 exam card, as paper in every theme (`.paper`): shop and branch, number and date, the customer with a QR of
- * their code, who examined or prescribed, the OD/OS values, PD, purpose, next exam and notes. In the UI language.
+ * their code (age on the exam date), who examined or prescribed, the OD/OS values, PD, purpose, next exam and notes.
+ * In the UI language. A corrected card says so above everything, in black and white too, with the prescription that
+ * replaced it; a correction names the one it corrects.
  */
 export function PrintCard({ prescription: rx, customer, shop }: Props) {
   const { t, i18n } = useTranslation()
@@ -43,12 +59,28 @@ export function PrintCard({ prescription: rx, customer, shop }: Props) {
         </div>
         <div className="text-end">
           <p className="text-sm font-bold">{t('prescriptions.print.title')}</p>
-          <p dir="ltr" className="font-mono text-xs">
-            {rx.number}
+          {/* The number reads left to right but lines up with the page's end, as the lines around it. */}
+          <p className="font-mono text-xs">
+            <span dir="ltr">{rx.number}</span>
           </p>
           <p className="text-xs text-muted-foreground">{fullDate(i18n.language, rx.examined_on)}</p>
+          {rx.corrects && (
+            <p className="text-xs font-bold">
+              {t('prescriptions.print.corrects', { number: isolated(rx.corrects.number) })}
+            </p>
+          )}
         </div>
       </header>
+
+      {rx.corrected_by && (
+        <p
+          role="note"
+          className="flex items-center gap-2.5 rounded border-2 border-current px-3 py-2.5 text-base font-extrabold"
+        >
+          <TriangleAlertIcon aria-hidden className="size-5 shrink-0" />
+          {t('prescriptions.print.correctedBanner', { number: isolated(rx.corrected_by.number) })}
+        </p>
+      )}
 
       <section className="flex items-start justify-between gap-4">
         <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-3">
@@ -61,7 +93,7 @@ export function PrintCard({ prescription: rx, customer, shop }: Props) {
             </span>
           </Item>
           <Item label={t('prescriptions.print.age')}>
-            {customer?.age != null ? t('customers.page.years', { count: customer.age }) : '—'}
+            <Age customer={customer} on={rx.examined_on} />
           </Item>
           {rx.source === 'in_shop' ? (
             <Item label={t('prescriptions.print.examiner')}>

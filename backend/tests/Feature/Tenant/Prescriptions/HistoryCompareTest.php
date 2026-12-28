@@ -186,6 +186,7 @@ it('shows one prescription with its customer, lines, correction and standing att
         ->assertJsonPath('data.recorded_by', ['id' => $this->viewer->id, 'name' => 'Viewer'])
         ->assertJsonPath('data.examiner', null)
         ->assertJsonPath('data.corrects_id', null)
+        ->assertJsonPath('data.corrects', null)
         ->assertJsonPath('data.corrected_by', ['id' => $correction->id, 'number' => $correction->number])
         ->assertJsonPath('data.lines.0.sph', '-2.25')
         ->assertJsonPath('data.lines.0.cyl', '-0.50')
@@ -197,7 +198,8 @@ it('shows one prescription with its customer, lines, correction and standing att
         ]);
 
     expect($response->getContent())->not->toContain('secret-path');
-    $this->getJson($this->tenantUrl("/api/prescriptions/{$correction->id}"))->assertOk()->assertJsonPath('data.corrects_id', $original->id);
+    $this->getJson($this->tenantUrl("/api/prescriptions/{$correction->id}"))->assertOk()->assertJsonPath('data.corrects_id', $original->id)
+        ->assertJsonPath('data.corrects', ['id' => $original->id, 'number' => $original->number]);
     $this->getJson($this->tenantUrl('/api/prescriptions/'.str()->ulid()))->assertNotFound();
 
     $role = Role::factory()->create(['permissions' => ['prescriptions.create']]);

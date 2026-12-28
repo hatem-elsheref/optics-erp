@@ -56,6 +56,8 @@ export type Prescription = Common & {
   customer: { id: string; code: string; name: string }
   recorded_by: Named
   corrected_by: { id: string; number: string } | null
+  /** The prescription this one corrects. */
+  corrects: { id: string; number: string } | null
   attachments: PendingAttachment[]
 }
 
@@ -64,6 +66,7 @@ export type CustomerBrief = {
   id: string
   code: string
   name: string
+  birth_date: string | null
   age: number | null
   birth_date_estimated: boolean
   archived_at: string | null
@@ -72,6 +75,7 @@ export type CustomerBrief = {
     number: string
     examined_on: string
     source: 'in_shop' | 'external'
+    pd_binocular: string | null
     lines: Line[]
   } | null
 }

@@ -194,6 +194,7 @@ describe('recording a prescription', () => {
           examined_on: '2026-11-02',
           source: 'in_shop',
           purpose: ['distance'],
+          pd_binocular: null,
           lines: [rxLine({ eye: 'od', sph: '-2.00' }), rxLine({ eye: 'os', sph: '-1.75' })],
         },
       }),
@@ -212,6 +213,31 @@ describe('recording a prescription', () => {
     const hint = document.getElementById(cell('sph', 'od').getAttribute('aria-describedby')!.split(' ')[0]!)!
     expect(within(hint).getByText('\u22121.25')).toBeTruthy()
     expect(within(hint).getByText(f.bigChange)).toBeTruthy()
+  })
+
+  it('shows the latest binocular PD beside the PD', async () => {
+    signedIn(recorderMe(true))
+    showCustomer(
+      customerOf({
+        id: 'c1',
+        latest_prescription: {
+          id: 'p1',
+          number: 'RX-MAA-2026-000004',
+          examined_on: '2026-11-02',
+          source: 'in_shop',
+          purpose: ['distance'],
+          pd_binocular: '63.0',
+          lines: [rxLine({ eye: 'od', sph: '-2.00' }), rxLine({ eye: 'os', sph: '-1.75' })],
+        },
+      }),
+    )
+    const { user } = await open()
+    expect(await screen.findByText(/RX-MAA-2026-000004/)).toBeTruthy()
+    const pd = screen.getByRole('textbox', { name: f.pdBinocular })
+    await user.type(pd, '64')
+    const hint = within(document.getElementById(pd.getAttribute('aria-describedby')!.split(' ')[0]!)!)
+    expect(hint.getByText('63.0')).toBeTruthy()
+    expect(hint.getByText('+1.0')).toBeTruthy()
   })
 
   it('asks before leaving with unsaved values', async () => {

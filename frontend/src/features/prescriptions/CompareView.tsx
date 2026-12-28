@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { errorMessage } from '@/api/errors'
+import { EmptyValue } from '@/components/ui/empty-value'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { RowsSkeleton } from '@/components/ui/skeleton'
 import { dayLabel } from '@/lib/time'
@@ -18,7 +19,7 @@ const moved = (change: string) => (toUnits(change, change.split('.')[1]?.length 
 
 function Change({ value, field }: { value: string | null; field: (typeof VALUES)[number] }) {
   const { t } = useTranslation()
-  if (value === null) return <span className="text-muted-foreground">—</span>
+  if (value === null) return <EmptyValue />
   const units = toUnits(value, value.split('.')[1]?.length ?? 0) ?? 0
   const big = field === 'sph' && Math.abs(toUnits(value, 2) ?? 0) >= 100
   return (
@@ -80,9 +81,13 @@ function KindTable({ kind, data }: { kind: Kind; data: Compared }) {
             </tr>
             {VALUES.map((value) => {
               const show = (side: typeof from) =>
-                side
-                  ? displayValue(value, side[value] === null ? null : String(side[value]))
-                  : t('prescriptions.compare.noLine')
+                !side ? (
+                  t('prescriptions.compare.noLine')
+                ) : side[value] === null ? (
+                  <EmptyValue />
+                ) : (
+                  displayValue(value, String(side[value]))
+                )
               const change = data.deltas[eye][kind][value]
               return (
                 <tr key={value} className={cn(change !== null && moved(change) && 'bg-primary/6')}>

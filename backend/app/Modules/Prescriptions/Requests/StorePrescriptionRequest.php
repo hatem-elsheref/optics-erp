@@ -27,11 +27,12 @@ use Illuminate\Validation\Validator;
  * In-shop exams name an examiner allowed in the current branch (`examiner_not_eligible`); outside prescriptions name
  * the doctor. Lines follow OpticalRules, one per eye and kind (`distinct`), at least one (`lines_required`), with a
  * contact line for the contact purpose (`contact_line_required`) and a spectacle line for the others
- * (`spectacle_line_required`), and no line of a kind no purpose asks for (`line_kind_mismatch`); ADD only for near,
- * intermediate or progressive (`add_not_allowed`); both monocular PDs (else `pd_incomplete`) or a binocular one (not
- * both: `pd_conflict`), or none. The exam date defaults to the issue date of an outside prescription, else today in
- * Cairo; neither may be in the future, nor the exam before the issue. `attachment_ids` are uploads sent from the form
- * with `pending` (checked by LinkAttachments when saving).
+ * (`spectacle_line_required`), and no line of a kind no purpose asks for (`line_kind_mismatch`); ADD on glasses only
+ * for near, intermediate or progressive, on contact lenses only for the contact purpose (multifocal lenses,
+ * `add_not_allowed`); both monocular PDs (else `pd_incomplete`) or a binocular one (not both: `pd_conflict`), or none.
+ * The exam date defaults to the issue date of an outside prescription, else today in Cairo; neither may be in the
+ * future, nor the exam before the issue. `attachment_ids` are uploads sent from the form with `pending` (checked by
+ * LinkAttachments when saving).
  *
  * A correction may keep the original's examiner even if they could no longer be named (deactivated, moved, no longer
  * examining, or the correction is made in another branch); naming someone else is checked as usual.
@@ -160,7 +161,9 @@ final class StorePrescriptionRequest extends FormRequest
             $seen[$key] = true;
             $kinds[] = $line['kind'] ?? null;
 
-            if (self::given($line['add'] ?? null) && ! array_filter($purposes, fn (Purpose $purpose): bool => $purpose->allowsAdd())) {
+            $lineKind = LineKind::tryFrom(is_string($line['kind'] ?? null) ? $line['kind'] : '');
+            if (self::given($line['add'] ?? null) && $lineKind !== null
+                && ! array_filter($purposes, fn (Purpose $purpose): bool => $purpose->allowsAdd($lineKind))) {
                 $validator->errors()->add("lines.{$i}.add", 'add_not_allowed');
             }
 

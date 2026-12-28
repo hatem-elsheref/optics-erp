@@ -70,7 +70,8 @@ final readonly class Phone
         return mb_substr($phone, 0, 3).'…'.mb_substr($phone, -2);
     }
 
-    private static function asciiDigits(string $raw): string
+    /** Arabic-Indic and Persian digits as 0 to 9; everything else as typed. */
+    public static function asciiDigits(string $raw): string
     {
         return str_replace(self::OTHER_DIGITS, [...range('0', '9'), ...range('0', '9')], $raw);
     }

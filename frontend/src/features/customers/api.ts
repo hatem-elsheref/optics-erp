@@ -65,6 +65,8 @@ export type LatestPrescription = {
   source: 'in_shop' | 'external'
   /** One or more of distance, near, intermediate, progressive, contact. */
   purpose: string[]
+  /** The PD baseline of the next prescription, with the monocular PDs on the lines. */
+  pd_binocular: string | null
   lines: PrescriptionLine[]
 }
 

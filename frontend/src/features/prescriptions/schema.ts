@@ -1,7 +1,7 @@
 /**
  * The prescription form and the client's copy of the server's rules (spec §7.4, StorePrescriptionRequest): ranges and
- * steps per value, AXIS iff CYL, base iff prism, SPH on every line given, ADD only for near work, both monocular PDs or
- * neither, a line of each kind the purposes ask for and none they do not. The server stays the authority.
+ * steps per value, AXIS iff CYL, base iff prism, SPH on every line given, ADD on glasses only for near work and on
+ * contact lenses only for the contact purpose (multifocal lenses), both monocular PDs or neither, a line of each kind the purposes ask for and none they do not. The server stays the authority.
  */
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
@@ -67,11 +67,15 @@ export type PrescriptionFormValues = {
 /** The values each kind of line has on the form. */
 export const LINE_VALUES: Record<Kind, (keyof LineForm)[]> = {
   spectacle: ['sph', 'cyl', 'axis', 'add', 'prism', 'prism_base', 'va', 'pd', 'height'],
-  contact: ['sph', 'cyl', 'axis', 'bc', 'dia', 'brand'],
+  contact: ['sph', 'cyl', 'axis', 'add', 'bc', 'dia', 'brand'],
 }
 
 const SPECTACLE_PURPOSES: Purpose[] = ['distance', 'near', 'intermediate', 'progressive']
-const ADD_PURPOSES: Purpose[] = ['near', 'intermediate', 'progressive']
+/** The purposes that allow an ADD on each kind of line. */
+const ADD_PURPOSES: Record<Kind, Purpose[]> = {
+  spectacle: ['near', 'intermediate', 'progressive'],
+  contact: ['contact'],
+}
 
 /** A line is given when any of its kind's values is typed (the PD only in monocular mode). */
 export function isGiven(values: PrescriptionFormValues, kind: Kind, eye: Eye): boolean {
@@ -148,7 +152,6 @@ export function prescriptionSchema(t: TFunction) {
 
 function checkLines(t: TFunction, values: PrescriptionFormValues, issue: (path: string, message: string) => void) {
   const purposes = values.purpose
-  const allowsAdd = purposes.some((purpose) => ADD_PURPOSES.includes(purpose))
   const wants: Record<Kind, boolean> = {
     spectacle: purposes.some((purpose) => SPECTACLE_PURPOSES.includes(purpose)),
     contact: purposes.includes('contact'),
@@ -181,7 +184,8 @@ function checkLines(t: TFunction, values: PrescriptionFormValues, issue: (path: 
         if (lineValues.va.length > 10) issue(`${at}.va`, t('errors.max', { max: 10 }))
       }
       if (kind === 'contact' && lineValues.brand.length > 80) issue(`${at}.brand`, t('errors.max', { max: 80 }))
-      if (lineValues.add.trim() !== '' && !allowsAdd) issue(`${at}.add`, t('errors.add_not_allowed'))
+      if (lineValues.add.trim() !== '' && !purposes.some((purpose) => ADD_PURPOSES[kind].includes(purpose)))
+        issue(`${at}.add`, t('errors.add_not_allowed'))
     }
   }
   if (values.pd_mode === 'mono') {

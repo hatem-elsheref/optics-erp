@@ -27,6 +27,7 @@ const latest: LatestPrescription = {
   examined_on: '2026-11-02',
   source: 'in_shop',
   purpose: ['distance'],
+  pd_binocular: '63.0',
   lines: [
     { ...line(), id: 'l1', eye: 'od', sph: '-2.25', cyl: '-0.50', axis: 90 },
     { ...line(), id: 'l2', eye: 'os', sph: '-1.75' },
@@ -154,7 +155,9 @@ describe('the overview', () => {
       within(od)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['-2.25', '-0.50', '90', '—'])
+    ).toEqual(['-2.25', '-0.50', '90', ar.common.empty])
+    // Not given: nothing to see (a dash reads as a minus on paper), only a word for screen readers.
+    expect(within(od).getAllByRole('cell')[3]!.firstElementChild!.className).toContain('sr-only')
     expect(within(card).getByRole('table').getAttribute('dir')).toBe('ltr')
     expect(within(card).getByText('RX-MAA-2026-000004')).toBeTruthy()
     expect(screen.getByText(ar.customers.overview.nextExam)).toBeTruthy()

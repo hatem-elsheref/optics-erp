@@ -56,6 +56,8 @@ describe('the prescription timeline', () => {
     expect(old.getByText(tl.corrected)).toBeTruthy()
     expect(old.getByRole('link', { name: tl.seeCorrection }).getAttribute('href')).toBe('#rx-p3')
     expect(old.queryByRole('link', { name: tl.correct })).toBeNull()
+    // Still printable: the card it leads to is marked as corrected.
+    expect(old.getByRole('link', { name: tl.print }).getAttribute('href')).toBe('/prescriptions/p2/print')
 
     expect(latest.getByRole('link', { name: tl.correct }).getAttribute('href')).toBe('/prescriptions/p3/correct')
     expect(latest.getByRole('link', { name: tl.print }).getAttribute('href')).toBe('/prescriptions/p3/print')

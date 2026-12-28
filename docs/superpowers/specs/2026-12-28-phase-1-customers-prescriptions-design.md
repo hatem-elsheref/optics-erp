@@ -110,7 +110,7 @@ Rules: a customer must have a mobile **or** belong to a family whose holder has 
 | DIA | 12.0 … 16.0 | 0.1 |
 - SPH required on every line present; a plano eye is entered as `0.00` (UI shows "PL").
 - A prescription needs at least one line. A `contact` purpose requires ≥1 contact line; spectacle purposes require ≥1 spectacle line.
-- ADD only allowed when purpose includes `near`/`progressive`/`intermediate`.
+- ADD is decided per line: on a spectacle line only when purpose includes `near`/`progressive`/`intermediate`; on a contact line when purpose includes `contact` (multifocal contact lenses).
 - Values are stored and returned as strings with fixed decimals (`"-2.25"`) to avoid float drift in JSON; the UI formats signs (`+1.50`, `−2.25`).
 - CYL sign convention: store as entered (minus or plus cylinder); the UI offers a "transpose" helper (SPH+CYL, −CYL, AXIS±90) for display only — not stored.
 

@@ -101,7 +101,7 @@ describe('activity log', () => {
 
   it('offers and names every customer, family, prescription and attachment event', async () => {
     const added = [
-      ...['customer.created', 'customer.updated', 'customer.archived', 'customer.restored'],
+      ...['customer.created', 'customer.updated', 'customer.archived', 'customer.restored', 'customer.exported'],
       ...['family.member_added', 'family.member_moved', 'family.member_removed', 'family.holder_changed'],
       ...['family.renamed', 'prescription.created', 'prescription.corrected'],
       ...['attachment.uploaded', 'attachment.removed'],

@@ -13,7 +13,7 @@ final class ShowPrescription
     {
         return $prescription->load([
             'lines', 'branch:id,code,name', 'examiner:id,name', 'recorder:id,name', 'correction:id,number,corrects_id',
-            'customer:id,code,name',
+            'corrects:id,number', 'customer:id,code,name',
             'attachments' => fn ($attachments) => $attachments->standing()->with('uploader:id,name')->orderBy('created_at')->orderBy('id'),
         ]);
     }
