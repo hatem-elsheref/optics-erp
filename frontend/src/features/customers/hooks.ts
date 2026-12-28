@@ -29,6 +29,7 @@ export const useCustomer = (id: string) =>
   useQuery({
     queryKey: queryKeys.customers.detail(id),
     queryFn: async ({ signal }) => (await getCustomer(id, signal)).data,
+    enabled: id !== '',
   })
 
 /** Who already has this number. Empty `phone`: nothing asked. A refused number is simply no match. */

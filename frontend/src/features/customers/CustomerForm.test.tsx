@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
@@ -122,6 +122,29 @@ describe('new customer', () => {
     expect(screen.getByRole('dialog', { name: ar.customers.add })).toBeTruthy()
   })
 
+  it('keeps the busy save button focusable, and sends once', async () => {
+    let posts = 0
+    server.use(
+      http.post(url('/api/customers'), async () => {
+        posts += 1
+        await delay('infinite')
+        return HttpResponse.json({ data: created }, { status: 201 })
+      }),
+    )
+    const { user, sheet } = await openForm()
+    await user.type(field(ar.customers.name), 'كريم')
+    const save = sheet.getByRole('button', { name: ar.common.save })
+
+    save.focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'))
+    expect(save).toHaveProperty('disabled', false)
+    expect(document.activeElement).toBe(save)
+
+    await user.click(save)
+    expect(posts).toBe(1)
+  })
+
   it('checks the name before sending', async () => {
     const { user, sheet } = await openForm()
     await user.click(sheet.getByRole('button', { name: ar.common.save }))
@@ -165,6 +188,24 @@ describe('duplicate guard', () => {
     await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/customers/c7'))
   })
 
+  it('forgets the chosen family when the number changes', async () => {
+    lookupAnswers(lookupMatch())
+    const { user, sheet } = await openForm()
+
+    await user.type(field(ar.customers.mobile), '01012345678')
+    await user.tab()
+    await user.click(
+      await sheet.findByRole('button', { name: ar.customers.duplicate.addToFamily.replace('{{name}}', 'سارة علي') }),
+    )
+    const joining = ar.customers.duplicate.joining.replace('{{name}}', 'سارة علي')
+    expect(sheet.getByText(joining)).toBeTruthy()
+
+    await user.type(field(ar.customers.mobile), '9')
+
+    expect(sheet.queryByText(joining)).toBeNull()
+    expect(sheet.queryByLabelText(ar.customers.relationship)).toBeNull()
+  })
+
   it('adds the new customer to the matching family through the family endpoint', async () => {
     let body: Record<string, unknown> = {}
     let branch: string | null = null
@@ -173,7 +214,11 @@ describe('duplicate guard', () => {
       http.post(url('/api/customers/c9/family-members'), async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>
         branch = request.headers.get('X-Branch-Id')
-        return HttpResponse.json({ data: customerOf({ id: 'c9', name: 'سارة علي' }) }, { status: 201 })
+        // The holder's customer comes back; the new member's id is in meta.
+        return HttpResponse.json(
+          { data: customerOf({ id: 'c9', name: 'سارة علي' }), meta: { member_id: 'c10' } },
+          { status: 201 },
+        )
       }),
     )
     const { user, sheet } = await openForm()
@@ -191,7 +236,7 @@ describe('duplicate guard', () => {
     await pick(user, ar.customers.relationship, ar.customers.relationships.child)
     await user.click(sheet.getByRole('button', { name: ar.common.save }))
 
-    await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/customers/c9'))
+    await waitFor(() => expect(screen.getByTestId('path').textContent).toBe('/customers/c10'))
     expect(branch).toBe('b1')
     expect(body).toMatchObject({ name: 'ليلى', mobile: '01012345678', relationship: 'child' })
   })

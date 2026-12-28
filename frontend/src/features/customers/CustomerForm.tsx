@@ -66,13 +66,25 @@ export function CustomerForm({ customer, initial, onClose, returnFocus }: Props)
       update.mutate({ input: toInput(values, birth), branchId }, { onSuccess: onClose })
     } else if (joining) {
       const input = { ...toInput(values), relationship: relationshipOf(values) }
-      join.mutate({ holderId: joining.id, input, branchId }, { onSuccess: opened })
+      // The answer is the holder's; the page to open is the new member's.
+      join.mutate(
+        { holderId: joining.id, input, branchId },
+        { onSuccess: ({ meta }) => void navigate(`/customers/${meta.member_id}`) },
+      )
     } else {
       create.mutate({ input: toInput(values), branchId }, { onSuccess: opened })
     }
   })
 
-  const mobile = form.register('mobile', { onBlur: (event) => setPhone(askable(event.target.value)) })
+  const leaveFamily = () => {
+    setJoining(null)
+    form.clearErrors('relationship')
+  }
+  const mobile = form.register('mobile', {
+    // Another number may belong to someone else: the family chosen for the old one no longer holds.
+    onChange: () => joining && leaveFamily(),
+    onBlur: (event) => setPhone(askable(event.target.value)),
+  })
 
   return (
     <FormSheet
@@ -86,7 +98,7 @@ export function CustomerForm({ customer, initial, onClose, returnFocus }: Props)
       footer={
         <>
           <FormSheetCancel>{t('common.cancel')}</FormSheetCancel>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" aria-disabled={pending || undefined}>
             {t('common.save')}
           </Button>
         </>
@@ -107,14 +119,7 @@ export function CustomerForm({ customer, initial, onClose, returnFocus }: Props)
           )}
         </Field>
         {joining ? (
-          <FamilyJoin
-            holder={joining}
-            control={form.control}
-            onCancel={() => {
-              setJoining(null)
-              form.clearErrors('relationship')
-            }}
-          />
+          <FamilyJoin holder={joining} control={form.control} onCancel={leaveFamily} />
         ) : (
           // Joining a family makes a new customer: offered only while adding one.
           <DuplicateGuard phone={phone} exclude={customer?.id} onJoin={customer ? undefined : setJoining} />

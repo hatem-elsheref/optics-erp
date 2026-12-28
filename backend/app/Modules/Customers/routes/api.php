@@ -53,7 +53,7 @@ Route::middleware('staff')->group(function (): void {
     | POST  /{customer}/family-members
     |                               Add to their family, made around them as holder if none: an existing customer
     |                               {customer_id, relationship, move?} or a new one {name, relationship, mobile?, …};
-    |                               answers with {customer} (customers.manage)
+    |                               answers with {customer} and meta.member_id (customers.manage)
     |
     */
     Route::middleware('branch')->group(function (): void {

@@ -181,6 +181,29 @@ describe('adding and editing', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('keeps the busy save button focusable, and sends once', async () => {
+    let posts = 0
+    list(maadi)
+    server.use(
+      http.post(url('/api/branches'), async () => {
+        posts += 1
+        await delay('infinite')
+        return HttpResponse.json({ data: closed }, { status: 201 })
+      }),
+    )
+    const { user } = await add()
+    await user.type(field(ar.branches.code), 'ZAM')
+    await user.type(field(ar.branches.name), closed.name)
+    const save = screen.getByRole('button', { name: ar.common.save })
+
+    save.focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(save.getAttribute('aria-disabled')).toBe('true'))
+    expect(document.activeElement).toBe(save)
+    await user.click(save)
+    expect(posts).toBe(1)
+  })
+
   it('checks the fields before sending', async () => {
     list(maadi)
     const { user } = await add()

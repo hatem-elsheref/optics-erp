@@ -53,9 +53,10 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
   // Closing mid-save would lose the errors that may come back. A save paused for lack of a connection may wait long.
   const busy = save.isPending && !save.isPaused
 
-  const submit = form.handleSubmit(({ phone, address, ...values }) =>
-    save.mutate({ ...values, phone: phone || null, address: address || null }, { onSuccess: onClose }),
-  )
+  const submit = form.handleSubmit(({ phone, address, ...values }) => {
+    if (save.isPending) return
+    save.mutate({ ...values, phone: phone || null, address: address || null }, { onSuccess: onClose })
+  })
 
   return (
     <FormSheet
@@ -69,7 +70,7 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
       footer={
         <>
           <FormSheetCancel>{t('common.cancel')}</FormSheetCancel>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" aria-disabled={save.isPending || undefined}>
             {t('common.save')}
           </Button>
         </>

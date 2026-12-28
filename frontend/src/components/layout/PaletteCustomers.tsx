@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { CommandGroup, CommandItem } from '@/components/ui/command'
-import { useCustomerSearch } from '@/lib/customers'
+import { CUSTOMER_SEARCH_MIN, useCustomerSearch } from '@/lib/customers'
 import { useAuth } from '@/lib/session'
 
 /** How long typing pauses before the server is asked (the list's search waits as long). */
@@ -28,8 +28,10 @@ export function PaletteCustomers({ search, run }: Props) {
     return () => clearTimeout(timer)
   }, [typed])
 
-  const found = useCustomerSearch(asked, can('customers.view')).data?.data ?? []
-  const shown = asked === typed ? found : []
+  const query = useCustomerSearch(asked, can('customers.view'))
+  // Only the answer for exactly what is typed now: nothing while typing, below 2 characters or for older text.
+  const current = asked === typed && typed.length >= CUSTOMER_SEARCH_MIN && !query.isPlaceholderData
+  const shown = current ? (query.data?.data ?? []) : []
 
   if (shown.length === 0 && !can('customers.manage')) return null
   return (

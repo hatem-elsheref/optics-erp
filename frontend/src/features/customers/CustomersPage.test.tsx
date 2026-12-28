@@ -197,6 +197,28 @@ describe('command palette', () => {
     expect(asked).toContain('7946')
   })
 
+  it('never shows matches for text that is no longer typed', async () => {
+    server.use(
+      http.get(url('/api/customers'), ({ request }) => {
+        const q = new URL(request.url).searchParams.get('q') ?? ''
+        return paged(q ? [foreign] : [ahmed])
+      }),
+    )
+    const { user } = open()
+    await row(ahmed.name)
+
+    await user.keyboard('{Control>}k{/Control}')
+    const palette = within(await screen.findByRole('dialog', { name: ar.command.title }))
+    await user.keyboard('7946')
+    expect(await palette.findByRole('option', { name: new RegExp(foreign.name) })).toBeTruthy()
+
+    await user.keyboard('{Backspace}{Backspace}{Backspace}')
+    expect(palette.queryByRole('option', { name: new RegExp(foreign.name) })).toBeNull()
+    await user.keyboard('{Backspace}')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(palette.queryByRole('option', { name: new RegExp(foreign.name) })).toBeNull()
+  })
+
   it('opens the new-customer form', async () => {
     listCustomers(ahmed)
     const { user } = open('/')

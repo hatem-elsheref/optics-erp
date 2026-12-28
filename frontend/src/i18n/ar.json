@@ -819,8 +819,7 @@
     "close": "إغلاق",
     "current": "الحالي",
     "customers": "العملاء",
-    "newCustomer": "عميل جديد",
-    "searching": "جارٍ البحث عن عملاء…"
+    "newCustomer": "عميل جديد"
   },
   "list": {
     "filters": "تصفية",
@@ -1001,7 +1000,7 @@
     "branches": "اختر الفروع",
     "temporaryPassword": "كلمة المرور التي أعطاك إياها المدير",
     "customerName": "مثال: أحمد محمود",
-    "customerPhone": "01012345678",
+    "customerPhone": "مثال: 01012345678",
     "customerAltPhone": "مثال: 0227501234",
     "age": "مثال: 35",
     "birthDate": "اختر التاريخ",
@@ -1167,7 +1166,6 @@
     "edit": "تعديل بيانات العميل",
     "search": "ابحث بالاسم أو الموبايل أو الكود",
     "name": "الاسم",
-    "code": "الكود",
     "mobile": "الموبايل",
     "mobileAlt": "موبايل آخر",
     "gender": "النوع",
@@ -1187,7 +1185,6 @@
     "more": "معلومات إضافية",
     "unverified": "غير متحقق منه",
     "family": "العائلة",
-    "familySize": "عائلة من {{count}}",
     "lastExam": "آخر كشف",
     "nextExam": "الكشف القادم",
     "overdue": "متأخر",

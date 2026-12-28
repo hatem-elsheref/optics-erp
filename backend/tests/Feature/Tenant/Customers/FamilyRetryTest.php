@@ -53,7 +53,7 @@ it('makes one family and one member when the transaction is retried after a dead
         }
     });
 
-    $holder = app(AddFamilyMember::class)->handle(
+    $memberId = app(AddFamilyMember::class)->handle(
         $this->holder,
         new FamilyMemberData(Relationship::Child, customer: new CustomerData(name: 'Laila')),
         $this->actor,
@@ -61,7 +61,8 @@ it('makes one family and one member when the transaction is retried after a dead
 
     $family = Family::query()->where('holder_customer_id', $this->holder->id)->sole();
     expect($attempts)->toBe(2)
-        ->and($holder->family_id)->toBe($family->id)
+        ->and($this->holder->family_id)->toBe($family->id)
+        ->and(Customer::query()->findOrFail($memberId)->name)->toBe('Laila')
         ->and($family->members()->pluck('name')->sort()->values()->all())->toBe(['Hassan', 'Laila'])
         ->and(AuditEvent::query()->where('subject_id', $family->id)->where('event', 'family.member_added')->count())->toBe(1);
 });

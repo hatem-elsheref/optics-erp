@@ -1,5 +1,5 @@
 /** The customer list row, read by the customers screen and by the command palette's customer search. Tenant-wide. */
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 
 import { apiJson } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
@@ -29,11 +29,13 @@ export const CUSTOMER_SEARCH_MIN = 2
 export const searchCustomers = (q: string, signal: AbortSignal, perPage = 10) =>
   apiJson<CustomerPage>(withQuery('/api/customers', { q, per_page: perPage }), { signal })
 
-/** A few customers matching `q` (already debounced by the caller), for quick pickers. Off below 2 characters. */
+/**
+ * A few customers matching `q` (already debounced by the caller), for quick pickers. Off below 2 characters, and no
+ * previous answer is kept: a picker never shows matches for other text.
+ */
 export const useCustomerSearch = (q: string, enabled = true) =>
   useQuery({
     queryKey: queryKeys.customers.list({ quick: true, q }),
     queryFn: ({ signal }) => searchCustomers(q, signal),
     enabled: enabled && q.length >= CUSTOMER_SEARCH_MIN,
-    placeholderData: keepPreviousData,
   })

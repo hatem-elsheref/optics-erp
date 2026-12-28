@@ -35,16 +35,19 @@ final class AddFamilyMember
         private readonly RecordAudit $audit,
     ) {}
 
-    /** @return Customer the customer whose family it is */
-    public function handle(Customer $customer, FamilyMemberData $data, User $actor): Customer
+    /** @return string the id of the member added (new or attached); `$customer` is refreshed */
+    public function handle(Customer $customer, FamilyMemberData $data, User $actor): string
     {
         if ($data->customer !== null) {
             // Everything read inside: a retried attempt starts from what is stored.
-            DB::transaction(fn () => $this->create($customer->id, $data->customer, $data->relationship, $actor), attempts: 3);
+            $memberId = DB::transaction(
+                fn (): string => $this->create($customer->id, $data->customer, $data->relationship, $actor),
+                attempts: 3,
+            );
         } else {
-            StaleFamilyRead::retry(function () use ($customer, $data): void {
+            $memberId = (string) $data->customerId;
+            StaleFamilyRead::retry(function () use ($customer, $data, $memberId): void {
                 // Which rows to lock is read before the transaction, and checked against the locked rows inside it.
-                $memberId = (string) $data->customerId;
                 $from = Customer::query()->whereKey($memberId)->value('family_id');
                 $family = $from === null ? [] : Customer::query()->where('family_id', $from)->pluck('id')->all();
                 $ids = [$customer->id, $memberId, ...$family];
@@ -56,10 +59,13 @@ final class AddFamilyMember
             }, 'customer_id');
         }
 
-        return Customer::query()->findOrFail($customer->id);
+        $customer->refresh();
+
+        return $memberId;
     }
 
-    private function create(string $customerId, CustomerData $data, Relationship $relationship, User $actor): void
+    /** @return string the new member's id */
+    private function create(string $customerId, CustomerData $data, Relationship $relationship, User $actor): string
     {
         $customer = Customer::query()->lockForUpdate()->findOrFail($customerId);
         $this->refuseArchived($customer, 'customer');
@@ -69,6 +75,8 @@ final class AddFamilyMember
             : Family::query()->lockForUpdate()->findOrFail($customer->family_id));
         $member = $this->createCustomer->handle($data, $actor, $family, $relationship);
         $this->added($family, $member, $relationship);
+
+        return $member->id;
     }
 
     /** @param  list<string>  $ids  the customer, the member and the members of `$from`, as read before the transaction */

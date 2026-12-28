@@ -85,12 +85,20 @@ export const createCustomer = (input: CustomerInput, branchId: string) =>
 export const updateCustomer = (id: string, input: Partial<CustomerInput>, branchId: string) =>
   apiJson<{ data: Customer }>(`/api/customers/${id}`, { method: 'PATCH', body: input, branchId })
 
-/** A new customer in `holderId`'s family (made around them if they have none). Answers with `holderId`'s customer. */
+/**
+ * A new customer in `holderId`'s family (made around them if they have none). Answers with `holderId`'s customer, and
+ * the new one's id in `meta.member_id`.
+ */
 export const addNewFamilyMember = (
   holderId: string,
   input: CustomerInput & { relationship: Relationship },
   branchId: string,
-) => apiJson<{ data: Customer }>(`/api/customers/${holderId}/family-members`, { method: 'POST', body: input, branchId })
+) =>
+  apiJson<{ data: Customer; meta: { member_id: string } }>(`/api/customers/${holderId}/family-members`, {
+    method: 'POST',
+    body: input,
+    branchId,
+  })
 
 export const setCustomerArchived = (id: string, archived: boolean, branchId: string) =>
   apiJson<{ data: Customer }>(`/api/customers/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST', branchId })

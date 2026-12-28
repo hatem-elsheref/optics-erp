@@ -82,7 +82,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `Phone::parse` in the request (`phone_invalid`) and the model hook (blank = null; a leading `00` is stored as `+`).
 - Families (`customers.manage`, `X-Branch-Id`): `POST /api/customers/{customer}/family-members` = existing
   `{customer_id, relationship, move?}` or new `{name, relationship, …customer fields}` (relationship not `holder`) → 201
-  the customer; a customer with no family becomes holder of a new one (`holder_needs_phone`); another family's member
+  the customer, `meta.member_id` = the member added; a customer with no family becomes holder of a new one (`holder_needs_phone`); another family's member
   only with `move` (`already_in_family`); archived customers neither get nor become members (`customer_archived`). `PATCH /api/families/{family}` `{name?, holder_id?}` → the family (holder: an
   active member with a phone; the old holder takes the mirrored relationship). `DELETE /api/families/{family}/members/
   {customer}` → the family, or `null` when it dissolved (404 outside it; `holder_change_required`, `member_needs_mobile`).

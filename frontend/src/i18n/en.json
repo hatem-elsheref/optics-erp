@@ -819,8 +819,7 @@
     "close": "close",
     "current": "current",
     "customers": "Customers",
-    "newCustomer": "New customer",
-    "searching": "Searching customers…"
+    "newCustomer": "New customer"
   },
   "list": {
     "filters": "Filters",
@@ -1001,7 +1000,7 @@
     "branches": "Choose branches",
     "temporaryPassword": "The password your manager gave you",
     "customerName": "e.g. Ahmed Mahmoud",
-    "customerPhone": "01012345678",
+    "customerPhone": "e.g. 01012345678",
     "customerAltPhone": "e.g. 0227501234",
     "age": "e.g. 35",
     "birthDate": "Pick a date",
@@ -1167,7 +1166,6 @@
     "edit": "Edit customer",
     "search": "Search by name, mobile or code",
     "name": "Name",
-    "code": "Code",
     "mobile": "Mobile",
     "mobileAlt": "Other mobile",
     "gender": "Gender",
@@ -1187,7 +1185,6 @@
     "more": "More",
     "unverified": "Unverified",
     "family": "Family",
-    "familySize": "Family of {{count}}",
     "lastExam": "Last exam",
     "nextExam": "Next exam",
     "overdue": "Overdue",

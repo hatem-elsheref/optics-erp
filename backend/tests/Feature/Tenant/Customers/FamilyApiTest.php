@@ -91,6 +91,7 @@ describe('adding a new member', function () {
             ->and($laila->code)->toBe('C-2027-000001');
 
         $response->assertJsonPath('data.id', $hassan->id)
+            ->assertJsonPath('meta.member_id', $laila->id)
             ->assertJsonPath('data.family.id', $family->id)
             ->assertJsonPath('data.family.holder_id', $hassan->id)
             ->assertJsonPath('data.family.members.*.name', ['Hassan', 'Laila']);
@@ -173,7 +174,9 @@ describe('attaching an existing customer', function () {
         $mona = Customer::factory()->create(['name' => 'Mona', 'mobile' => '01223334444']);
 
         familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse'])
-            ->assertCreated()->assertJsonPath('data.family.members.*.name', ['Hassan', 'Mona']);
+            ->assertCreated()
+            ->assertJsonPath('meta.member_id', $mona->id)
+            ->assertJsonPath('data.family.members.*.name', ['Hassan', 'Mona']);
 
         $family = Family::query()->sole();
         expect($mona->refresh()->family_id)->toBe($family->id)
@@ -204,7 +207,8 @@ describe('attaching an existing customer', function () {
         $mona = familyMember($other, 'Mona');
 
         familyAdd($hassan->id, ['customer_id' => $mona->id, 'relationship' => 'spouse', 'move' => true])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('meta.member_id', $mona->id);
 
         $family = Family::query()->whereKeyNot($other->id)->sole();
         expect($mona->refresh()->family_id)->toBe($family->id)

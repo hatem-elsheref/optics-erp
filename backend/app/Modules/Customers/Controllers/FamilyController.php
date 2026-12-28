@@ -21,16 +21,19 @@ use Illuminate\Http\JsonResponse;
 
 final class FamilyController extends Controller
 {
-    /** Answers with the customer whose family it is. */
+    /** Answers with the customer whose family it is, and in `meta.member_id` the member added. */
     public function addMember(
         AddFamilyMemberRequest $request,
         Customer $customer,
         AddFamilyMember $addFamilyMember,
         ShowCustomer $showCustomer,
     ): JsonResponse {
-        $customer = $addFamilyMember->handle($customer, $request->familyMemberData(), $request->user());
+        $memberId = $addFamilyMember->handle($customer, $request->familyMemberData(), $request->user());
 
-        return response()->json(['data' => new CustomerResource($showCustomer->handle($customer))], 201);
+        return response()->json([
+            'data' => new CustomerResource($showCustomer->handle($customer)),
+            'meta' => ['member_id' => $memberId],
+        ], 201);
     }
 
     public function update(UpdateFamilyRequest $request, Family $family, UpdateFamily $updateFamily, ShowFamily $showFamily): JsonResponse
