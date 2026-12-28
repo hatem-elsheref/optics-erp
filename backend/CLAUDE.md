@@ -8,7 +8,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Shared code: `app/Shared`. Tenant migrations: `database/migrations/tenant`.
 
 ## Rules
-- Ids are ULID `char(26)` (`HasUlids`); timestamps immutable; money is integer minor units.
+- Ids are ULID `char(26)` (`HasUlids`); timestamps immutable; money is `DECIMAL(14,2)` (unit and average cost `DECIMAL(14,4)`), fixed-decimal strings in
+  JSON, `bcmath`/`BigDecimal` for arithmetic, never floats.
 - Controllers do HTTP only. FormRequest `authorize()` calls the Policy and holds validation.
 - One Action (write) or Query (read) per endpoint. Write Actions take a readonly DTO from `Data/`, never `array $input`.
 - Audited writes run `RecordAudit` inside the same `DB::transaction`.
@@ -19,7 +20,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   10, 15 default, 25, 50, 100), the Query calls `paginate()`, the controller answers with `PageList::response()`:
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
-- Morph types are short keys (`user`, `role`, `branch`), enforced in `AppServiceProvider`: add a model there before auditing it.
+- Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -62,8 +63,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
   `reports.all_branches`,
-  `customers.view`, `customers.manage`, `prescriptions.create`, `prescriptions.examine`; `*` = all.
+  `customers.view`, `customers.manage`, `prescriptions.create`, `prescriptions.examine`,
+  `products.view`, `products.manage`, `stock.adjust`, `costs.view` (group `inventory`); `*` = all.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
+  New shops: storekeeper has all of `inventory`; optometrist, cashier and lab technician `products.view`.
   Seeded with Arabic names; `Role::nameIn($locale)` gives `lang/<locale>/roles.php` `defaults.<slug>` while the stored
   name is still the seeded one (the users CSV uses it). Audit data written since carries `role_slug` beside a role's
   name (`role.*` events at the top; `user.*` snapshots beside `role`), so the SPA can name it the same way.
@@ -142,6 +145,16 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
   rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting
   writes **no** audit event.
+
+## Catalog
+- Module `Catalog`: `brands`, `products`, `product_variants`, shop-wide (no `branch_id`), archived, never deleted.
+  `products.price` includes VAT (lens: per pair; contact lens: per box); a variant's `price`/`reorder_point` override
+  it (`effectivePrice()`, `effectiveReorderPoint()`). `stock_mode=ordered` (spectacle lenses only): no variants, no stock.
+- `(product_id, signature)` unique: `VariantSignature` (the kind's attributes, folded). `barcode` unique per shop;
+  `Ean13::normalise` before storing or looking one up, `Ean13::fromSequence` for the shop's own (prefix `2`).
+- Numbers: `DocumentNumber::product` `P-2027-000001` (shop-wide per year), `variant` `V-0000001` (shop-wide, never
+  resets: allocate on a fixed date), `adjustment` `ADJ-<BRANCH>-2027-000001`.
+- Optical ranges, steps and places: `App\Shared\Optics\OpticalRanges` (prescriptions' `OpticalRules` uses it).
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,

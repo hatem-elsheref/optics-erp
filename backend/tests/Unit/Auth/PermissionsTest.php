@@ -23,6 +23,7 @@ it('expands * to every permission', function () {
             'branches.manage', 'branches.all', 'users.manage', 'roles.manage',
             'settings.manage', 'audit.view', 'reports.all_branches',
             'customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine',
+            'products.view', 'products.manage', 'stock.adjust', 'costs.view',
         ]);
 });
 
@@ -39,10 +40,10 @@ it('lists starter roles with owner as system *', function () {
         ->and($roles[0])->toMatchArray(['system' => true, 'permissions' => [Permissions::ALL]]);
 
     expect(array_column($roles, 'permissions', 'slug'))->toMatchArray([
-        'optometrist' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
-        'cashier' => ['customers.view', 'customers.manage', 'prescriptions.create'],
-        'storekeeper' => ['customers.view'],
-        'lab_technician' => ['customers.view'],
+        'optometrist' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine', 'products.view'],
+        'cashier' => ['customers.view', 'customers.manage', 'prescriptions.create', 'products.view'],
+        'storekeeper' => ['customers.view', 'products.view', 'products.manage', 'stock.adjust', 'costs.view'],
+        'lab_technician' => ['customers.view', 'products.view'],
     ]);
 
     foreach (array_slice($roles, 1) as $role) {

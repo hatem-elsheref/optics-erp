@@ -89,8 +89,9 @@ it('gives new shops customer permissions by role', function () {
     $held = fn (string $slug): array => Role::query()->where('slug', $slug)->firstOrFail()->permissions;
 
     expect(Permissions::all())->toContain('customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine')
-        ->and($held('optometrist'))->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'])
-        ->and($held('cashier'))->toBe(['customers.view', 'customers.manage', 'prescriptions.create'])
-        ->and($held('storekeeper'))->toBe(['customers.view'])
-        ->and($held('lab_technician'))->toBe(['customers.view']);
+        ->and($held('optometrist'))
+        ->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine', 'products.view'])
+        ->and($held('cashier'))->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'products.view'])
+        ->and($held('storekeeper'))->toBe(['customers.view', ...Permissions::GROUPS['inventory']])
+        ->and($held('lab_technician'))->toBe(['customers.view', 'products.view']);
 });

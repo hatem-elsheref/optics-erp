@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Catalog\Models\Brand;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Models\Family;
 use App\Modules\Prescriptions\Models\Prescription;
@@ -51,11 +54,14 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'attachment' => PrescriptionAttachment::class,
             'branch' => Branch::class,
+            'brand' => Brand::class,
             'customer' => Customer::class,
             'family' => Family::class,
             'prescription' => Prescription::class,
+            'product' => Product::class,
             'role' => Role::class,
             'user' => User::class,
+            'variant' => ProductVariant::class,
         ]);
 
         // ErrorEnvelope needs to know which rule produced each message.

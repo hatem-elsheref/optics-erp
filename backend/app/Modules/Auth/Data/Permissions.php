@@ -17,6 +17,7 @@ final class Permissions
         'audit' => ['audit.view'],
         'reports' => ['reports.all_branches'],
         'customers' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
+        'inventory' => ['products.view', 'products.manage', 'stock.adjust', 'costs.view'],
     ];
 
     /** @return list<string> */
@@ -36,14 +37,22 @@ final class Permissions
             ['slug' => 'owner', 'name' => 'المدير', 'system' => true, 'permissions' => [self::ALL]],
             [
                 'slug' => 'optometrist', 'name' => 'أخصائي بصريات', 'system' => false,
-                'permissions' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
+                'permissions' => [
+                    'customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine', 'products.view',
+                ],
             ],
             [
                 'slug' => 'cashier', 'name' => 'كاشير', 'system' => false,
-                'permissions' => ['customers.view', 'customers.manage', 'prescriptions.create'],
+                'permissions' => ['customers.view', 'customers.manage', 'prescriptions.create', 'products.view'],
             ],
-            ['slug' => 'storekeeper', 'name' => 'أمين مخزن', 'system' => false, 'permissions' => ['customers.view']],
-            ['slug' => 'lab_technician', 'name' => 'فني معمل', 'system' => false, 'permissions' => ['customers.view']],
+            [
+                'slug' => 'storekeeper', 'name' => 'أمين مخزن', 'system' => false,
+                'permissions' => ['customers.view', ...self::GROUPS['inventory']],
+            ],
+            [
+                'slug' => 'lab_technician', 'name' => 'فني معمل', 'system' => false,
+                'permissions' => ['customers.view', 'products.view'],
+            ],
         ];
     }
 
