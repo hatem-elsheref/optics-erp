@@ -289,3 +289,22 @@ full frontend gate.
 6. **Unknown barcode while receiving.** A user who also has `products.manage` gets a quick "new variant / new product"
    dialog from the receipt screen, with the scanned code filled in; without it, a message says who can add the item.
    The draft stays open.
+
+## 16. Owner answers (2026-12-28)
+
+1. **Prices include VAT.** `price` (product and variant) is the shelf price the customer pays, VAT included; labels
+   show it as is. Invoices (Phase 4) extract VAT from it: `vat = price × rate / (100 + rate)`. Purchase costs stay
+   before tax (§7.8).
+2. **Units.** A stocked spectacle lens is counted **per single lens** (one can be sold alone); its `price` is **per
+   pair** (as quoted to customers), and the per-lens price is `price / 2` where a single lens is sold. An ordered lens
+   type's `price` is per pair. A contact lens is counted and priced **per box**; `pack_size` is information only.
+   Frames, solutions and accessories: per piece. Labels of a stocked lens show the pair price. Receipt quantities
+   follow the same units (lenses per piece, contacts per box), and receipt `unit_cost` is per that unit.
+3. **Receipts show paid / part paid / unpaid.** New table `supplier_payment_allocations` (`payment_id`,
+   `goods_receipt_id`, `amount`): a payment is allocated automatically to the supplier's oldest posted receipts with
+   something left (by `received_on`, then number), or to the receipts the user picks in the payment dialog; whatever
+   is left over stays unallocated (an advance) and is allocated automatically to the next receipts posted. Voiding a
+   payment removes its allocations; voiding a receipt releases its allocations back to their payments (§15.5).
+   Receipts carry `paid` (sum of allocations) and a computed status `unpaid` | `partial` | `paid`; a supplier return
+   linked to a receipt lowers what is left on it. New view: outstanding receipts per supplier and shop-wide, oldest
+   first. `goods_receipt_id` on `supplier_payments` is replaced by the allocations.
