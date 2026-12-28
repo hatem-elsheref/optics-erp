@@ -8,7 +8,6 @@ use App\Modules\Prescriptions\Enums\LineKind;
 use App\Modules\Prescriptions\Enums\PrismBase;
 use App\Shared\Optics\OpticalRanges;
 use Brick\Math\BigDecimal;
-use Closure;
 use Illuminate\Validation\Rule;
 
 /**
@@ -45,20 +44,22 @@ final class OpticalRules
     public static function lineRules(string $prefix, LineKind $kind): array
     {
         $rules = [
-            'sph' => ['required', ...self::value('sph')],
-            'cyl' => ['nullable', ...self::value('cyl'), self::notZero()],
-            'axis' => ['nullable', "required_with:{$prefix}cyl", "prohibited_if:{$prefix}cyl,null", 'integer', self::between('axis')],
-            'add' => ['nullable', ...self::value('add')],
-            'prism' => ['nullable', ...self::value('prism')],
+            'sph' => ['required', ...OpticalRanges::rules('sph')],
+            'cyl' => ['nullable', ...OpticalRanges::rules('cyl'), OpticalRanges::notZero()],
+            'axis' => [
+                'nullable', "required_with:{$prefix}cyl", "prohibited_if:{$prefix}cyl,null", 'integer', OpticalRanges::rules('axis')[1],
+            ],
+            'add' => ['nullable', ...OpticalRanges::rules('add')],
+            'prism' => ['nullable', ...OpticalRanges::rules('prism')],
             'prism_base' => [
                 'nullable', "required_with:{$prefix}prism", "prohibited_if:{$prefix}prism,null",
                 Rule::in(array_column(PrismBase::cases(), 'value')),
             ],
             'va' => ['nullable', 'string', 'max:10'],
-            'pd' => ['nullable', ...self::value('pd')],
-            'height' => ['nullable', ...self::value('height')],
-            'bc' => ['nullable', ...self::value('bc')],
-            'dia' => ['nullable', ...self::value('dia')],
+            'pd' => ['nullable', ...OpticalRanges::rules('pd')],
+            'height' => ['nullable', ...OpticalRanges::rules('height')],
+            'bc' => ['nullable', ...OpticalRanges::rules('bc')],
+            'dia' => ['nullable', ...OpticalRanges::rules('dia')],
             'brand' => ['nullable', 'string', 'max:80'],
         ];
 
@@ -77,35 +78,12 @@ final class OpticalRules
     /** @return list<string> */
     public static function binocularPdRules(): array
     {
-        return ['nullable', ...self::value('pd_binocular')];
+        return ['nullable', ...OpticalRanges::rules('pd_binocular')];
     }
 
     /** A stored decimal as text, keeping its places; never "-0.00". */
     public static function format(?string $value): ?string
     {
         return $value === null ? null : (string) BigDecimal::of($value);
-    }
-
-    /** @return list<string> */
-    private static function value(string $field): array
-    {
-        return ['numeric', self::between($field), 'multiple_of:'.OpticalRanges::spec($field)['step']];
-    }
-
-    /** Bounds written as short as possible ("-30", "0.5"): a refusal sends them to the client as `params`. */
-    private static function between(string $field): string
-    {
-        ['min' => $min, 'max' => $max] = OpticalRanges::spec($field);
-
-        return 'between:'.BigDecimal::of($min)->strippedOfTrailingZeros().','.BigDecimal::of($max)->strippedOfTrailingZeros();
-    }
-
-    private static function notZero(): Closure
-    {
-        return static function (string $attribute, mixed $value, Closure $fail): void {
-            if (is_numeric($value) && BigDecimal::of((string) $value)->isZero()) {
-                $fail('not_zero');
-            }
-        };
     }
 }

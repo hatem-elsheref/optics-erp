@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Changes the fields sent. Once a product has variants its kind stays, and it cannot become ordered (`prohibited`).
- * A change of kind drops what only the old kind had. Whoever adds variants must lock the product row first, as here.
+ * Fields of other kinds are dropped. Whoever adds variants must lock the product row first, as here.
  */
 final class UpdateProduct
 {
@@ -43,10 +43,8 @@ final class UpdateProduct
                 ApiError::make('stock_mode', 'prohibited');
             }
 
-            if ($kindChanged) {
-                $this->dropOtherKinds($product);
-            }
-
+            $this->refuseOtherKinds($product, $data);
+            $product->clearOtherKinds();
             $product->save();
             $after = ProductAudit::values($product);
             $changed = array_values(array_filter(ProductData::FIELDS, fn (string $field) => $before[$field] !== $after[$field]));
@@ -71,14 +69,19 @@ final class UpdateProduct
         }, attempts: 3);
     }
 
-    private function dropOtherKinds(Product $product): void
+    /** The request judged these against the kind it saw; the locked row has the last word. */
+    private function refuseOtherKinds(Product $product, ProductData $data): void
     {
         foreach (array_diff(ProductData::kindFields(), ProductData::fieldsOf($product->kind)) as $field) {
-            $product->setAttribute($field, null);
+            if (! in_array($data->values[$field] ?? null, [null, []], true)) {
+                ApiError::make($field, 'prohibited');
+            }
         }
 
-        if ($product->kind !== ProductKind::SpectacleLens) {
-            $product->stock_mode = StockMode::Stocked;
+        $ordered = ($data->values['stock_mode'] ?? null) === StockMode::Ordered->value;
+
+        if ($ordered && $product->kind !== ProductKind::SpectacleLens) {
+            ApiError::make('stock_mode', 'in');
         }
     }
 }

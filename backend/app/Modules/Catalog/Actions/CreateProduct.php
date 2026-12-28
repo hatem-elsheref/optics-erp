@@ -29,6 +29,7 @@ final class CreateProduct
             $today = CarbonImmutable::now('Africa/Cairo');
             // Built inside: a retried attempt must insert afresh.
             $product = new Product($data->values);
+            $product->clearOtherKinds();
             $product->code = DocumentNumber::product($today->year, $this->numbers->handle('product', $today, shopWide: true));
             $product->save();
 

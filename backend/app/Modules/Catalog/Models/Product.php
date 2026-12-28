@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Models;
 
+use App\Modules\Catalog\Data\ProductData;
 use App\Modules\Catalog\Enums\FrameGender;
 use App\Modules\Catalog\Enums\LensDesign;
 use App\Modules\Catalog\Enums\LensIndex;
@@ -80,6 +81,18 @@ final class Product extends Model
     public function isStocked(): bool
     {
         return $this->stock_mode === StockMode::Stocked;
+    }
+
+    /** Drops what only other kinds have; only a spectacle lens can stay ordered. */
+    public function clearOtherKinds(): void
+    {
+        foreach (array_diff(ProductData::kindFields(), ProductData::fieldsOf($this->kind)) as $field) {
+            $this->setAttribute($field, null);
+        }
+
+        if ($this->kind !== ProductKind::SpectacleLens) {
+            $this->stock_mode = StockMode::Stocked;
+        }
     }
 
     protected static function booted(): void

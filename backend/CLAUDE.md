@@ -151,7 +151,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `products.price` includes VAT (lens: per pair; contact lens: per box); a variant's `price`/`reorder_point` override
   it (`effectivePrice()`, `effectiveReorderPoint()`). `stock_mode=ordered` (spectacle lenses only): no variants, no stock.
 - `(product_id, signature)` unique: `VariantSignature` (the kind's attributes, folded). `barcode` unique per shop;
-  `Ean13::normalise` before storing or looking one up, `Ean13::fromSequence` for the shop's own (prefix `2`).
+  `Ean13::normalise` before storing or looking one up (drops spaces and hyphens, folds Arabic digits; anything else is
+  null), `Ean13::fromSequence` for the shop's own (prefix `2`; `Support/NextBarcode`, SKUs `Support/NextSku`, both inside
+  the writing transaction). Optical Laravel rules: `OpticalRanges::rules($field)`.
 - Numbers: `DocumentNumber::product` `P-2027-000001` (shop-wide per year), `variant` `V-0000001` (shop-wide, never
   resets: allocate on a fixed date), `adjustment` `ADJ-<BRANCH>-2027-000001`.
 - Optical ranges, steps and places: `App\Shared\Optics\OpticalRanges` (prescriptions' `OpticalRules` uses it).
@@ -162,12 +164,25 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   name; ranked in that order, then newest. `POST /api/products`, `GET|PATCH /api/products/{id}`,
   `POST /api/products/{id}/archive|restore` (`products.manage`); show and writes answer with `variants[]`
   (`VariantResource`, label from `VariantLabel`).
-- Fields of another kind are `prohibited`; `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
+- Variants (`products.manage`, `X-Branch-Id`): `POST /api/products/{id}/variants` = `{variants: [...]}` (frames: one of
+  `color_name, color_code, eye_size` at least, plus `bridge, temple`; lenses: `sph, cyl, axis, add`, contact `bc, dia`;
+  others `variant_label`; all: `barcode, price, reorder_point`) or, lenses only, `{grid: {sph_from, sph_to, cyl_from?,
+  cyl_to?, axis?, add?, bc?, dia?}}` (`PowerGrid`: 0.25 steps, CYL 0 = none) → 201 `{data: created variants, meta:
+  {created, skipped}}`. All or nothing; a list refuses an existing signature (`variant_duplicate`, field `variants.<i>`),
+  a grid skips and counts it; over 1,000 new is `grid_too_large`; `barcode_taken` (`variants.<i>.barcode`), `invalid` for
+  an unreadable one; missing barcodes are generated. `product_ordered_no_stock`, `product_archived` (field `product`).
+  `PATCH /api/variants/{id}` `{price?, reorder_point?, barcode?, archived?, frame colour/size?}` (other attributes
+  `prohibited`; `variant_duplicate` field `variant`, `barcode_taken` field `barcode`). Both lock the product row first.
+  `POST /api/variants/barcodes {product_id?}` → `meta.generated` (archived variants and products skipped).
+- `GET /api/variants/lookup?barcode=` (`products.view`): exact after `Ean13::normalise`, archived too (`archived_at`);
+  `VariantResource` plus `product {id, name, kind, brand}` and `quantity_here`; else 404 `not_found`.
+- Fields of another kind are `prohibited` (an empty one passes and is stored null); `stock_mode=ordered` off a spectacle lens is `in`. With variants, a change of
   `kind`, or to `ordered`, is `prohibited` (checked in `UpdateProduct` under the product row lock: whoever adds variants
   locks that row first). A `solution`/`accessory` gets one default variant (no label, no barcode) so it can be stocked.
 - Stock on the list (`quantity_here`, `stock`) reads `stock_levels` when `StockTable::exists()`; without the table or a
   branch everything is `out`. `ordered` products match no `stock` value.
-- Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created`.
+- Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
+  `variants.generated {count}` (a grid; subject the product), `barcodes.generated {count}`.
 
 ## Dashboard
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,

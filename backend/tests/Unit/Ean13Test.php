@@ -50,3 +50,14 @@ it('normalises what a scanner or a keyboard gives', function (string $raw, ?stri
     'fifteen' => ['123456789012345', null],
     'empty' => ['  ', null],
 ]);
+
+it('refuses anything but digits, spaces and hyphens', function (string $raw, ?string $code) {
+    expect(Ean13::normalise($raw))->toBe($code);
+})->with([
+    'letters around digits' => ['AB12345678CD', null],
+    'one letter' => ['4006381333931a', null],
+    'a dot' => ['4006.381333931', null],
+    'hyphens' => ['400-6381-333931', '4006381333931'],
+    'tab and no-break space' => ["400\t6381\u{00A0}333931\r\n", '4006381333931'],
+    'bad bytes' => ["\xFF12345678", null],
+]);

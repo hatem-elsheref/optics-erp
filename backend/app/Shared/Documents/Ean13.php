@@ -31,15 +31,19 @@ final class Ean13
     }
 
     /**
-     * Arabic and Persian digits become ASCII, anything else is dropped, and a UPC-A (12 digits) gets the leading 0 that
-     * makes it an EAN-13. Null unless 8 to 14 digits are left. The check digit is not checked: a supplier's barcode is
-     * kept as given.
+     * Whitespace and hyphens are dropped, Arabic and Persian digits become ASCII, and a UPC-A (12 digits) gets the
+     * leading 0 that makes it an EAN-13. Null when anything else is there, or unless 8 to 14 digits are left. The check
+     * digit is not checked: a supplier's barcode is kept as given.
      */
     public static function normalise(string $raw): ?string
     {
         $digits = preg_split('//u', '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $ascii = str_replace($digits, str_split('01234567890123456789'), trim($raw));
-        $code = (string) preg_replace('/[^0-9]/', '', $ascii);
+        // Null for bytes that are no UTF-8.
+        $code = preg_replace('/[\s-]+/u', '', str_replace($digits, str_split('01234567890123456789'), $raw));
+
+        if ($code === null || preg_match('/^\d+$/D', $code) !== 1) {
+            return null;
+        }
 
         if (strlen($code) === 12) {
             return '0'.$code;

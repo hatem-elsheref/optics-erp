@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Optics;
 
 use Brick\Math\BigDecimal;
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -31,6 +32,30 @@ final class OpticalRanges
     public static function spec(string $field): array
     {
         return self::FIELDS[$field] ?? throw new InvalidArgumentException("Not an optical field: {$field}");
+    }
+
+    /**
+     * Laravel rules for a value of this field: a number in range, on its step (`multiple_of` works in decimals, not
+     * floats). Bounds are written as short as possible ("-30", "0.5"): a refusal sends them to the client as `params`.
+     *
+     * @return list<string>
+     */
+    public static function rules(string $field): array
+    {
+        ['min' => $min, 'max' => $max, 'step' => $step] = self::spec($field);
+        $between = 'between:'.BigDecimal::of($min)->strippedOfTrailingZeros().','.BigDecimal::of($max)->strippedOfTrailingZeros();
+
+        return ['numeric', $between, 'multiple_of:'.$step];
+    }
+
+    /** Refuses a zero (`not_zero`): no cylinder is said by leaving it out. */
+    public static function notZero(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_numeric($value) && BigDecimal::of((string) $value)->isZero()) {
+                $fail('not_zero');
+            }
+        };
     }
 
     /**
