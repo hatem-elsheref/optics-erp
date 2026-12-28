@@ -71,7 +71,20 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),
   `activity {today, failed_logins_24h, latest[6]}` (`audit.view`). Without `branches.all` counts cover the reader's reach.
-  `X-Branch-Id` narrows `activity` and `failed_logins` only; limits are the tenant's. `today` = Cairo day; 24h is rolling.
+  `X-Branch-Id` narrows `activity`, `today` and `failed_logins` only; limits are the tenant's. "Today" and hours are
+  Cairo; 24h is rolling. Home-page blocks (contract `../.superpowers/home-layouts-contract.md`):
+  - `today {first_event_at, events[≤300] {id, event, occurred_at, actor {id, name}|null, subject_label, subject_type,
+    subject_id, branch_id}, truncated}` (`audit.view`, the trail's visibility, newest first).
+  - `branches_today[] {id, name, code, is_active, staff[], hours[], attention[]}` (`users.manage`): every active branch
+    with `branches.all`, else the assigned ones (switched off included). `staff` = active people in reach working there
+    `{id, name, role {id, name}, first_login_at, last_login_at, failed_logins_today}` (today's `auth.login` /
+    `auth.login_failed` about them); `hours` = `{hour 0–23, events, failed}` for hours with events (`audit.view`, else
+    `[]`); `attention` = `failed_logins {count}` (≥3 in 24h, `audit.view`) and `password_reset_requests {count}` of that
+    branch's people. An event counts for a branch through `branch_id` or `branch_ids`. Read in fixed queries: one
+    grouped query for sign-ins, one read of the trail since the earlier of today's start and 24h ago, counted in PHP.
+  - `unassigned_users[≤10] {id, name, created_at}` (`users.manage`+`branches.all`, newest first; same people as
+    `users_without_branch`). `password_requests {count, items[≤5] {id, user {id, name}, created_at}}` (`users.manage`,
+    same eligibility as the list; the attention count comes from it).
 - Attention codes: `trial_ending {days}` (running trial, ≤14 days), `failed_logins {count}` (≥3, `audit.view`),
   `users_without_branch {count}` (`users.manage`+`branches.all`), `limit_users_near {active, max}` (`users.manage`,
   tenant-wide active ≥ max-1), `limit_branches_reached {active, max}` (`branches.all`, active ≥ max),
