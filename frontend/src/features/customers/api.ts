@@ -1,7 +1,7 @@
 /** Reads are tenant-wide; every write takes the `branchId` it is made in (sent as X-Branch-Id). */
-import { apiJson } from '@/api/http'
+import { apiJson, apiUpload } from '@/api/http'
 import type { CustomerPage, CustomerRow } from '@/lib/customers'
-import { withQuery } from '@/lib/paging'
+import { withQuery, type Paged } from '@/lib/paging'
 
 export type { CustomerRow }
 
@@ -31,9 +31,38 @@ export type Customer = Omit<CustomerRow, 'family'> & {
   whatsapp_opt_in_at: string | null
   relationship: FamilyMember['relationship']
   family: { id: string; name: string | null; holder_id: string; members: FamilyMember[] } | null
-  latest_prescription: { id: string; number: string; examined_on: string } | null
+  latest_prescription: LatestPrescription | null
   created_at: string | null
   updated_at: string | null
+}
+
+/** Backend `LineResource`: optical values are fixed-decimal strings (`"-2.25"`), null when not given. */
+export type PrescriptionLine = {
+  id: string
+  eye: 'od' | 'os'
+  kind: 'spectacle' | 'contact'
+  sph: string | null
+  cyl: string | null
+  axis: number | null
+  add: string | null
+  prism: string | null
+  prism_base: string | null
+  va: string | null
+  pd: string | null
+  height: string | null
+  bc: string | null
+  dia: string | null
+  brand: string | null
+}
+
+/** `PrescriptionResource::summary`: the customer page's latest prescription. */
+export type LatestPrescription = {
+  id: string
+  number: string
+  examined_on: string
+  source: 'in_shop' | 'external'
+  purpose: string
+  lines: PrescriptionLine[]
 }
 
 /** What create takes and update changes. The birth date comes as a date or as an age, never both. */
@@ -102,3 +131,56 @@ export const addNewFamilyMember = (
 
 export const setCustomerArchived = (id: string, archived: boolean, branchId: string) =>
   apiJson<{ data: Customer }>(`/api/customers/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST', branchId })
+
+export type Family = NonNullable<Customer['family']>
+
+/** An existing customer into `customerId`'s family; one in another family comes only with `move`. */
+export const attachFamilyMember = (
+  customerId: string,
+  input: { customer_id: string; relationship: Relationship; move?: boolean },
+  branchId: string,
+) =>
+  apiJson<{ data: Customer; meta: { member_id: string } }>(`/api/customers/${customerId}/family-members`, {
+    method: 'POST',
+    body: input,
+    branchId,
+  })
+
+export const updateFamily = (familyId: string, input: { name?: string | null; holder_id?: string }, branchId: string) =>
+  apiJson<{ data: Family }>(`/api/families/${familyId}`, { method: 'PATCH', body: input, branchId })
+
+/** Answers with the family left, or null when it dissolved. */
+export const removeFamilyMember = (familyId: string, customerId: string, branchId: string) =>
+  apiJson<{ data: Family | null }>(`/api/families/${familyId}/members/${customerId}`, { method: 'DELETE', branchId })
+
+/** Backend `AttachmentResource`: never a path; opened through a fresh signed link (`attachmentUrl`). */
+export type Attachment = {
+  id: string
+  customer_id: string
+  prescription_id: string | null
+  pending: boolean
+  original_name: string
+  mime: string
+  size: number
+  uploaded_by: { id: string; name: string }
+  created_at: string | null
+}
+
+export const listAttachments = (customerId: string, page: number, signal: AbortSignal) =>
+  apiJson<Paged<Attachment>>(withQuery(`/api/customers/${customerId}/attachments`, { page, per_page: 25 }), {
+    signal,
+  })
+
+/** A customer document (no prescription). */
+export function uploadAttachment(customerId: string, file: File, branchId: string) {
+  const form = new FormData()
+  form.append('file', file)
+  return apiUpload<{ data: Attachment }>(`/api/customers/${customerId}/attachments`, form, { branchId })
+}
+
+export const removeAttachment = (id: string, branchId: string) =>
+  apiJson<{ data: null }>(`/api/attachments/${id}`, { method: 'DELETE', branchId })
+
+/** A link that opens the file for 5 minutes. Asked for each time it is opened; never kept. */
+export const attachmentUrl = (id: string, signal?: AbortSignal) =>
+  apiJson<{ data: { url: string; expires_at: string } }>(`/api/attachments/${id}/url`, { signal })

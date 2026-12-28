@@ -17,8 +17,8 @@ const BranchesPage = lazy(async () => ({ default: (await import('@/features/bran
 const CustomersPage = lazy(async () => ({
   default: (await import('@/features/customers/CustomersPage')).CustomersPage,
 }))
-const CustomerDetailPage = lazy(async () => ({
-  default: (await import('@/features/customers/CustomerDetailPage')).CustomerDetailPage,
+const CustomerPage = lazy(async () => ({
+  default: (await import('@/features/customers/CustomerPage')).CustomerPage,
 }))
 const RolesPage = lazy(async () => ({ default: (await import('@/features/roles/RolesPage')).RolesPage }))
 const UsersPage = lazy(async () => ({ default: (await import('@/features/users/UsersPage')).UsersPage }))
@@ -44,7 +44,7 @@ export function AppRoutes() {
           <Route path={`${screens.settings.path}/:section`} element={<SettingsPage />} />
           <Route element={<RequirePermission permission={screens.customers.permission} />}>
             <Route path={screens.customers.path} element={<CustomersPage />} />
-            <Route path={`${screens.customers.path}/:id`} element={<CustomerDetailPage />} />
+            <Route path={`${screens.customers.path}/:id`} element={<CustomerPage />} />
           </Route>
           <Route element={<RequirePermission permission={screens.branches.permission} />}>
             <Route path={screens.branches.path} element={<BranchesPage />} />

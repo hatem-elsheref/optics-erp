@@ -1,14 +1,18 @@
 import {
   ActivityIcon,
   BuildingIcon,
+  ContactRoundIcon,
+  GlassesIcon,
   KeyRoundIcon,
   LogInIcon,
+  PaperclipIcon,
   ShieldAlertIcon,
   ShieldIcon,
   StoreIcon,
   UserPlusIcon,
   UserRoundIcon,
   UserXIcon,
+  UsersRoundIcon,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -27,6 +31,10 @@ const BY_KIND: Record<string, LucideIcon> = {
   role: ShieldIcon,
   branch: BuildingIcon,
   tenant: StoreIcon,
+  customer: ContactRoundIcon,
+  family: UsersRoundIcon,
+  prescription: GlassesIcon,
+  attachment: PaperclipIcon,
 }
 
 /** Whether an event is worth the warning colour wherever it is listed. */

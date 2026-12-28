@@ -207,6 +207,40 @@ it('filters by the short subject type that recording stores', function () {
     expect(auditIds("?subject_type=user&subject_id={$user->id}"))->toBe([$event->id]);
 });
 
+it('gives a customer\'s history with the prescription, attachment and family events about them', function () {
+    $customer = (string) str()->ulid();
+    $someoneElse = (string) str()->ulid();
+    $own = auditEvent(['occurred_at' => '2026-12-20 10:00:00', 'subject_type' => 'customer', 'subject_id' => $customer]);
+    $prescription = auditEvent([
+        'occurred_at' => '2026-12-21 10:00:00', 'event' => 'prescription.created', 'subject_type' => 'prescription',
+        'subject_id' => (string) str()->ulid(), 'data' => ['customer_id' => $customer, 'number' => 'RX-1'],
+    ]);
+    $family = auditEvent([
+        'occurred_at' => '2026-12-22 10:00:00', 'event' => 'family.member_added', 'subject_type' => 'family',
+        'subject_id' => (string) str()->ulid(), 'data' => ['customer_id' => $customer],
+    ]);
+    auditEvent(['subject_type' => 'customer', 'subject_id' => $someoneElse]);
+    auditEvent(['event' => 'attachment.uploaded', 'subject_type' => 'attachment', 'data' => ['customer_id' => $someoneElse]]);
+    // Only prescription, attachment and family events count by their data; and only a customer's history looks there.
+    auditEvent(['subject_type' => 'user', 'subject_id' => (string) str()->ulid(), 'data' => ['customer_id' => $customer]]);
+    $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum');
+
+    expect(auditIds("?subject_type=customer&subject_id={$customer}"))->toBe([$family->id, $prescription->id, $own->id])
+        ->and(auditIds("?subject_type=prescription&subject_id={$prescription->subject_id}"))->toBe([$prescription->id]);
+});
+
+it('keeps a customer\'s history within the reader\'s branches', function () {
+    $customer = (string) str()->ulid();
+    $mine = auditEvent(['branch_id' => $this->mine->id, 'subject_type' => 'customer', 'subject_id' => $customer]);
+    auditEvent([
+        'branch_id' => $this->other->id, 'event' => 'attachment.uploaded', 'subject_type' => 'attachment',
+        'data' => ['customer_id' => $customer],
+    ]);
+    $this->actingAs(auditReader(['audit.view'], [$this->mine]), 'sanctum');
+
+    expect(auditIds("?subject_type=customer&subject_id={$customer}"))->toBe([$mine->id]);
+});
+
 it('refuses malformed filters', function (string $query, string $field) {
     $this->actingAs(auditReader(['audit.view', 'branches.all']), 'sanctum')
         ->getJson($this->tenantUrl("/api/audit-events?{$query}"))

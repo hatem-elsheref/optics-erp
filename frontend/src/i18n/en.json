@@ -681,6 +681,27 @@
         "activated": "Shop activated",
         "limits_changed": "Shop limits changed",
         "password_reset": "Password reset by the platform"
+      },
+      "customer": {
+        "created": "Customer added",
+        "updated": "Customer edited",
+        "archived": "Customer archived",
+        "restored": "Customer restored"
+      },
+      "family": {
+        "member_added": "Family member added",
+        "member_moved": "Family member moved in",
+        "member_removed": "Family member removed",
+        "holder_changed": "Family holder changed",
+        "renamed": "Family renamed"
+      },
+      "prescription": {
+        "created": "Prescription recorded",
+        "corrected": "Prescription corrected"
+      },
+      "attachment": {
+        "uploaded": "Document uploaded",
+        "removed": "Document deleted"
       }
     },
     "fields": {
@@ -795,7 +816,13 @@
     "holder_archived": "An archived customer cannot hold the family.",
     "customer_archived": "This customer is archived. Restore them first.",
     "try_again": "The records changed while saving. Try again.",
-    "before_or_equal": "The date cannot be after today."
+    "before_or_equal": "The date cannot be after today.",
+    "too_many_attachments": "A prescription takes at most {{max}} files.",
+    "attachment_unavailable": "One of the files is no longer available. Upload it again.",
+    "file_unreadable": "The file could not be read. Try another picture.",
+    "heic_unsupported": "HEIC pictures are not supported here. Send it as JPEG.",
+    "dimensions": "The picture is too large. Make it smaller and upload it again.",
+    "mimetypes": "That type of file is not accepted: images or PDF only."
   },
   "alerts": {
     "title": "Alerts",
@@ -1005,7 +1032,8 @@
     "age": "e.g. 35",
     "birthDate": "Pick a date",
     "customerNotes": "e.g. prefers thin lenses",
-    "customerSearch": "Name, mobile or code"
+    "customerSearch": "Name, mobile or code",
+    "familySearch": "e.g. Sara or 0101"
   },
   "select": {
     "clear": "Clear choice",
@@ -1225,8 +1253,102 @@
       "joining": "Will be added to {{name}}'s family.",
       "separate": "Save as a separate customer"
     },
-    "detailLoading": "Loading the customer…",
-    "detailSoon": "The full customer page is coming soon.",
-    "backToList": "Back to customers"
+    "backToList": "Back to customers",
+    "page": {
+      "back": "Customers",
+      "code": "code",
+      "phone": "mobile",
+      "years": "{{count}} years",
+      "yearsEstimated": "About {{count}} years",
+      "holder": "Family holder",
+      "whatsapp": "WhatsApp",
+      "whatsappTo": "Message {{name}} on WhatsApp",
+      "newPrescription": "New prescription",
+      "archivedNote": "This customer is archived: hidden from the list, and no prescriptions or family members can be added until restored.",
+      "notFound": "We could not find this customer.",
+      "notFoundHint": "The link may be old. Look them up in the customer list.",
+      "tabs": {
+        "overview": "Overview",
+        "family": "Family",
+        "prescriptions": "Prescriptions",
+        "attachments": "Documents",
+        "activity": "Activity"
+      }
+    },
+    "overview": {
+      "latest": "Latest prescription",
+      "noPrescription": "No prescriptions yet.",
+      "noPrescriptionHint": "The latest prescription shows here once recorded.",
+      "inShop": "In-shop exam",
+      "external": "Outside prescription",
+      "spectacle": "Glasses",
+      "contact": "Contact lenses",
+      "eye": "Eye",
+      "od": "Right OD",
+      "os": "Left OS",
+      "nextExam": "Next exam due",
+      "noNextExam": "No date yet",
+      "lastExam": "Last exam {{date}}",
+      "notes": "Notes",
+      "noNotes": "No notes.",
+      "details": "Contact details",
+      "contactVia": "Reached through the family holder's number",
+      "createdAt": "Registered at {{branch}}"
+    },
+    "prescriptions": {
+      "soon": "Prescription history, compare and print will show here soon.",
+      "soonHint": "The latest prescription is on the overview."
+    },
+    "members": {
+      "title": "Family members",
+      "none": "Not in a family.",
+      "noneHint": "Add a spouse, child or relative so they share one contact number.",
+      "add": "Add member",
+      "you": "This file",
+      "makeHolder": "Make family holder",
+      "remove": "Remove from family",
+      "removeTitle": "Remove {{name}} from the family?",
+      "removeBody": "Their file and prescriptions stay as they are; they just leave this family.",
+      "removed": "Removed from the family.",
+      "holderChanged": "Family holder changed.",
+      "actionsFor": "Actions for {{name}}",
+      "addTitle": "Add a family member",
+      "addHint": "A new customer, or one already registered.",
+      "mode": "Add",
+      "modeNew": "New customer",
+      "modeExisting": "Registered customer",
+      "who": "Customer",
+      "searchHint": "Type at least 2 characters of the name, mobile or code",
+      "noMatches": "No customer matches",
+      "moveTitle": "{{name}} is in another family",
+      "moveBody": "They will leave their current family and join this one. Move them?",
+      "move": "Move to this family",
+      "mobileHint": "Optional: the holder's number is enough."
+    },
+    "attachments": {
+      "title": "Documents and photos",
+      "upload": "Upload file",
+      "uploading": "Uploading {{name}}…",
+      "uploaded": "{{name}} uploaded",
+      "hint": "Images or PDF up to 8 MB: JPEG, PNG, WebP, HEIC and PDF.",
+      "empty": "No documents yet.",
+      "emptyHint": "Upload a photo of an outside prescription, an ID card or any of the customer's documents.",
+      "tooLarge": "{{name}} is larger than 8 MB.",
+      "wrongType": "{{name}} is not an image or a PDF.",
+      "failed": "Could not upload {{name}}: {{reason}}",
+      "open": "Open {{name}}",
+      "remove": "Delete {{name}}",
+      "removeTitle": "Delete {{name}}?",
+      "removeBody": "It leaves the customer's file. You can undo for a few seconds.",
+      "removed": "{{name}} deleted",
+      "openFailed": "Could not open the file. Try again.",
+      "by": "{{name}} · {{size}}",
+      "prescriptionPhoto": "Prescription photo"
+    },
+    "activity": {
+      "title": "Customer history",
+      "empty": "Nothing recorded yet.",
+      "by": "by {{name}}"
+    }
   }
 }

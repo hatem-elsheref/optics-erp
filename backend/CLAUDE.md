@@ -128,7 +128,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   session; the signature covers host, id and expiry) streams it inline with its mime, `nosniff`,
   `Cache-Control: private, no-store`, `Content-Security-Policy: sandbox; default-src 'none'`. The shown name loses
   folders, control and Unicode format characters (U+202E). The `local` disk has `serve` off. Audit
-  `attachment.uploaded|removed` (subject the attachment). `prescriptions:sweep-attachments` (hourly, every shop) deletes
+  `attachment.uploaded|removed` (subject the attachment). `GET /api/audit-events?subject_type=customer&subject_id=` is a
+  customer's history: their own events plus prescription/attachment/family events with that `data.customer_id`. `prescriptions:sweep-attachments` (hourly, every shop) deletes
   pending uploads never linked after 24 h and removed ones after 30 days (row by a re-checking delete, then the file).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000

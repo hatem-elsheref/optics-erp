@@ -19,3 +19,22 @@ export const looksLikePhone = (text: string) => /^\+?[\d\s\-()٠-٩]+$/.test(tex
 export const digitCount = (text: string) => (text.match(/[\d٠-٩]/g) ?? []).length
 
 export const customerPath = (customer: { id: string }) => `/customers/${customer.id}`
+
+/** Where a new prescription for this customer is recorded (the prescription form's route). */
+export const newPrescriptionPath = (customer: { id: string }) => `/customers/${customer.id}/prescriptions/new`
+
+/** A `wa.me` chat, only for a checked mobile whose owner agreed to WhatsApp. */
+export const whatsappLink = (customer: {
+  mobile: string | null
+  mobile_verified: boolean
+  whatsapp_opt_in: boolean
+}) =>
+  customer.mobile && customer.mobile_verified && customer.whatsapp_opt_in
+    ? `https://wa.me/${customer.mobile.replace(/\D/g, '')}`
+    : null
+
+/** "1.2 MB" / "340 KB", with Latin digits. */
+export function fileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}

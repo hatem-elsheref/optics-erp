@@ -19,6 +19,12 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class SearchAuditEvents
 {
+    /** The subject type whose history also takes in the events that name it in `data.customer_id`. */
+    private const CUSTOMER = 'customer';
+
+    /** The subject types whose events name a customer in `data.customer_id`. */
+    private const ABOUT_CUSTOMERS = ['prescription', 'attachment', 'family'];
+
     /** @return LengthAwarePaginator<int, AuditEvent> */
     public function handle(User $viewer, AuditFilters $filters, int $perPage = PageList::DEFAULT_SIZE): LengthAwarePaginator
     {
@@ -37,9 +43,14 @@ final class SearchAuditEvents
         $equals = [
             'actor_id' => $filters->actorId,
             'event' => $filters->event,
-            'subject_type' => $filters->subjectType,
-            'subject_id' => $filters->subjectId,
         ];
+
+        if ($filters->subjectType === self::CUSTOMER && $filters->subjectId !== null) {
+            $this->aboutCustomer($events, $filters->subjectId);
+        } else {
+            $equals['subject_type'] = $filters->subjectType;
+            $equals['subject_id'] = $filters->subjectId;
+        }
 
         foreach ($equals as $column => $value) {
             if ($value !== null) {
@@ -88,6 +99,21 @@ final class SearchAuditEvents
         }
 
         return $events;
+    }
+
+    /**
+     * A customer's history: events about the customer itself, and the prescription, attachment and family events that
+     * name them in `data.customer_id`. Grouped, so it stays one condition beside the branch reach.
+     *
+     * @param  Builder<AuditEvent>  $events
+     */
+    private function aboutCustomer(Builder $events, string $customerId): void
+    {
+        $events->where(fn (Builder $either) => $either
+            ->where(fn (Builder $own) => $own->where('subject_type', self::CUSTOMER)->where('subject_id', $customerId))
+            ->orWhere(fn (Builder $naming) => $naming
+                ->whereIn('subject_type', self::ABOUT_CUSTOMERS)
+                ->whereRaw("json_unquote(json_extract(data, '$.customer_id')) = ?", [$customerId])));
     }
 
     /**

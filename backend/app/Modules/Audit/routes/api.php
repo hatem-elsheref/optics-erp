@@ -28,6 +28,8 @@ Route::middleware('staff')->group(function (): void {
     | assigned branches, those with neither hidden, and ?branch_id= outside them is 403 branch_forbidden.
     |
     | GET    /audit-events    Paged list (branch_id, actor_id, event, subject_type, subject_id, from, to, page, per_page).
+    |                         subject_type=customer also brings prescription, attachment and family events naming that
+    |                         customer in data.customer_id (the customer page's activity).
     |                         from/to: YYYY-MM-DD (a whole Africa/Cairo day) or YYYY-MM-DDTHH:MM:SS+HH:MM; both inclusive.
     | GET    /audit/export    The same filters and visibility as CSV. Writes no audit event.
     |

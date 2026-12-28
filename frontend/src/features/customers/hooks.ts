@@ -86,16 +86,33 @@ export function useAddNewFamilyMember(onError: (error: Error) => void) {
   })
 }
 
-export type ArchiveChange = { id: string; name: string; archived: boolean; branchId: string }
+export type ArchiveChange = { id: string; name: string; archived: boolean; branchId: string; undo?: boolean }
 
-/** Archive and restore. Failures (`holder_change_required`) toast by themselves. */
+/**
+ * Archive and restore. Archiving toasts an Undo that restores (once: the undo offers none). Failures
+ * (`holder_change_required`) toast by themselves.
+ */
 export function useSetCustomerArchived() {
   const refresh = useRefresh()
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ id, archived, branchId }: ArchiveChange) => setCustomerArchived(id, archived, branchId),
-    onSuccess: (_data, { name, archived }) => {
+    onSuccess: (_data, change) => {
       refresh()
-      toast.success(i18n.t(archived ? 'customers.archivedToast' : 'customers.restoredToast', { name }))
+      const message = i18n.t(change.archived ? 'customers.archivedToast' : 'customers.restoredToast', {
+        name: change.name,
+      })
+      if (!change.archived || change.undo) {
+        toast.success(change.undo ? i18n.t('common.undone') : message)
+        return
+      }
+      toast.success(message, {
+        duration: 8000,
+        action: {
+          label: i18n.t('common.undo'),
+          onClick: () => mutation.mutate({ ...change, archived: false, undo: true }),
+        },
+      })
     },
   })
+  return mutation
 }
