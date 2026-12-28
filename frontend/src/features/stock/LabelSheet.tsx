@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { VariantLabel } from '@/components/VariantLabel'
 import { formatMoney } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { isLens, variantName, type VariantLookup } from '@/lib/variants'
@@ -34,9 +35,11 @@ function Label({ variant, shop, vat, className }: LabelProps) {
       {/* A long power takes a second line, and the price goes under it: every part of a power matters. */}
       <p className="flex flex-wrap items-baseline justify-center gap-x-[1.5mm] text-[2.1mm]">
         {label && (
-          <span dir="ltr" className={cn('max-w-full', isLens(product.kind) && 'text-[1.7mm]')}>
-            {label}
-          </span>
+          <VariantLabel
+            variant={variant}
+            kind={product.kind}
+            className={cn('max-w-full', isLens(product.kind) && 'text-[1.7mm]')}
+          />
         )}
         <span className="whitespace-nowrap">
           <span className="font-bold">

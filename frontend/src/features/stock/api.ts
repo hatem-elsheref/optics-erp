@@ -55,7 +55,7 @@ export type Adjustment = {
   lines: {
     id: string
     variant: { id: string; sku: string; barcode: string | null; label: string | null }
-    product: { id: string; code: string; name: string }
+    product: { id: string; code: string; name: string; kind: ProductKind }
     quantity: number
     unit_cost?: string | null
   }[]

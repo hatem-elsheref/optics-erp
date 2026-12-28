@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { RowsSkeleton } from '@/components/ui/skeleton'
+import { VariantLabel } from '@/components/VariantLabel'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatMoney, mulMoney } from '@/lib/money'
 import { signed } from '@/lib/optical'
@@ -78,7 +79,7 @@ export function AdjustmentView({ id }: { id: string }) {
                       <bdi>{line.product.name}</bdi>
                     </Link>
                     <span className="block text-xs text-muted-foreground">
-                      <bdi>{line.variant.label ?? t('catalog.variants.default')}</bdi> ·{' '}
+                      <VariantLabel variant={line.variant} kind={line.product.kind} /> ·{' '}
                       <span dir="ltr">{line.variant.sku}</span>
                     </span>
                   </TableCell>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Combobox } from '@/components/ui/combobox'
 
 import type { Product } from './api'
-import { variantName } from './format'
+import { isolatedName } from './format'
 
 type Props = { product: Product; value: string; onChange: (variantId: string) => void }
 
@@ -18,7 +18,7 @@ export function VariantPicker({ product, value, onChange }: Props) {
       value={value}
       options={product.variants.map((variant) => ({
         value: variant.id,
-        label: `${variantName(variant, product.kind, t('catalog.variants.default'))} · ${variant.sku}`,
+        label: `${isolatedName(variant, product.kind, t('catalog.variants.default'))} · ${variant.sku}`,
       }))}
       onChange={onChange}
       size="sm"

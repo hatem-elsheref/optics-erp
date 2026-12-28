@@ -154,7 +154,10 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   keyed under `queryKeys.catalog`; whatever carries a branch's stock (the list and a product, with `quantity_here` and
   `stock_status`; holdings; movements) under `branchDomain('stock')`, so a stock write invalidates
   `stock.all(branchId)`. Cost keys are absent without
-  `costs.view`: draw those columns only with `can('costs.view')`. Ticked variants go to `/labels?variants=a,b&qty=1,1`.
+  `costs.view`: draw those columns only with `can('costs.view')`. Ticked variants go to `/labels` through `labelsPath`
+  (`@/lib/labels`: `sessionStorage` `optics.labels.selection` = `{ids, qty}`). A variant's label is shown with
+  `components/VariantLabel` (`<bdi dir="ltr">`; inside a block, so it stays on the reading side), and put in a string
+  (toast, dialog, option) with `isolatedName` (`@/lib/variants`); never a bare `<bdi>`, which Arabic reorders.
 - Product form (`/products/new`, `/products/:id/edit`, `products.manage`): a full page like the prescription one
   (sticky footer, `LeaveGuard` from `@/components`), kind cards first (read-only once there are variants).
   `useProductForm` saves the product, then its new variants (frame rows, `VariantsEditor`; or a `PowerGridDialog` grid
@@ -178,12 +181,13 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   with `costs.view`, without which `opening`/`found` are not offered). A save invalidates `stock.all(branchId)` and the dashboard.
 - `ScanLineEntry` (`src/components`) is how a document takes lines: barcode + Enter adds at once (scans are applied in
   order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
-  scan, so the parent adds a line or one more to it. Supplier receipts reuse it.
-- Labels (`/labels?variants=a,b&qty=1,2`, `products.view`): outside the shell and printed like the exam card
+  scan, so the parent adds a line or one more to it. `onPending(true)` while scans are still being looked up: the
+  document's Save waits (busy, `aria-disabled` and a guard). Supplier receipts reuse it.
+- Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,
   and A4 of 65 (5 × 13, 38.1×21.2 mm; VAT is said only here). Quantities are editable (0 leaves a variant out);
-  archived variants and ones without a barcode are not printed, and the page says so. `Barcode` draws SVG with
+  archived variants (or of an archived product) and ones without a barcode are not printed, and the page says so. `Barcode` draws SVG with
   `jsbarcode` (EAN-13 when `isEan13`, else CODE128); only this lazy chunk carries the library. Label sizes are in mm.
 
 ## HTTP

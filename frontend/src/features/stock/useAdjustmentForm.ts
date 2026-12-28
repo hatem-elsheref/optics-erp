@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -29,6 +29,8 @@ export function useAdjustmentForm() {
   const lines = useFieldArray({ control: form.control, name: 'lines' })
   const save = useRecordAdjustment()
   const saved = useRef(false)
+  // Scans still being looked up: a save now would leave them out.
+  const [scanning, setScanning] = useState(false)
 
   /** A scan or a pick: one more on its line, else a new line. */
   const add = (variant: VariantLookup) => {
@@ -42,7 +44,8 @@ export function useAdjustmentForm() {
     form.clearErrors(`lines.${index}.quantity`)
   }
 
-  const submit = (event: FormEvent) =>
+  const submit = (event: FormEvent) => {
+    if (scanning) return event.preventDefault()
     void form.handleSubmit((values) => {
       if (save.isPending || branchId === null) return
       save.mutate(
@@ -59,6 +62,7 @@ export function useAdjustmentForm() {
         },
       )
     })(event)
+  }
 
-  return { form, lines, add, submit, busy: save.isPending, saved, seesCosts }
+  return { form, lines, add, submit, setScanning, busy: save.isPending || scanning, saved, seesCosts }
 }

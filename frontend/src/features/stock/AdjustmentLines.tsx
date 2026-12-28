@@ -4,6 +4,7 @@ import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { VariantLabel } from '@/components/VariantLabel'
 import { Input } from '@/components/ui/input'
 import { formatMoney } from '@/lib/money'
 import { variantName } from '@/lib/variants'
@@ -33,7 +34,7 @@ export function AdjustmentLineRow({ index, reason, seesCosts, onRemove }: Props)
         <div id={title} className="min-w-0 flex-1 basis-48 self-center leading-tight">
           <bdi className="block font-medium">{line.name}</bdi>
           <span className="block text-xs text-muted-foreground">
-            <bdi>{variantName(line, line.kind, t('catalog.variants.default'))}</bdi> ·{' '}
+            <VariantLabel variant={line} kind={line.kind} /> ·{' '}
             <span dir="ltr" className="tabular-nums">
               {line.sku}
             </span>

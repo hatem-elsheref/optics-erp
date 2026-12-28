@@ -957,6 +957,8 @@
     "grid_too_large": "Too many powers: at most {{max}} at a time.",
     "product_ordered_no_stock": "This product is ordered from the lab and holds no stock.",
     "product_archived": "This product is archived. Restore it first.",
+    "variant_archived": "This variant is archived. Restore it first.",
+    "cost_required": "This item has no cost in this branch yet. Enter its unit cost.",
     "date_in_future": "The date cannot be in the future.",
     "required_without": "This field is required.",
     "prohibits": "These cannot be given together.",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StockDot } from '@/components/StockDot'
 import type { Column } from '@/components/data/columns'
 import { RowActions, type RowAction } from '@/components/data/RowActions'
+import { VariantLabel } from '@/components/VariantLabel'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyValue } from '@/components/ui/empty-value'
@@ -46,8 +47,8 @@ export function useVariantColumns({ product, selected, onSelect, actions }: Opti
       cell: (variant) => (
         <div className="flex min-w-0 items-center gap-2">
           <div className="min-w-0 leading-tight">
-            <span dir="ltr" className="block font-medium tabular-nums">
-              {name(variant)}
+            <span className="block font-medium tabular-nums">
+              <VariantLabel variant={variant} kind={product.kind} />
             </span>
             <span dir="ltr" className="block text-xs text-muted-foreground tabular-nums">
               {variant.sku}

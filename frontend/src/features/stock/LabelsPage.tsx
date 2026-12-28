@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Segmented } from '@/components/ui/segmented'
 import { latinDigits } from '@/lib/barcode'
 import { useDocumentTitle } from '@/lib/documentTitle'
+import { keptSelection } from '@/lib/labels'
 import { useAuth } from '@/lib/session'
 import { useStoredFlag } from '@/lib/storedFlag'
 import { productPath } from '@/lib/variants'
@@ -26,19 +27,23 @@ const count = (text: string) => Number(text) || 0
 
 const quantityText = (raw: string) => latinDigits(raw).replace(/\D/g, '').slice(0, 3)
 
-/** `?variants=a,b&qty=1,2`: what to print and how many of each (1 where not said). */
+/** What to print and how many of each (1 where not said): the address's `?variants=a,b&qty=1,2`, else the kept one. */
 function chosen(params: URLSearchParams) {
-  const quantities = (params.get('qty') ?? '').split(',')
+  const named = params.get('variants')
+  const kept = named === null ? keptSelection() : null
+  const ids = kept?.ids ?? named!.split(',')
+  const quantities = kept?.qty ?? (params.get('qty') ?? '').split(',')
   const asked = new Map<string, string>()
-  for (const [i, id] of (params.get('variants') ?? '').split(',').entries()) {
-    if (id && !asked.has(id)) asked.set(id, quantityText(quantities[i] ?? '') || '1')
+  for (const [i, id] of ids.entries()) {
+    if (id && !asked.has(id)) asked.set(id, quantityText(String(quantities[i] ?? '')) || '1')
   }
   return asked
 }
 
 /**
  * `/labels`: barcode labels for the chosen variants, outside the app's shell. The bar, the layout choice (remembered in
- * this browser) and the quantities are not printed. Archived variants and ones without a barcode are left out.
+ * this browser) and the quantities are not printed. Archived variants (their own or their product's) and ones without a
+ * barcode are left out.
  */
 export function LabelsPage() {
   const { t } = useTranslation()
@@ -51,7 +56,7 @@ export function LabelsPage() {
   useDocumentTitle(t('labels.title'), me.tenant.name)
 
   const all = query.data ?? []
-  const active = all.filter((variant) => !variant.archived_at)
+  const active = all.filter((variant) => !variant.archived_at && !variant.product.archived_at)
   const printable = active.filter((variant): variant is LabelVariant => variant.barcode !== null)
   const value = (id: string) => edited[id] ?? asked.get(id) ?? '1'
   const labels = printable.flatMap((variant) => Array<LabelVariant>(count(value(variant.id))).fill(variant))
@@ -109,7 +114,7 @@ export function LabelsPage() {
           />
         )}
       </div>
-      {query.isError ? (
+      {query.isError && !query.data ? (
         <EmptyState tone="danger" icon={CloudOffIcon} title={errorMessage(query.error)} />
       ) : query.isLoading ? (
         <Loader />

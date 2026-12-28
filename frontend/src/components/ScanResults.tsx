@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
-export type ScanRow = { key: string; title: string; hint?: string; aside?: string }
+/** `ltr`: the title is a variant's label, written left to right; a product's name takes its own direction. */
+export type ScanRow = { key: string; title: string; ltr?: boolean; hint?: string; aside?: string }
 
 type Props = {
   id: string
@@ -52,7 +53,9 @@ export function ScanResults({ id, rows, active, loading, failure, onHover, onPic
             )}
           >
             <span className="min-w-0 flex-1">
-              <bdi className="block break-words">{row.title}</bdi>
+              <span className="block break-words">
+                <bdi dir={row.ltr ? 'ltr' : undefined}>{row.title}</bdi>
+              </span>
               {row.hint && <bdi className="block text-xs text-muted-foreground">{row.hint}</bdi>}
             </span>
             {row.aside && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{row.aside}</span>}

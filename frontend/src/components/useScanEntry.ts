@@ -33,6 +33,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   const [variants, setVariants] = useState<VariantLookup[] | null>(null)
   const [active, setActive] = useState(0)
   const [problem, setProblem] = useState('')
+  const [pending, setPending] = useState(0)
   const found = useProductSearch(query, branchId)
 
   // Scans keep coming while earlier ones are looked up: each is added, in the order scanned, by the parent's latest.
@@ -80,19 +81,25 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     setText('')
     close()
     setProblem('')
-    const request = lookupBarcode(barcode, branchId)
-    queue.current = queue.current.then(() =>
-      request.then(
-        ({ data }) => {
-          if (mounted.current) add.current(data)
-        },
-        (error: unknown) => {
-          if (!mounted.current) return
-          if (error instanceof ApiError && error.status === 404) setProblem(`${t('scan.notFound')}: ${barcode}`)
-          else toast.error(errorMessage(error))
-        },
-      ),
+    setPending((count) => count + 1)
+    // Handled from the start: an answer that waits its turn is never an unhandled rejection.
+    const answer = lookupBarcode(barcode, branchId).then(
+      ({ data }) =>
+        () =>
+          add.current(data),
+      (error: unknown) => () => {
+        if (error instanceof ApiError && error.status === 404) setProblem(`${t('scan.notFound')}: ${barcode}`)
+        else toast.error(errorMessage(error))
+      },
     )
+    queue.current = queue.current
+      .then(() => answer)
+      .then((apply) => {
+        if (mounted.current) apply()
+      })
+      // A parent that throws must not stop the scans after it.
+      .catch((error: unknown) => void toast.error(errorMessage(error)))
+      .finally(() => setPending((count) => count - 1))
   }
 
   const choose = async (product: FoundProduct) => {
@@ -119,6 +126,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     ? variants.map((variant) => ({
         key: variant.id,
         title: variantName(variant, variant.product.kind, t('catalog.variants.default')),
+        ltr: Boolean(variant.label),
         hint: `${variant.product.name} · ${variant.sku}`,
         aside: String(variant.quantity_here ?? 0),
       }))
@@ -148,7 +156,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
       const words = text.trim()
       const barcode = normaliseScan(words)
       if (barcode !== null) scan(barcode)
-      else if (!variants && words === query && found.isError) void found.refetch()
+      else if (!variants && words === query && found.isError && !found.data?.length) void found.refetch()
       else if (rows && (variants || words === query)) pick(active)
       else if (words !== '') setQuery(words)
     } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count > 0) {
@@ -189,5 +197,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     setActive,
     pick,
     problem,
+    /** Barcodes scanned and not yet added. */
+    pending,
   }
 }

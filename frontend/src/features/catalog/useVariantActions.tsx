@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import type { Product, Variant } from './api'
-import { variantName } from './format'
+import { isolatedName } from './format'
 import { useUpdateVariant } from './hooks'
 import { VariantSheet } from './VariantSheet'
 
@@ -19,7 +19,7 @@ export function useVariantActions(product: Product) {
   const branchId = useActiveBranch()
   const update = useUpdateVariant()
   const [open, setOpen] = useState<Open | null>(null)
-  const name = (variant: Variant) => variantName(variant, product.kind, t('catalog.variants.default'))
+  const name = (variant: Variant) => isolatedName(variant, product.kind, t('catalog.variants.default'))
   const archive = (variant: Variant, archived: boolean) => {
     if (branchId !== null && !update.isPending) update.mutate({ id: variant.id, change: { archived }, branchId })
   }

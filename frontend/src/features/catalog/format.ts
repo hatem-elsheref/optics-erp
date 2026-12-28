@@ -1,1 +1,1 @@
-export { isLens, productPath, variantName } from '@/lib/variants'
+export { isLens, productPath, variantName, isolatedName } from '@/lib/variants'

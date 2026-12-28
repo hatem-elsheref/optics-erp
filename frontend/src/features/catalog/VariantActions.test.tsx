@@ -52,7 +52,8 @@ describe('variants of a product', () => {
     await user.click(screen.getByRole('checkbox', { name: ar.catalog.variants.selectAll }))
     await user.click(screen.getByRole('button', { name: ar.catalog.variants.print }))
 
-    expect(router.state.location.search).toBe('?variants=v1%2Cv2&qty=1%2C1')
+    expect(router.state.location.pathname).toBe('/labels')
+    expect(JSON.parse(sessionStorage.getItem('optics.labels.selection')!)).toEqual({ ids: ['v1', 'v2'], qty: [1, 1] })
   })
 
   it('changes a variant’s price, reorder point and barcode, sending what changed', async () => {

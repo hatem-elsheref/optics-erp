@@ -72,7 +72,8 @@ describe('a product page', () => {
     await user.click(print)
 
     expect(router.state.location.pathname).toBe('/labels')
-    expect(router.state.location.search).toBe('?variants=v2&qty=1')
+    expect(router.state.location.search).toBe('')
+    expect(JSON.parse(sessionStorage.getItem('optics.labels.selection')!)).toEqual({ ids: ['v2'], qty: [1] })
   })
 
   it('writes a lens’s minus powers with a real minus', async () => {

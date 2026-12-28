@@ -35,7 +35,7 @@ const totalOf = (reason: Reason, lines: AdjustmentLine[], seesCosts: boolean) =>
 export function AdjustmentForm() {
   const { t, i18n } = useTranslation()
   const { activeBranch } = useAuth()
-  const { form, lines, add, submit, busy, saved, seesCosts } = useAdjustmentForm()
+  const { form, lines, add, submit, setScanning, busy, saved, seesCosts } = useAdjustmentForm()
   const [reason, values] = useWatch({ control: form.control, name: ['reason', 'lines'] })
   const total = totalOf(reason, values, seesCosts)
   const linesError = form.formState.errors.lines
@@ -52,7 +52,7 @@ export function AdjustmentForm() {
           <AdjustmentFields seesCosts={seesCosts} />
         </Card>
         <Card title={t('adjustment.lines')}>
-          <ScanLineEntry onAdd={add} placeholder={t('placeholders.scan')} />
+          <ScanLineEntry onAdd={add} onPending={setScanning} placeholder={t('placeholders.scan')} />
           {lines.fields.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('adjustment.empty')}</p>
           ) : (

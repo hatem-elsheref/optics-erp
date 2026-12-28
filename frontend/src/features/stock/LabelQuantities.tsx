@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input'
+import { VariantLabel } from '@/components/VariantLabel'
 import { variantName } from '@/lib/variants'
 
 import type { LabelVariant } from './LabelSheet'
@@ -24,7 +25,7 @@ export function LabelQuantities({ variants, value, onChange }: Props) {
               </p>
               {label && (
                 <p className="truncate text-xs text-muted-foreground">
-                  <span dir="ltr">{label}</span>
+                  <VariantLabel variant={variant} kind={variant.product.kind} />
                 </p>
               )}
             </div>

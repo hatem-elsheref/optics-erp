@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -145,6 +145,56 @@ describe('the labels page', () => {
 
     await screen.findByRole('article')
     expect(asked.map((ids) => ids.length)).toEqual([200, 1])
+  })
+
+  it('leaves out the variants of an archived product, counted as archived', async () => {
+    variantsAnswer(frame, { ...lens, product: { ...lens.product, archived_at: '2026-12-01T10:00:00+02:00' } })
+    open('variants=v1,v2&qty=1,1')
+
+    await screen.findByRole('article')
+    expect(labels()).toHaveLength(1)
+    expect(screen.getByText(ar.labels.archivedLeftOut.replace('{{n}}', '1'))).toBeTruthy()
+  })
+
+  it('takes the selection kept for this tab, unless the address names one', async () => {
+    sessionStorage.setItem('optics.labels.selection', JSON.stringify({ ids: ['v1', 'v2'], qty: [2, 1] }))
+    const asked = variantsAnswer(frame, lens)
+    const { unmount } = open('')
+
+    await screen.findAllByRole('article')
+    expect(labels()).toHaveLength(3)
+    expect(asked).toEqual([['v1', 'v2']])
+
+    unmount()
+    open('variants=v2&qty=1')
+    await screen.findByRole('article')
+    expect(labels()).toHaveLength(1)
+  })
+
+  it.each(['{not json', '{"ids":"v1"}', 'null'])('ignores a kept selection it cannot read (%s)', async (kept) => {
+    sessionStorage.setItem('optics.labels.selection', kept)
+    open('')
+
+    expect(await screen.findByText(ar.labels.empty)).toBeTruthy()
+  })
+
+  it('keeps the labels it has when asking again fails', async () => {
+    variantsAnswer(frame)
+    const { client } = open('variants=v1&qty=1')
+    await screen.findByRole('article')
+
+    server.use(http.get(url('/api/variants'), () => HttpResponse.json({ message: 'no' }, { status: 500 })))
+    await act(() => client.refetchQueries())
+
+    expect(labels()).toHaveLength(1)
+    expect(screen.queryByText(ar.errors.unknown)).toBeNull()
+  })
+
+  it('says why when there is nothing to show', async () => {
+    server.use(http.get(url('/api/variants'), () => HttpResponse.json({ message: 'no' }, { status: 500 })))
+    open('variants=v1&qty=1')
+
+    expect(await screen.findByText(ar.errors.unknown)).toBeTruthy()
   })
 
   it('says there is nothing to print when nothing was chosen', async () => {

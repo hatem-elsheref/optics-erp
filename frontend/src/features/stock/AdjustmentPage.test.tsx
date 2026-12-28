@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -32,7 +32,7 @@ const saved = {
     {
       id: 'l1',
       variant: { id: 'v1', sku: 'V-0000001', barcode: '2000000000015', label: 'Black' },
-      product: { id: 'p1', code: 'P-2026-000001', name },
+      product: { id: 'p1', code: 'P-2026-000001', name, kind: 'frame' },
       quantity: 2,
     },
   ],
@@ -168,6 +168,36 @@ describe('the adjustment page', () => {
 
     expect(await screen.findByRole('alertdialog')).toBeTruthy()
     expect(router.state.location.pathname).toBe('/stock/adjustments/new')
+  })
+
+  it('waits for scans still being looked up before saving', async () => {
+    let answer = () => {}
+    const gate = new Promise<void>((resolve) => (answer = resolve))
+    const { user } = open()
+    const field = await scanField()
+    await user.type(field, '2000000000015{Enter}')
+    await waitFor(() => expect(quantity().value).toBe('1'))
+    server.use(
+      http.get(url('/api/variants/lookup'), async () => {
+        await gate
+        return HttpResponse.json({ data: lookupOf() })
+      }),
+    )
+    await user.type(field, '2000000000015{Enter}')
+
+    expect(save().getAttribute('aria-disabled')).toBe('true')
+    expect(save().getAttribute('aria-busy')).toBe('true')
+    await user.click(save())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(posted).toEqual([])
+
+    answer()
+    await waitFor(() => expect(save().getAttribute('aria-disabled')).toBeNull())
+    expect(quantity().value).toBe('2')
+    await user.click(save())
+
+    await waitFor(() => expect(posted).toHaveLength(1))
+    expect(posted[0]!.body).toMatchObject({ lines: [{ variant_id: 'v1', quantity: 2 }] })
   })
 
   it('is closed to someone without stock.adjust', async () => {

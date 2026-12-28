@@ -3,10 +3,11 @@ import { Link } from 'react-router'
 
 import type { Column } from '@/components/data/columns'
 import { StockDot } from '@/components/StockDot'
+import { VariantLabel } from '@/components/VariantLabel'
 import { EmptyValue } from '@/components/ui/empty-value'
 import { formatMoney } from '@/lib/money'
 import { useAuth } from '@/lib/session'
-import { productPath, variantName } from '@/lib/variants'
+import { productPath } from '@/lib/variants'
 
 import type { StockRow } from './api'
 
@@ -46,7 +47,9 @@ export function useStockColumns(): Column<StockRow>[] {
       header: t('catalog.variants.label'),
       cell: ({ variant, product }) => (
         <div className="leading-tight">
-          <bdi className="block">{variantName(variant, product.kind, t('catalog.variants.default'))}</bdi>
+          <span className="block">
+            <VariantLabel variant={variant} kind={product.kind} />
+          </span>
           <span dir="ltr" className="block text-xs text-muted-foreground tabular-nums">
             {variant.sku}
           </span>

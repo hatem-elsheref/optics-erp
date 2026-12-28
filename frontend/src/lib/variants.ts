@@ -24,6 +24,11 @@ export function variantName(variant: { label: string | null }, kind: ProductKind
   return isLens(kind) ? withMinus(variant.label) : variant.label
 }
 
+/** `variantName` for a sentence or an option (a plain string): a label is isolated left to right (U+2066…U+2069). */
+export function isolatedName(variant: { label: string | null }, kind: ProductKind, fallback: string): string {
+  return variant.label ? `\u2066${variantName(variant, kind, fallback)}\u2069` : fallback
+}
+
 /** Backend `VariantResource`: `price` is what it sells for; optical values are fixed-decimal strings. */
 export type Variant = {
   id: string
@@ -42,7 +47,14 @@ export type Variant = {
 
 /** A variant with what product it is: `GET /api/variants/lookup`, and what `ScanLineEntry` hands over. */
 export type VariantLookup = Variant & {
-  product: { id: string; name: string; kind: ProductKind; brand: { id: string; name: string } | null }
+  product: {
+    id: string
+    name: string
+    kind: ProductKind
+    brand: { id: string; name: string } | null
+    /** Sent by the variant endpoints; a variant picked from a product's page carries none. */
+    archived_at?: string | null
+  }
 }
 
 /** A product found by name, as much of `ProductListResource` as picking a variant needs. */

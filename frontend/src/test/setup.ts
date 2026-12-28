@@ -26,6 +26,7 @@ afterEach(async () => {
   resetHttpState()
   branchStore.clear()
   localStorage.clear()
+  sessionStorage.clear()
   // Storage is empty again: back to the house look.
   syncAppearance()
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'

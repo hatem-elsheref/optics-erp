@@ -29,7 +29,18 @@ const CODES = [
   ...['examiner_not_eligible', 'already_corrected', 'different_customers'],
   // Catalog and stock.
   ...['stock_insufficient', 'variant_duplicate', 'barcode_taken', 'grid_too_large', 'product_ordered_no_stock'],
-  ...['product_archived', 'date_in_future', 'required_without', 'prohibits', 'list', 'decimal', 'regex', 'not_in'],
+  ...[
+    'product_archived',
+    'variant_archived',
+    'cost_required',
+    'date_in_future',
+    'required_without',
+    'prohibits',
+    'list',
+    'decimal',
+    'regex',
+    'not_in',
+  ],
   ...['unknown', 'network'],
 ]
 

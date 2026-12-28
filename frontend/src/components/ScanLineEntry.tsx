@@ -1,6 +1,6 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- a combobox over our own list, not a <select>. */
 import { ScanBarcodeIcon } from 'lucide-react'
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input'
@@ -14,18 +14,22 @@ type Props = {
   onAdd: (variant: VariantLookup) => void
   placeholder: string
   disabled?: boolean
+  /** Told while scans are still being looked up, so that the document is not saved without them. Keep it stable. */
+  onPending?: (pending: boolean) => void
 }
 
 /**
  * The scanner-first way to add a line to a document. A barcode followed by Enter adds its variant at once; typed words
  * open a list of products to pick by name. The focus stays in the field, so the next scan needs no click.
  */
-export function ScanLineEntry({ onAdd, placeholder, disabled }: Props) {
+export function ScanLineEntry({ onAdd, placeholder, disabled, onPending }: Props) {
   const { t } = useTranslation()
   const list = useId()
   const scan = useScanEntry(onAdd)
   const open = scan.results !== null
   const current = scan.results?.length ? `${list}-${scan.active}` : undefined
+  const waiting = scan.pending > 0
+  useEffect(() => onPending?.(waiting), [waiting, onPending])
 
   return (
     <div className="relative">

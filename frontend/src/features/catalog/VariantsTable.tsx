@@ -9,6 +9,7 @@ import { Pager } from '@/components/data/Pager'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
+import { labelsPath } from '@/lib/labels'
 import { usePageSize } from '@/lib/pageSize'
 import { useAuth } from '@/lib/session'
 import { useActiveBranch } from '@/lib/useActiveBranch'
@@ -71,8 +72,7 @@ export function VariantsTable({ product }: { product: Product }) {
 
   const print = () => {
     const ids = product.variants.filter((variant) => selected.has(variant.id)).map(rowId)
-    const query = new URLSearchParams({ variants: ids.join(','), qty: ids.map(() => '1').join(',') })
-    void navigate(`/labels?${query}`)
+    void navigate(labelsPath({ ids, qty: ids.map(() => 1) }))
   }
 
   return (
