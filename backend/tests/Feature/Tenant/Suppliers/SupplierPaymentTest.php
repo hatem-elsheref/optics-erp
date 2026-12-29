@@ -246,3 +246,31 @@ it('reads the outstanding receipts in a fixed number of queries', function () {
 
     expect($count())->toBe($one)->and($one)->toBeLessThanOrEqual(10);
 });
+
+it('funds picked allocations from the payment being recorded only, even back-dated behind an advance', function () {
+    $receipt = postedReceipt($this->supplier, [[$this->a, 10, '10']], ['received_on' => '2027-03-01']);
+    $advance = unallocatedPayment($this->supplier, '50.00', '2027-03-05');
+    $picked = paymentWrite('POST', '', paymentBody($this->supplier, '60.00', [
+        'paid_on' => '2027-03-01', 'allocations' => [['receipt_id' => $receipt, 'amount' => '40.00']],
+    ]))->assertCreated()->assertJsonPath('data.allocated', '40.00')->json('data.id');
+
+    expect(DB::table('supplier_payment_allocations')->get(['payment_id', 'amount'])->map(fn ($r) => (array) $r)->all())
+        ->toBe([['payment_id' => $picked, 'amount' => '40.00']])
+        ->and(test()->getJson(test()->tenantUrl("/api/supplier-payments/{$advance}"))->json('data.allocated'))->toBe('0.00');
+
+    // Voiding the advance leaves the picked money where it is; the void then puts what is free (20 of the picked
+    // payment) against the receipt.
+    paymentWrite('POST', "/{$advance}/void", ['reason' => 'x'])->assertOk()->assertJsonPath('data.allocated', '0.00');
+    expect(paidOf($receipt))->toBe('60.00');
+
+    paymentWrite('POST', "/{$picked}/void", ['reason' => 'x'])->assertOk();
+    expect(paidOf($receipt))->toBe('0.00')->and($this->supplier->fresh()->balance)->toBe('100.00');
+});
+
+it('records an advance with nothing allocated when allocations is an empty list', function () {
+    $receipt = postedReceipt($this->supplier, [[$this->a, 10, '10']]);
+
+    paymentWrite('POST', '', paymentBody($this->supplier, '30.00', ['allocations' => []]))->assertCreated()
+        ->assertJsonPath('data.allocated', '0.00');
+    expect(paidOf($receipt))->toBe('0.00')->and($this->supplier->fresh()->balance)->toBe('70.00');
+});

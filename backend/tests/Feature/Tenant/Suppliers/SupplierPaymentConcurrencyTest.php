@@ -5,10 +5,13 @@ declare(strict_types=1);
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Suppliers\Actions\PostReceipt;
 use App\Modules\Suppliers\Actions\RecordPayment;
+use App\Modules\Suppliers\Actions\RecordSupplierReturn;
 use App\Modules\Suppliers\Actions\SaveReceiptDraft;
 use App\Modules\Suppliers\Data\PaymentData;
 use App\Modules\Suppliers\Data\ReceiptData;
 use App\Modules\Suppliers\Data\ReceiptLineData;
+use App\Modules\Suppliers\Data\ReturnData;
+use App\Modules\Suppliers\Data\ReturnLineData;
 use App\Modules\Suppliers\Enums\PaymentMethod;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Shared\Branching\CurrentBranch;
@@ -42,6 +45,10 @@ afterEach(function () {
     $receipts = DB::table('goods_receipts')->where('supplier_id', $this->supplier->id)->pluck('id');
     $payments = DB::table('supplier_payments')->where('supplier_id', $this->supplier->id)->pluck('id');
     DB::table('audit_events')->whereIn('subject_id', [...$receipts, ...$payments])->delete();
+    $returns = DB::table('supplier_returns')->where('supplier_id', $this->supplier->id)->pluck('id');
+    DB::table('audit_events')->whereIn('subject_id', $returns)->delete();
+    DB::table('supplier_return_lines')->whereIn('supplier_return_id', $returns)->delete();
+    DB::table('supplier_returns')->whereIn('id', $returns)->delete();
     DB::table('supplier_payment_allocations')->whereIn('payment_id', $payments)->delete();
     DB::table('supplier_payments')->whereIn('id', $payments)->delete();
     DB::table('supplier_variant_prices')->where('supplier_id', $this->supplier->id)->delete();
@@ -133,4 +140,31 @@ it('lets a posting racing a payment wait, then take the advance', function () {
     expect(DB::table('goods_receipts')->where('id', $receipt)->value('paid'))->toBe('30.00')
         ->and(DB::table('suppliers')->where('id', $this->supplier->id)->value('balance'))->toBe('70.00');
     expectPaymentsAddUp($this->supplier);
+})->group('mysql');
+
+it('lets a return and a payment on the same supplier take turns, the receipt never paid past what it owes', function () {
+    $receipt = ($this->draft)('10');
+    app(PostReceipt::class)->handle($receipt, $this->user);
+    $return = fn () => app(RecordSupplierReturn::class)->handle(new ReturnData(
+        $this->supplier->id, $receipt, CarbonImmutable::parse('2027-03-02', 'Africa/Cairo'), 'تالف', null,
+        [new ReturnLineData($this->variant->id, 4)],
+    ), $this->user);
+
+    twoLedgerConnections(function () use ($return): void {
+        DB::connection('first')->beginTransaction();
+        onLedger('first', fn () => ($this->pay)('100.00'));
+
+        // The return needs the supplier the payment holds.
+        expect(fn () => onLedger('second', $return))->toThrow(QueryException::class, 'Lock wait timeout');
+
+        DB::connection('first')->commit();
+        onLedger('second', $return);
+    });
+
+    // Paid in full, then 40 came back: the receipt keeps 60 paid and the 40 is an advance again.
+    expect(DB::table('goods_receipts')->where('id', $receipt)->first(['paid', 'returned']))
+        ->toEqual((object) ['paid' => '60.00', 'returned' => '40.00'])
+        ->and(DB::table('suppliers')->where('id', $this->supplier->id)->value('balance'))->toBe('-40.00');
+    expectPaymentsAddUp($this->supplier);
+    expectAllocationsConsistent();
 })->group('mysql');

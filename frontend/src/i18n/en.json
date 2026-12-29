@@ -987,7 +987,7 @@
     "prohibited_if_accepted": "Leave this empty here.",
     "required_if": "This field is required.",
     "required_with": "Required together with its related value.",
-    "after_or_equal": "The exam date cannot be before the prescription date.",
+    "after_or_equal": "This date cannot be before the original document's date.",
     "boolean": "The value is not valid.",
     "date": "The date is not valid.",
     "lines_required": "Enter at least one eye's values.",

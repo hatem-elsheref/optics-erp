@@ -27,9 +27,9 @@ afterEach(function () {
 });
 
 /** @param  list<Allocation>  $picked */
-function allocatePicked(array $picked): void
+function allocatePicked(array $picked, string $payment): void
 {
-    DB::transaction(fn () => app(AllocatePayments::class)->toReceipts(Supplier::lockForPosting(test()->supplier->id), $picked));
+    DB::transaction(fn () => app(AllocatePayments::class)->toReceipts(Supplier::lockForPosting(test()->supplier->id), $picked, $payment));
 }
 
 function refusalOf(Closure $work): ApiError
@@ -46,8 +46,8 @@ function refusalOf(Closure $work): ApiError
 it('adds a second allocation of the same payment to the same receipt to its row', function () {
     $payment = unallocatedPayment($this->supplier, '50.00');
 
-    allocatePicked([new Allocation($this->receipt, '20.00')]);
-    allocatePicked([new Allocation($this->receipt, '10.00')]);
+    allocatePicked([new Allocation($this->receipt, '20.00')], $payment);
+    allocatePicked([new Allocation($this->receipt, '10.00')], $payment);
 
     expect(DB::table('supplier_payment_allocations')->get(['payment_id', 'goods_receipt_id', 'amount'])->map(fn ($r) => (array) $r)->all())
         ->toBe([['payment_id' => $payment, 'goods_receipt_id' => $this->receipt, 'amount' => '30.00']])
@@ -55,14 +55,15 @@ it('adds a second allocation of the same payment to the same receipt to its row'
 });
 
 it('refuses more than a receipt has left, and a receipt that is not posted', function () {
-    unallocatedPayment($this->supplier, '500.00');
-    allocatePicked([new Allocation($this->receipt, '30.00')]);
+    $payment = unallocatedPayment($this->supplier, '500.00');
+    allocatePicked([new Allocation($this->receipt, '30.00')], $payment);
 
-    $over = refusalOf(fn () => allocatePicked([new Allocation($this->receipt, '50.00'), new Allocation($this->receipt, '20.01')]));
+    $twice = [new Allocation($this->receipt, '50.00'), new Allocation($this->receipt, '20.01')];
+    $over = refusalOf(fn () => allocatePicked($twice, $payment));
     expect([$over->field, $over->errorCode, $over->params])->toBe(['allocations.1.amount', 'allocation_exceeds', ['left' => '20.00']]);
 
     $draft = draftReceipt($this->supplier, [[shelfVariant('V-2'), 1, '5']]);
-    $missing = refusalOf(fn () => allocatePicked([new Allocation($draft, '1.00')]));
+    $missing = refusalOf(fn () => allocatePicked([new Allocation($draft, '1.00')], $payment));
     expect([$missing->field, $missing->errorCode])->toBe(['allocations.0.receipt_id', 'exists'])
         ->and(DB::table('goods_receipts')->where('id', $this->receipt)->value('paid'))->toBe('30.00');
 });

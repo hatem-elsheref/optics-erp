@@ -22,20 +22,28 @@ use LogicException;
  * order (backend CLAUDE.md lock order).
  *
  * Without `picked`: receipts oldest first (`received_on`, then number), each paid from the oldest payments first
- * (`paid_on`, then saving order). With `picked` (a payment's chosen receipts): exactly those amounts, funded from the
- * newest unallocated payments first — the one just recorded — and nothing else; more than a receipt's left is
- * `allocation_exceeds` (`params.left`) on `allocations.<i>.amount`.
+ * (`paid_on`, then saving order). With `picked` (a payment's chosen receipts): exactly those amounts, funded only from
+ * `fromPayment` — the payment just recorded, whose amount the caller checked covers them — and nothing else, so voiding
+ * that payment reopens exactly what it picked; more than a receipt's left is `allocation_exceeds` (`params.left`) on
+ * `allocations.<i>.amount`. An empty `picked` allocates nothing (the payment stays an advance).
  */
 final class AllocatePayments
 {
-    /** @param  list<Allocation>|null  $picked */
-    public function toReceipts(Supplier $locked, ?array $picked = null): void
+    /**
+     * @param  list<Allocation>|null  $picked
+     * @param  string|null  $fromPayment  required with `picked`: the only payment that funds them
+     */
+    public function toReceipts(Supplier $locked, ?array $picked = null, ?string $fromPayment = null): void
     {
         if (DB::transactionLevel() === 0 || ! $locked->isLockedForPosting()) {
             throw new LogicException('AllocatePayments needs the supplier locked by Supplier::lockForPosting() in this transaction.');
         }
 
-        $funds = $this->unallocated($locked->id, newestFirst: $picked !== null);
+        if ($picked !== null && $fromPayment === null) {
+            throw new LogicException('Picked allocations are funded by one payment: pass its id.');
+        }
+
+        $funds = $this->unallocated($locked->id, $picked === null ? null : $fromPayment);
 
         if ($funds === [] || $picked === []) {
             return;
@@ -48,20 +56,20 @@ final class AllocatePayments
     }
 
     /**
-     * Each posted payment's amount not yet allocated, above zero. Locking reads: they see what is committed now,
-     * whatever this transaction read before taking the supplier lock.
+     * Each posted payment's amount not yet allocated, above zero, oldest first; or only `$paymentId`'s. Locking reads:
+     * they see what is committed now, whatever this transaction read before taking the supplier lock.
      *
      * @return list<array{id: string, free: BigDecimal}>
      */
-    private function unallocated(string $supplierId, bool $newestFirst): array
+    private function unallocated(string $supplierId, ?string $paymentId): array
     {
-        $direction = $newestFirst ? 'desc' : 'asc';
         $rows = DB::table('supplier_payments as p')
             ->leftJoin('supplier_payment_allocations as a', 'a.payment_id', '=', 'p.id')
             ->where('p.supplier_id', $supplierId)->where('p.status', 'posted')
+            ->when($paymentId, fn ($q, string $id) => $q->where('p.id', strtolower($id)))
             ->groupBy('p.id', 'p.amount', 'p.paid_on', 'p.created_at')
             ->havingRaw('p.amount > coalesce(sum(a.amount), 0)')
-            ->orderBy('p.paid_on', $direction)->orderBy('p.created_at', $direction)->orderBy('p.id', $direction)
+            ->orderBy('p.paid_on')->orderBy('p.created_at')->orderBy('p.id')
             ->sharedLock()
             ->get(['p.id', DB::raw('p.amount - coalesce(sum(a.amount), 0) as free')]);
         $funds = [];

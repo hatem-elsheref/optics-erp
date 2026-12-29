@@ -17,7 +17,8 @@ use Illuminate\Validation\Validator;
 /**
  * `POST /api/supplier-payments`. A cheque needs both `cheque_no` and `cheque_due_on` (`cheque_fields_required`; the due
  * date may be later than today); other methods take neither (`prohibited`). `paid_on` is never after today in Cairo
- * (`date_in_future`). `allocations` absent: the oldest receipts first; present: exactly those (≤ 500, one per receipt).
+ * (`date_in_future`). `allocations` absent: the oldest receipts first; present: exactly those (≤ 500, one per receipt),
+ * funded by this payment only; `[]` records an advance with nothing allocated.
  */
 final class StorePaymentRequest extends FormRequest
 {

@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\DB;
  * `SP-<BRANCH>-<year of paid_on>-…`, a `payment` ledger entry of −amount dated `paid_on` (it may pass the balance: an
  * advance, a credit with the supplier), then allocations: without picked ones, everything unallocated goes to the
  * oldest receipts with something left; with them, exactly those (AllocatePayments refuses `exists` and
- * `allocation_exceeds`; the request has checked Σ ≤ amount, so they are always funded) and the rest stays unallocated
- * until a receipt is posted.
+ * `allocation_exceeds`), funded only by this payment (Σ ≤ amount is checked first, so always covered), and the rest
+ * stays unallocated until a receipt is posted; an empty list records an advance with nothing allocated.
  *
  * Locks: the branch's `payment` sequence, the supplier, then its receipts (AllocatePayments).
  */
@@ -69,7 +69,7 @@ final class RecordPayment
             $this->post->handle(
                 $supplier, LedgerType::Payment, '-'.$amount, $on, $payment->branch_id, $payment->getMorphClass(), $payment->id,
             );
-            $this->allocate->toReceipts($supplier, $data->allocations);
+            $this->allocate->toReceipts($supplier, $data->allocations, $payment->id);
 
             $this->audit->handle(new AuditEntry(
                 event: 'supplier_payment.created',

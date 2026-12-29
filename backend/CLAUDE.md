@@ -42,7 +42,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   a return linked to a void receipt: `goods_receipt_id`), `supplier_archived` (field `supplier_id`),
   `receipt_has_returns` (field `receipt`), `return_exceeds_receipt` (`params.available`, `lines.<i>.quantity`),
   `allocation_exceeds` (`params.left`: `allocations.<i>.amount` over a receipt's left, `allocations` over the payment),
-  `cheque_fields_required` (`cheque_no` / `cheque_due_on`).
+  `cheque_fields_required` (`cheque_no` / `cheque_due_on`), `after_or_equal` (`params.date`; a linked return dated
+  before its receipt, field `returned_on`).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -327,10 +328,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Lock order of `PostReceipt`: the branch's `receipt` sequence → supplier (`lockForPosting`) → this receipt → products
   and levels (`MoveStock`) → the supplier's receipts (allocations). `VoidReceipt`: supplier → receipt → stock → its
   allocations → other receipts. A draft save/delete locks only that receipt.
-- `AllocatePayments::toReceipts(lockedSupplier, ?list<Data\Allocation> $picked)`: shop-wide; unallocated payment
-  amounts read with a locking read. Without `picked`: receipts (posted, `paid < total`, locked in id order) oldest
-  `received_on`, then number; payments oldest `paid_on`, then saving order. With `picked`: exactly those amounts,
-  funded newest payment first, `allocation_exceeds` (`params.left`) on `allocations.<i>.amount`, `exists` on
+- `AllocatePayments::toReceipts(lockedSupplier, ?list<Data\Allocation> $picked, ?string $fromPayment)`: shop-wide;
+  unallocated payment amounts read with a locking read. Without `picked`: receipts (posted, left > 0, locked in id
+  order) oldest `received_on`, then number; payments oldest `paid_on`, then saving order. With `picked`: exactly those
+  amounts, funded **only** by `$fromPayment` (required; the payment being recorded, so voiding it reopens exactly what
+  it picked; `[]` allocates nothing), `allocation_exceeds` (`params.left`) on `allocations.<i>.amount`, `exists` on
   `allocations.<i>.receipt_id` for a receipt not posted. Payment status (`Enums\PaymentStatus::of`): nothing left →
   `paid`, some paid → `partial`, else `unpaid`; posted receipts only.
 - API (`staff`): `GET /api/receipts` (`suppliers.view`, `X-Branch-Id`: the current branch; `all_branches=1` every
@@ -362,7 +364,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `RecordSupplierReturn` (`POST /api/supplier-returns`, `purchases.manage`, `X-Branch-Id`) `{supplier_id,
   goods_receipt_id?, returned_on, reason (≤500), tax? (unlinked; linked: prohibited), lines[≤500]{variant_id (distinct),
   quantity 1–100,000, unit_cost? (unlinked, ≤4 places; linked: prohibited)}}` → 201 `ReturnResource`. Linked: a posted
-  receipt of the same supplier in the current branch (else `exists`; void `already_void`); units at the receipt's cost
+  receipt of the same supplier in the current branch (else `exists`; void `already_void`), `returned_on` not before its
+  `received_on` (`after_or_equal`, `params.date`); units at the receipt's cost
   (`Support\LinkedReturn`): a variant on several lines is taken line after line; over what is left
   `return_exceeds_receipt` `params.available` (a variant not on it: 0). Money is cumulative per receipt: all its returns
   so far = their stock value × total / (subtotal − discount), half up to the piaster, and exactly the total once every
@@ -381,7 +384,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `SP-<BRANCH>-<year of paid_on>-…`; ledger `payment` −amount dated `paid_on` (may pass the balance: an advance). Without
   `allocations`: everything unallocated goes oldest receipt first; with them: exactly those, Σ ≤ amount checked before
   any write (`allocation_exceeds` on `allocations`, `params.left` = amount), each ≤ its left (AllocatePayments), the
-  rest stays unallocated until a receipt is posted. `VoidPayment` (`POST /api/supplier-payments/{id}/void {reason}`,
+  rest stays unallocated until a receipt is posted; picked amounts are funded only by this payment; `allocations: []`
+  records an advance with nothing allocated. `VoidPayment` (`POST /api/supplier-payments/{id}/void {reason}`,
   same permission, payments of the current branch, else 404): allocations removed (`Allocations::removePayment`, its
   receipts locked in id order), ledger `payment_void` +amount dated today in Cairo, then AllocatePayments for what other
   payments left; `already_void` (field `payment`). Locks: (sequence →) supplier → payment → receipts.
