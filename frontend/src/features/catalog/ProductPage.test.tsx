@@ -97,6 +97,17 @@ describe('a product page', () => {
   ])('%s', (_, permissions, sees) => {
     beforeEach(() => signedIn(stockMe(permissions)))
 
+    it('shows the shelf of each branch', async () => {
+      server.use(
+        http.get(url('/api/variants/v1/stock'), () => HttpResponse.json({ data: [holding({ location: 'رف A' })] })),
+      )
+      open('?tab=stock')
+      const branches = within(await table(ar.catalog.tabs.stock))
+
+      expect(branches.getByRole('columnheader', { name: ar.stock.location })).toBeTruthy()
+      expect(await branches.findByText('رف A')).toBeTruthy()
+    })
+
     it(`${sees ? 'shows' : 'hides'} the cost columns by branch`, async () => {
       server.use(
         http.get(url('/api/variants/v1/stock'), () =>

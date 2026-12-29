@@ -202,7 +202,9 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
   scan, so the parent adds a line or one more to it. `onPending(true)` while scans are still being looked up or a picked
   product's variants are loading: the document's Save waits (busy, `aria-disabled` and a guard), and a press on it
-  does not take the focus, which would drop the pick. Supplier receipts reuse it.
+  does not take the focus, which would drop the pick. Supplier receipts reuse it. Every line it feeds shows the current
+  branch's shelf with `ShelfTag` (`location_here` from the lookup or the product read; nothing without a shelf); the
+  product page's stock-by-branch tab has a shelf column per branch.
 - Suppliers (`src/features/suppliers`, `suppliers.view`): `/suppliers` (balance column: what the shop owes, `−` a
   credit; sort `-balance` "owed most"; archive confirmed with what is still owed, Undo toast) and `/suppliers/:id`
   (header, `?tab=` overview / statement / purchases / payments / returns / prices; the prices tab and every cost column

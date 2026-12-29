@@ -47,6 +47,8 @@ export type AdjustmentLine = {
   label: string | null
   kind: ProductKind
   sku: string
+  /** The branch's shelf, shown beside the line. */
+  location: string | null
 }
 
 export type AdjustmentValues = {
@@ -71,6 +73,7 @@ export const lineOf = (variant: VariantLookup): AdjustmentLine => ({
   label: variant.label,
   kind: variant.product.kind,
   sku: variant.sku,
+  location: variant.location_here ?? null,
 })
 
 /** One more of a line already there, away from zero: a line counted as going out goes on going out. */

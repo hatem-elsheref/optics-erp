@@ -71,6 +71,7 @@ export const holding = (over: Partial<BranchHolding> = {}): BranchHolding => ({
   branch: { id: maadi.id, name: maadi.name, code: maadi.code },
   quantity: 2,
   reorder_point: 2,
+  location: null,
   status: 'low',
   ...over,
 })

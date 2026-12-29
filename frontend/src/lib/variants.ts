@@ -43,6 +43,8 @@ export type Variant = {
   /** The branch asked for; both absent when the product was read without one. */
   quantity_here?: number
   stock_status?: StockStatus
+  /** The branch's shelf for it (null without one); absent when read without a branch. */
+  location_here?: string | null
 }
 
 /** A variant with what product it is: `GET /api/variants/lookup`, and what `ScanLineEntry` hands over. */

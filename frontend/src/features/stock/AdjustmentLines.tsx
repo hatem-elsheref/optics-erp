@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
+import { ShelfTag } from '@/components/ShelfTag'
 import { Button } from '@/components/ui/button'
 import { VariantLabel } from '@/components/VariantLabel'
 import { Input } from '@/components/ui/input'
@@ -39,6 +40,7 @@ export function AdjustmentLineRow({ index, reason, seesCosts, onRemove }: Props)
               {line.sku}
             </span>
           </span>
+          <ShelfTag location={line.location} />
         </div>
         <label className="flex w-24 flex-col gap-1 text-xs text-muted-foreground">
           <span aria-hidden>{t('catalog.quantity')}</span>

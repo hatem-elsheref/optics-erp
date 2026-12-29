@@ -60,6 +60,8 @@ export type BranchHolding = {
   branch: { id: string; name: string; code: string }
   quantity: number
   reorder_point: number | null
+  /** The branch's shelf for it, null without one. */
+  location: string | null
   status: StockStatus
   avg_cost?: string
   value?: string

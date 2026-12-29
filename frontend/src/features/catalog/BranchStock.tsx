@@ -40,6 +40,12 @@ export function BranchStock({ product }: { product: Product }) {
       { id: 'branch', header: t('catalog.branch'), card: 'title', cell: (r) => <bdi>{r.branch.name}</bdi> },
       { id: 'quantity', header: t('catalog.quantity'), numeric: true, cell: (r) => r.quantity },
       {
+        id: 'location',
+        header: t('stock.location'),
+        hideable: true,
+        cell: (r) => (r.location ? <span dir="auto">{r.location}</span> : <EmptyValue />),
+      },
+      {
         id: 'reorder',
         header: t('catalog.reorderPoint'),
         numeric: true,

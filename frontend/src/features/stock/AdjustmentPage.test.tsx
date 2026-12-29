@@ -84,6 +84,17 @@ describe('the adjustment page', () => {
     expect(await screen.findByText(saved.number, { exact: false })).toBeTruthy()
   })
 
+  it("shows the current branch's shelf beside a scanned line", async () => {
+    lookupAnswers(lookupOf({ location_here: 'درج 3' }))
+    const { user } = open()
+
+    await user.type(await scanField(), '2000000000015{Enter}')
+
+    const line = (await screen.findByRole('listitem', { name: new RegExp(name) })) as HTMLElement
+    expect(within(line).getByText('درج 3')).toBeTruthy()
+    expect(within(line).getByText(ar.stock.location)).toBeTruthy()
+  })
+
   it('asks no cost and offers no opening or found without costs.view', async () => {
     const { user } = open()
     await user.type(await scanField(), '2000000000015{Enter}')
