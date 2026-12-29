@@ -6,8 +6,11 @@ namespace App\Modules\Suppliers\Queries;
 
 use App\Modules\Suppliers\Data\DateRange;
 use App\Modules\Suppliers\Data\Statement;
+use App\Modules\Suppliers\Data\StatementPage;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Models\SupplierLedgerEntry;
+use App\Modules\Suppliers\Resources\StatementCsv;
+use App\Shared\Http\CsvDownload;
 use Brick\Math\BigDecimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,7 +29,43 @@ final readonly class SupplierStatement
 
     public function __construct(private StatementNumbers $numbers) {}
 
-    public function balances(Supplier $supplier, DateRange $range): Statement
+    /** A page and the balances around it, from one snapshot: they agree even while the account is being written. */
+    public function read(Supplier $supplier, DateRange $range, int $page, int $perPage): StatementPage
+    {
+        return $supplier->getConnection()->transaction(function () use ($supplier, $range, $page, $perPage): StatementPage {
+            $balances = $this->balances($supplier->refresh(), $range);
+
+            return new StatementPage($balances, $this->page($supplier, $range, $balances->opening, $page, $perPage));
+        });
+    }
+
+    /**
+     * The rows of the file, oldest first: the brought-forward line when `from` is given, then the lines, at most
+     * CsvDownload::MAX_ROWS in all; when more were left out, a last line says the file was cut short. One snapshot.
+     *
+     * @return list<list<string|null>>
+     */
+    public function file(Supplier $supplier, DateRange $range, StatementCsv $csv): array
+    {
+        return $supplier->getConnection()->transaction(function () use ($supplier, $range, $csv): array {
+            $opening = $this->balances($supplier, $range)->opening;
+            $room = CsvDownload::MAX_ROWS - ($range->from === null ? 0 : 1);
+            $lines = $this->lines($supplier, $range, $opening, 0, $room + 1)->get();
+            $rows = $lines->take($room)->map(fn (SupplierLedgerEntry $entry): array => $csv->row($entry))->values()->all();
+
+            if ($range->from !== null) {
+                array_unshift($rows, $csv->broughtForward($range->from, $opening));
+            }
+
+            if ($lines->count() > $room) {
+                $rows[] = $csv->cutShort();
+            }
+
+            return $rows;
+        });
+    }
+
+    private function balances(Supplier $supplier, DateRange $range): Statement
     {
         $opening = $range->from === null ? '0.00' : $this->sum($this->entries($supplier)->where('occurred_on', '<', $range->from));
         // With no end it is the maintained balance, which the ledger adds up to.
@@ -38,7 +77,7 @@ final readonly class SupplierStatement
     }
 
     /** @return LengthAwarePaginator<int, SupplierLedgerEntry> */
-    public function page(Supplier $supplier, DateRange $range, string $opening, int $page, int $perPage): LengthAwarePaginator
+    private function page(Supplier $supplier, DateRange $range, string $opening, int $page, int $perPage): LengthAwarePaginator
     {
         $total = $this->within($supplier, $range)->count();
         $lines = $this->lines($supplier, $range, $opening, ($page - 1) * $perPage, $perPage)->get();
@@ -51,7 +90,7 @@ final readonly class SupplierStatement
      *
      * @return Builder<SupplierLedgerEntry>
      */
-    public function lines(Supplier $supplier, DateRange $range, string $opening, int $offset, int $limit): Builder
+    private function lines(Supplier $supplier, DateRange $range, string $opening, int $offset, int $limit): Builder
     {
         $carried = $opening;
 

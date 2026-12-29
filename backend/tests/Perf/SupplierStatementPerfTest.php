@@ -19,10 +19,22 @@ use Tests\Support\WithoutTenantTransaction;
 uses(WithoutTenantTransaction::class);
 
 afterEach(function () {
-    foreach (['supplier_ledger', 'supplier_variant_prices', 'supplier_returns', 'supplier_payments', 'goods_receipt_lines',
-        'goods_receipts', 'suppliers'] as $table) {
-        DB::table($table)->delete();
+    // Only its own rows: its suppliers are named "ST Supplier n", its documents were written in STA and STB.
+    $suppliers = DB::table('suppliers')->where('name_search', 'like', 'st supplier %')->pluck('id');
+    $receipts = DB::table('goods_receipts')->whereIn('supplier_id', $suppliers)->pluck('id');
+
+    foreach ($suppliers->chunk(1000) as $ids) {
+        foreach (['supplier_ledger', 'supplier_variant_prices', 'supplier_returns', 'supplier_payments'] as $table) {
+            DB::table($table)->whereIn('supplier_id', $ids)->delete();
+        }
     }
+
+    foreach ($receipts->chunk(1000) as $ids) {
+        DB::table('goods_receipt_lines')->whereIn('goods_receipt_id', $ids)->delete();
+        DB::table('goods_receipts')->whereIn('id', $ids)->delete();
+    }
+
+    DB::table('suppliers')->whereIn('id', $suppliers)->delete();
 
     // Its own catalog only: CatalogStockPerfTest, earlier in the same run, leaves its rows behind.
     DB::table('product_variants')->where('sku', 'like', 'STV-%')->delete();
@@ -65,8 +77,8 @@ it('times the statement, purchase history and prices of a large shop', function 
     }
 
     for ($s = 0; $s < 2000; $s++) {
-        $suppliers[] = ['id' => $ulid(), 'code' => sprintf('S-%06d', $s + 1), 'name' => "Supplier {$s}",
-            'name_search' => "supplier {$s}", 'balance' => $s === 0 ? '20000.00' : '90.00', 'created_at' => $at, 'updated_at' => $at];
+        $suppliers[] = ['id' => $ulid(), 'code' => sprintf('ST-S-%06d', $s + 1), 'name' => "ST Supplier {$s}",
+            'name_search' => "st supplier {$s}", 'balance' => $s === 0 ? '20000.00' : '90.00', 'created_at' => $at, 'updated_at' => $at];
     }
 
     statementPerfInsert('products', $products);

@@ -27,6 +27,7 @@ return [
         'credit' => 'دائن',
         'balance' => 'الرصيد',
         'brought_forward' => 'رصيد سابق',
+        'cut_short' => 'الكشف مقطوع — حدّد فترة أقصر',
         'types' => [
             'opening' => 'رصيد افتتاحي',
             'receipt' => 'إذن استلام',

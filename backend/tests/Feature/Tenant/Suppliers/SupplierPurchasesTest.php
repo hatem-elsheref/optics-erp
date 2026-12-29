@@ -108,3 +108,25 @@ it('reads both groupings in a fixed number of queries', function (string $group)
 
     expect(count(DB::connection('tenant')->getQueryLog()))->toBe($few)->and($few)->toBeLessThanOrEqual(12);
 })->with(['month', 'item']);
+
+it('does not read the last costs for someone without a right to costs', function () {
+    postedReceipt($this->supplier, [[$this->a, 1, '1'], [$this->b, 1, '2']]);
+    /** @return array{int, int} all queries, and those ranking the last costs */
+    $count = function (): array {
+        DB::connection('tenant')->enableQueryLog();
+        DB::connection('tenant')->flushQueryLog();
+        purchases('?group=item')->assertOk()->assertJsonCount(2, 'data');
+        $queries = DB::connection('tenant')->getQueryLog();
+        DB::connection('tenant')->disableQueryLog();
+
+        return [count($queries), count(array_filter($queries, fn (array $query): bool => str_contains($query['query'], 'row_number()')))];
+    };
+
+    // Two people made the same way, one of them allowed to see costs.
+    $this->actingAs(supplierClerk(['suppliers.view', 'purchases.manage']), 'sanctum');
+    [$with, $ranked] = $count();
+    $this->actingAs(supplierClerk(['suppliers.view']), 'sanctum');
+    [$without, $none] = $count();
+
+    expect($ranked)->toBe(1)->and($none)->toBe(0)->and($without)->toBe($with - 1);
+});

@@ -416,15 +416,16 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   balance follows document dates, so it differs from `balance_after` (save order) once something is back-dated.
   `Queries\SupplierStatement` sums the rows before the page (index-only) and runs the window over the page alone: never a
   window over a whole account. `Queries\StatementNumbers` reads the numbers once per kind of document.
-- `GET …/statement/export?from&to`: CSV (`CsvDownload::rows`, the opening and the rows read in one transaction, at most 10,000 rows, oldest first so a longer range loses its
-  newest; no audit), the reader's language (`lang/*/export.php` `statement.*`), a first "brought forward" line when
-  `from` is given. `CsvDownload` leaves a plain negative decimal a number (no formula tab).
+- `GET …/statement/export?from&to`: CSV (`CsvDownload::rows`; `SupplierStatement::file` reads the opening and the rows in
+  one transaction; at most 10,000 rows counting the first "brought forward" line, given when `from` is; oldest first so
+  a longer range loses its newest, and then a last line `statement.cut_short` says so; no audit), the reader's language
+  (`lang/*/export.php` `statement.*`). `SupplierStatement::read` gives the page and its balances from one snapshot. `CsvDownload` leaves a plain negative decimal a number (no formula tab).
 - `GET …/purchases?from&to&group=month|item` (`suppliers.view`, paged, every branch, by `received_on`): the lines of
   **posted** receipts. Drafts and voided receipts are out; **returns are not taken off** (the statement shows them).
   `value` = what the lines cost after the header discount, before tax (their `net_unit_cost`, the odd unit at
   `net_odd_unit_cost`): exactly what came into stock, 2 places. `month` (default, newest first): `{month (Y-m), receipts,
   quantity, value}`. `item` (last bought first): `{variant, product, quantity, value, last_unit_cost (invoiced, newest
-  line in the range), last_received_on}`. `value` and `last_unit_cost` absent without `purchases.manage`/`costs.view`.
+  line in the range), last_received_on}`. `value` and `last_unit_cost` absent without `purchases.manage`/`costs.view` (and the last costs are then not read).
 - `GET …/prices?q` (`suppliers.view` and `purchases.manage`|`costs.view`, paged, last bought first): `{variant_id,
   variant, product, last_unit_cost, last_received_on}` from `supplier_variant_prices`; `q` as the stock list's (SKU or
   barcode exactly, product code prefix, name). With `?variant_ids=` it is the receipt form's unpaged read (the cost right

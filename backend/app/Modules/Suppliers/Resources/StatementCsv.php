@@ -25,6 +25,12 @@ final readonly class StatementCsv
         return [$on, $this->word('brought_forward'), null, null, null, null, $balance];
     }
 
+    /** @return list<string|null> the last line of a file that holds less than the range */
+    public function cutShort(): array
+    {
+        return [null, $this->word('cut_short'), null, null, null, null, null];
+    }
+
     /** @return list<string|null> */
     public function row(SupplierLedgerEntry $entry): array
     {

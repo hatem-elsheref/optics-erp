@@ -40,11 +40,11 @@ final class SupplierPurchases
 
     /**
      * Last bought first: `variant_id`, `quantity`, `value`, `last_received_on`, `last_unit_cost` (as invoiced on the
-     * newest line), and the `variant` with its product.
+     * newest line; only read `$withCosts`, null without), and the `variant` with its product.
      *
      * @return LengthAwarePaginator<int, GoodsReceipt>
      */
-    public function byItem(Supplier $supplier, DateRange $range, int $perPage): LengthAwarePaginator
+    public function byItem(Supplier $supplier, DateRange $range, int $perPage, bool $withCosts): LengthAwarePaginator
     {
         $page = $this->lines($supplier, $range)
             ->selectRaw('l.variant_id, sum(l.quantity) as quantity, '.self::VALUE.' as value')
@@ -55,12 +55,12 @@ final class SupplierPurchases
 
         $ids = array_map(fn (GoodsReceipt $row): string => $row->getAttribute('variant_id'), $page->items());
         $variants = ProductVariant::query()->with('product')->whereKey($ids)->get()->keyBy('id');
-        $costs = $this->lastCosts($supplier, $range, $ids);
+        $costs = $withCosts ? $this->lastCosts($supplier, $range, $ids) : [];
 
         foreach ($page->items() as $row) {
             $id = $row->getAttribute('variant_id');
             $row->setRelation('variant', $variants->get($id));
-            $row->setAttribute('last_unit_cost', $costs[$id]);
+            $row->setAttribute('last_unit_cost', $costs[$id] ?? null);
         }
 
         return $page;

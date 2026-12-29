@@ -27,6 +27,7 @@ return [
         'credit' => 'Credit',
         'balance' => 'Balance',
         'brought_forward' => 'Balance brought forward',
+        'cut_short' => 'Statement cut short — choose a shorter period',
         'types' => [
             'opening' => 'Opening balance',
             'receipt' => 'Goods receipt',

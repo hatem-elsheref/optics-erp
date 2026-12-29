@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Suppliers\Requests;
 
 use App\Modules\Suppliers\Data\DateRange;
+use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Shared\Http\PageList;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,12 @@ final class SupplierPurchasesRequest extends FormRequest
     public function byItem(): bool
     {
         return $this->validated('group') === 'item';
+    }
+
+    /** Whether the reader may see what things cost (PurchaseCosts): without it the costs are not even read. */
+    public function seesCosts(): bool
+    {
+        return $this->user()->can('viewCosts', GoodsReceipt::class);
     }
 
     public function range(): DateRange

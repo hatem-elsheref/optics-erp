@@ -18,9 +18,10 @@ final class SupplierPurchasesController extends Controller
     public function index(SupplierPurchasesRequest $request, Supplier $supplier, SupplierPurchases $purchases): JsonResponse
     {
         $perPage = (int) $request->validated('per_page', PageList::DEFAULT_SIZE);
+        $range = $request->range();
 
         return $request->byItem()
-            ? PageList::response($purchases->byItem($supplier, $request->range(), $perPage), PurchasedItemResource::class)
-            : PageList::response($purchases->byMonth($supplier, $request->range(), $perPage), PurchasedMonthResource::class);
+            ? PageList::response($purchases->byItem($supplier, $range, $perPage, $request->seesCosts()), PurchasedItemResource::class)
+            : PageList::response($purchases->byMonth($supplier, $range, $perPage), PurchasedMonthResource::class);
     }
 }
