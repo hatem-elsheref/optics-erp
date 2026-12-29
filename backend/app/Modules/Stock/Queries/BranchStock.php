@@ -10,16 +10,11 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Data\StockFilters;
 use App\Modules\Stock\Enums\StockStatus;
 use App\Shared\Branching\CurrentBranch;
-use App\Shared\Database\Like;
-use App\Shared\Documents\Ean13;
 use App\Shared\Http\PageList;
-use App\Shared\Phone\Phone;
-use App\Shared\Text\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What the current branch holds: a row for every variant with a level there (it has moved, or was given a shelf or a
@@ -29,8 +24,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them.
  *
- * A search finds a barcode or SKU exactly, a product code by its start, the name however its Arabic is written, and
- * what sits on a shelf of this branch.
+ * What a search finds is StockSearch's.
  */
 final class BranchStock
 {
@@ -57,20 +51,22 @@ final class BranchStock
      */
     public function handle(StockFilters $filters, int $perPage = PageList::DEFAULT_SIZE): array
     {
-        $totals = $this->totals($filters);
+        $typed = trim($filters->search ?? '');
+        $search = $typed === '' ? null : StockSearch::find($typed, $this->branch->id());
+        $totals = $this->totals($filters, $search);
         $total = $totals[$filters->status->value ?? 'all'];
 
         // `out` sorts most of the catalog (all that never moved), so it sorts ids alone and reads the page's rows after.
         $deferred = $filters->status === StockStatus::Out;
         $rows = $this->rows($filters->status)->select('product_variants.id')->selectRaw(self::QUANTITY.' as quantity');
 
-        $this->narrow($rows, $filters);
+        $this->narrow($rows, $filters, $search);
 
         if ($filters->sort->column !== 'quantity') {
             $rows->orderBy('p.name', $filters->sort->direction);
 
             if ($deferred) {
-                $this->endingByName($rows, $filters, Paginator::resolveCurrentPage() * $perPage);
+                $this->endingByName($rows, $filters, $search, Paginator::resolveCurrentPage() * $perPage);
             }
         } elseif (! $deferred) {
             // Every `out` row holds 0: by quantity they are in id order, which need not be sorted for.
@@ -93,11 +89,11 @@ final class BranchStock
      *
      * @param  Builder<ProductVariant>  $rows
      */
-    private function endingByName(Builder $rows, StockFilters $filters, int $last): void
+    private function endingByName(Builder $rows, StockFilters $filters, ?StockSearch $search, int $last): void
     {
         $listed = $this->rows(StockStatus::Out)->whereColumn('product_variants.product_id', 'walked.id')
             ->selectRaw('1');
-        $this->narrow($listed, $filters);
+        $this->narrow($listed, $filters, $search);
         $direction = $filters->sort->direction;
 
         $name = Product::query()->from('products as walked')->whereExists($listed->toBase())
@@ -187,16 +183,16 @@ final class BranchStock
     }
 
     /**
-     * What each status lists (`all`: every variant that has moved here). `out` is the empty levels plus what is meant to
+     * What each status lists (`all`: every variant that has a level here). `out` is the empty levels plus what is meant to
      * be kept and never moved: all that is meant to be kept, less what of it has a level, so that the whole catalog is
      * never matched against the levels.
      *
      * @return array{all: int, in: int, low: int, out: int}
      */
-    private function totals(StockFilters $filters): array
+    private function totals(StockFilters $filters, ?StockSearch $search): array
     {
         $levels = $this->rows(null);
-        $this->narrow($levels, $filters);
+        $this->narrow($levels, $filters, $search);
         $kept = [StockMode::Stocked->value];
 
         $moved = $levels->toBase()
@@ -211,12 +207,12 @@ final class BranchStock
             ->join('products as p', 'p.id', '=', 'product_variants.product_id')
             ->whereRaw(self::KEPT, $kept);
         // What never moved has no shelf to be found by: the catalog, and what is taken off it, are matched without them.
-        $this->narrow($catalog, $filters, shelves: false);
+        $this->narrow($catalog, $filters, $search, shelves: false);
         $keptHere = (int) ($moved->kept_count ?? 0);
 
-        if (trim($filters->search ?? '') !== '') {
+        if ($search?->findsShelves()) {
             $byItem = $this->rows(null)->whereRaw(self::KEPT, $kept);
-            $this->narrow($byItem, $filters, shelves: false);
+            $this->narrow($byItem, $filters, $search, shelves: false);
             $keptHere = $byItem->count();
         }
 
@@ -231,7 +227,7 @@ final class BranchStock
     }
 
     /**
-     * The variants of one status (null: all that have moved here).
+     * The variants of one status (null: all that have a level here).
      *
      * @return Builder<ProductVariant>
      */
@@ -263,7 +259,7 @@ final class BranchStock
     }
 
     /** @param  Builder<ProductVariant>  $rows */
-    private function narrow(Builder $rows, StockFilters $filters, bool $shelves = true): void
+    private function narrow(Builder $rows, StockFilters $filters, ?StockSearch $search, bool $shelves = true): void
     {
         if ($filters->kind !== null) {
             $rows->where('p.kind', $filters->kind->value);
@@ -273,39 +269,6 @@ final class BranchStock
             $rows->where('p.brand_id', $filters->brandId);
         }
 
-        $search = trim($filters->search ?? '');
-
-        if ($search !== '') {
-            $this->search($rows, $search, $shelves);
-        }
-    }
-
-    /** @param  Builder<ProductVariant>  $rows */
-    private function search(Builder $rows, string $search, bool $shelves): void
-    {
-        $typed = Phone::asciiDigits($search);
-        // Only what reads as a barcode: a name with digits in it must not be taken for one.
-        $barcode = preg_match('/^[\p{Nd}\s-]+$/u', $search) === 1 ? Ean13::normalise($search) : null;
-        $name = ArabicSearch::normalise($search);
-
-        $shelved = DB::table('stock_levels')->select('variant_id')
-            ->where('branch_id', $this->branch->id())
-            ->where('location', 'like', Like::contains($typed));
-
-        $rows->where(function (Builder $query) use ($typed, $barcode, $name, $shelves, $shelved): void {
-            $query->where('product_variants.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%');
-
-            if ($shelves) {
-                $query->orWhereIn('product_variants.id', $shelved);
-            }
-
-            if ($barcode !== null) {
-                $query->orWhere('product_variants.barcode', $barcode);
-            }
-
-            if ($name !== '') {
-                $query->orWhere('p.name_search', 'like', Like::contains($name));
-            }
-        });
+        $search?->narrow($rows, $shelves);
     }
 }

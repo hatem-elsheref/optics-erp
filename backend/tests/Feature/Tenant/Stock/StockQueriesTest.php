@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Catalog\Models\Brand;
+use App\Modules\Catalog\Models\Product;
+use App\Shared\Text\ArabicSearch;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->branch = Branch::factory()->create(['code' => 'A', 'name' => 'Maadi']);
@@ -295,5 +298,41 @@ describe('the home page\'s low-stock count', function () {
         $this->getJson($this->tenantUrl('/api/dashboard'))->assertOk()->assertJsonMissingPath('data.low_stock');
         $this->actingAs(stockClerk([]), 'sanctum');
         stockGet('/dashboard')->assertJsonMissingPath('data.low_stock')->assertJsonMissingPath('data.low_stock_by_branch');
+    });
+});
+
+describe('GET /api/stock?q=', function () {
+    beforeEach(function () {
+        $glasses = shelfVariant('V-10', ['name' => 'نظارة أطفال', 'name_search' => ArabicSearch::normalise('نظارة أطفال')]);
+        $rayban = shelfVariant('V-20', ['name' => 'Ray-Ban RB5154', 'name_search' => ArabicSearch::normalise('Ray-Ban RB5154')]);
+        $second = $rayban->product->variants()->create(['sku' => 'V-21', 'signature' => 'V-21', 'barcode' => '2000000000213']);
+        stockUp($this->branch, $glasses, 1, '1');
+        stockUp($this->branch, $rayban, 1, '1');
+        stockUp($this->branch, $second, 1, '1');
+    });
+
+    it('finds by the product every variant of it, and by sku or barcode that variant alone', function (string $q, array $skus) {
+        $response = stockGet('/stock?q='.urlencode($q))->assertOk()->assertJsonPath('meta.counts.in', count($skus));
+
+        expect(array_column(array_column($response->json('data'), 'variant'), 'sku'))->toEqualCanonicalizing($skus);
+    })->with([
+        'an Arabic word, written without its hamza' => ['اطفال', ['V-10']],
+        'a Latin model fragment' => ['rb51', ['V-20', 'V-21']],
+        'a product code' => ['P-V-20', ['V-20', 'V-21']],
+        'a sku' => ['V-21', ['V-21']],
+        'a barcode' => ['2000000000213', ['V-21']],
+        'nothing' => ['zzzz', []],
+    ]);
+
+    it('finds the same when the words match more products than are listed by id', function () {
+        $like = Product::query()->firstOrFail()->getAttributes();
+
+        Product::query()->insert(array_map(fn (int $i): array => [
+            ...$like, 'id' => (string) Str::ulid(), 'code' => "Z-{$i}", 'name' => "Ray {$i}", 'name_search' => "ray {$i}",
+        ], range(1, 250)));
+
+        $response = stockGet('/stock?q=ray')->assertOk()->assertJsonPath('meta.counts.in', 2);
+
+        expect(array_column(array_column($response->json('data'), 'variant'), 'sku'))->toEqualCanonicalizing(['V-20', 'V-21']);
     });
 });

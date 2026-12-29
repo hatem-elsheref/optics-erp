@@ -239,6 +239,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   some, at or under it; `in` filter includes low). `meta.counts {in, low, out}`:
   what each status lists under the same `q, kind, brand_id` (the asked `status` ignored). Each row has `location` and `branch_reorder_point` (the override
   alone, what the edit form starts from), and `q` also finds a shelf of this branch (contains; digits in any script).
+  `q` is `Queries\StockSearch`: the catalog is matched first (SKU/barcode exactly, code prefix, `name_search` contains),
+  then rows and counts filter by the product ids found (a subquery above 200 of them), never by matching per row.
   `BranchStock` reads the counts first
   and hands them to `paginate()` as the total. Reads that only list what has a level drive from `stock_levels`
   (`straightJoin`: MySQL would start from the catalog); `status=out` adds what never moved by subtraction, sorts ids

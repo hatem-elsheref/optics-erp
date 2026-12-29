@@ -103,9 +103,9 @@ function InShop({ customer, original }: { customer: CustomerBrief; original: Pre
   return (
     <div className="flex flex-col gap-5">
       {elsewhere && (
-        <p role="status" className="rounded-xl border bg-warning/12 px-4 py-2.5 text-sm">
+        <output className="block rounded-xl border bg-warning/12 px-4 py-2.5 text-sm">
           {t('prescriptions.form.openedIn', { branch: name ?? '' })}
-        </p>
+        </output>
       )}
       <PrescriptionForm customer={customer} original={original} branchId={opened.branchId} />
     </div>
