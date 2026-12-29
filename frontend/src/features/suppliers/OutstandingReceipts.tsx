@@ -59,17 +59,18 @@ export function OutstandingReceipts({ supplierId }: { supplierId: string }) {
           description={t('suppliers.overview.noOutstandingHint')}
         />
       )}
+      {/* A narrow card beside the supplier's details: total, paid and branch only where the screen is wide. */}
       {rows && rows.length > 0 && (
         <Table aria-label={t('suppliers.overview.outstanding')} className={list.isPlaceholderData ? 'opacity-60' : ''}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('suppliers.receipts.number')}</TableHead>
               <TableHead>{t('suppliers.receipts.date')}</TableHead>
-              <TableHead className="max-md:hidden">{t('suppliers.receipts.branch')}</TableHead>
-              <TableHead numeric className="max-sm:hidden">
+              <TableHead className="max-2xl:hidden">{t('suppliers.receipts.branch')}</TableHead>
+              <TableHead numeric className="max-2xl:hidden">
                 {moneyHeader(t, t('suppliers.receipts.total'))}
               </TableHead>
-              <TableHead numeric className="max-lg:hidden">
+              <TableHead numeric className="max-2xl:hidden">
                 {moneyHeader(t, t('suppliers.receipts.paid'))}
               </TableHead>
               <TableHead numeric>{moneyHeader(t, t('suppliers.receipts.left'))}</TableHead>
@@ -89,11 +90,11 @@ export function OutstandingReceipts({ supplierId }: { supplierId: string }) {
                   </Link>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{dayLabel(i18n.language, receipt.received_on)}</TableCell>
-                <TableCell className="text-muted-foreground max-md:hidden">{receipt.branch.name}</TableCell>
-                <TableCell numeric className="max-sm:hidden">
+                <TableCell className="text-muted-foreground max-2xl:hidden">{receipt.branch.name}</TableCell>
+                <TableCell numeric className="max-2xl:hidden">
                   <Money value={receipt.total} />
                 </TableCell>
-                <TableCell numeric className="max-lg:hidden">
+                <TableCell numeric className="max-2xl:hidden">
                   <Money value={receipt.paid} />
                 </TableCell>
                 <TableCell numeric>

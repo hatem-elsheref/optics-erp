@@ -155,7 +155,7 @@ describe('the overview', () => {
       within(od)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['-2.25', '-0.50', '90', ar.common.empty])
+    ).toEqual(['−2.25', '−0.50', '90', ar.common.empty])
     // Not given: nothing to see (a dash reads as a minus on paper), only a word for screen readers.
     expect(within(od).getAllByRole('cell')[3]!.firstElementChild!.className).toContain('sr-only')
     expect(within(card).getByRole('table').getAttribute('dir')).toBe('ltr')

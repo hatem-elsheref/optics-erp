@@ -23,16 +23,16 @@ export function Header({ onOpenPalette }: HeaderProps) {
       data-app-header
       className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-5 lg:px-7"
     >
-      <div className="flex min-w-0 flex-1 md:flex-none md:basis-56 lg:basis-72 xl:basis-96">
+      <div className="flex min-w-0 flex-1">
         <Breadcrumb />
       </div>
 
-      <div className="hidden min-w-0 flex-1 justify-center md:flex">
+      <div className="hidden shrink-0 md:flex md:w-56 2xl:w-72">
         <button
           type="button"
           onClick={onOpenPalette}
           aria-keyshortcuts="Control+K Meta+K"
-          className="flex h-10 w-full max-w-md min-w-0 items-center justify-between gap-3 rounded-lg border bg-muted/60 px-3.5 text-sm text-muted-foreground transition-colors hover:border-input hover:bg-muted hover:text-foreground light:bg-muted/70"
+          className="flex h-10 w-full min-w-0 items-center justify-between gap-3 rounded-lg border bg-muted/60 px-3.5 text-sm text-muted-foreground transition-colors hover:border-input hover:bg-muted hover:text-foreground light:bg-muted/70"
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <SearchIcon aria-hidden className="size-4 shrink-0" />

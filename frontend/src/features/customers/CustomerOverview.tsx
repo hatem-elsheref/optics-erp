@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { EmptyValue } from '@/components/ui/empty-value'
+import { formatDiopter } from '@/lib/optical'
 
 import type { Customer, LatestPrescription, PrescriptionLine } from './api'
 import { Phone } from './CustomerPhone'
@@ -41,7 +42,8 @@ function LinesGrid({ kind, lines }: { kind: PrescriptionLine['kind']; lines: Pre
             </th>
             {VALUES.map((value) => (
               <td key={value} dir="ltr" className="py-1.5 text-end">
-                {line?.[value] ?? <EmptyValue />}
+                {/* Powers with their sign and a real minus ("−2.75", "+1.25"), as everywhere else; the axis as it is. */}
+                {line?.[value] ? value === 'axis' ? line[value] : formatDiopter(line[value]) : <EmptyValue />}
               </td>
             ))}
           </tr>
