@@ -33,7 +33,7 @@ export function NavItem({ screen, collapsed }: { screen: Screen; collapsed: bool
   )
 }
 
-/** A screen inside an open group: name only, on the group's guide line, which turns accent beside the current page. */
+/** A screen inside an open group: name only, on the group's quiet guide line; the current one is a soft tint alone. */
 export function SubNavItem({ screen }: { screen: Screen }) {
   const { t } = useTranslation()
   const navEnd = useNavEnd()
@@ -47,8 +47,6 @@ export function SubNavItem({ screen }: { screen: Screen }) {
           'relative flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-150',
           'text-(--side-muted) hover:bg-(--side-hover) hover:text-(--side-ink)',
           'aria-[current=page]:bg-(--side-active) aria-[current=page]:text-(--side-active-ink)',
-          'before:absolute before:inset-y-2 before:-start-[11.5px] before:w-0.5 before:rounded-full',
-          'aria-[current=page]:before:bg-(--side-active-ink)',
         )}
       >
         <span className="truncate">{t(screen.label)}</span>

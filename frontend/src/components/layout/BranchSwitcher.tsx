@@ -8,9 +8,9 @@ import type { BranchKind } from '@/lib/branches'
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
-// Lit in teal: the active branch is the one live thing at the foot of the sidebar (the signature card).
+// One compact line at the foot of the sidebar (about a menu row tall): still a card with an edge, so it reads as a control.
 const card = cn(
-  'flex w-full items-center gap-3 rounded-xl border border-(--side-card-edge) bg-(--side-card) p-2.5 text-start transition-colors',
+  'flex h-11 w-full items-center gap-2.5 rounded-lg border border-(--side-card-edge) bg-(--side-card) ps-1.5 pe-2.5 text-start transition-colors',
   'outline-none',
 )
 
@@ -29,8 +29,8 @@ export function BranchIcon({ kind, className }: { kind: BranchKind | undefined; 
 
 function Tile({ kind }: { kind: BranchKind | undefined }) {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--side-tile) text-(--side-tile-ink)">
-      <BranchIcon kind={kind} className="size-[18px]" />
+    <span className="grid size-8 shrink-0 place-items-center rounded-md bg-(--side-tile) text-(--side-tile-ink)">
+      <BranchIcon kind={kind} className="size-4" />
     </span>
   )
 }
@@ -48,11 +48,10 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   if (me.branches.length < 2) {
     return (
       <Hint label={name} side={tipSide} disabled={!collapsed}>
-        <div className={cn(card, collapsed && 'justify-center border-transparent bg-transparent p-1.5')}>
+        <div className={cn(card, collapsed && 'justify-center border-transparent bg-transparent px-0')}>
           <Tile kind={activeBranch?.kind} />
-          <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
-            <span className="block truncate text-sm font-bold">{name}</span>
-            <span className="mt-0.5 block text-xs text-(--side-muted)">{t('shell.yourBranch')}</span>
+          <span className={cn('min-w-0 flex-1 truncate text-sm font-bold', collapsed && 'sr-only')}>
+            {name} <span className="sr-only">{t('shell.yourBranch')}</span>
           </span>
         </div>
       </Hint>
@@ -67,13 +66,12 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
           className={cn(
             card,
             'hover:bg-(--side-card-hover) data-[state=open]:bg-(--side-card-hover)',
-            collapsed && 'justify-center border-transparent bg-transparent p-1.5',
+            collapsed && 'justify-center border-transparent bg-transparent px-0',
           )}
         >
           <Tile kind={activeBranch?.kind} />
-          <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
-            <span className="block truncate text-sm font-bold">{name}</span>
-            <span className="mt-0.5 block text-xs text-(--side-muted)">{t('shell.switchBranch')}</span>
+          <span className={cn('min-w-0 flex-1 truncate text-sm font-bold', collapsed && 'sr-only')}>
+            {name} <span className="sr-only">{t('shell.switchBranch')}</span>
           </span>
           {!collapsed && <ChevronsUpDownIcon aria-hidden className="size-4 shrink-0 text-(--side-muted)" />}
         </SelectPrimitive.Trigger>
