@@ -8,6 +8,7 @@ import { TableCell, TableHead } from '@/components/ui/table'
 import { receiptPath, returnPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { StatementLine, StatementPage } from './api'
 import { Money } from './Money'
@@ -78,15 +79,15 @@ export function StatementTable({ page, stale, footer }: Props) {
             <TableHead>{t('suppliers.statement.type')}</TableHead>
             <TableHead className="max-md:hidden">{t('suppliers.statement.branch')}</TableHead>
             <TableHead numeric className="max-sm:hidden">
-              {t('suppliers.statement.debit')}
+              {moneyHeader(t, t('suppliers.statement.debit'))}
             </TableHead>
             <TableHead numeric className="max-sm:hidden">
-              {t('suppliers.statement.credit')}
+              {moneyHeader(t, t('suppliers.statement.credit'))}
             </TableHead>
             <TableHead numeric className="sm:hidden">
-              {t('suppliers.payments.amount')}
+              {moneyHeader(t, t('suppliers.payments.amount'))}
             </TableHead>
-            <TableHead numeric>{t('suppliers.statement.balance')}</TableHead>
+            <TableHead numeric>{moneyHeader(t, t('suppliers.statement.balance'))}</TableHead>
           </tr>
         </thead>
         <tbody className={cn(look.body, stale && 'opacity-55')}>

@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/money'
 import { signed } from '@/lib/optical'
 import { useAuth } from '@/lib/session'
 import { occurredAtCairo } from '@/lib/time'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { Movement } from './api'
 import { SourceNumber } from './SourceNumber'
@@ -19,10 +20,16 @@ export function useMovementColumns(): Column<Movement>[] {
     value === undefined ? <EmptyValue /> : formatMoney(value, i18n.language)
 
   const costs: Column<Movement>[] = [
-    { id: 'unit_cost', header: t('catalog.unitCost'), numeric: true, hideable: true, cell: (m) => money(m.unit_cost) },
+    {
+      id: 'unit_cost',
+      header: moneyHeader(t, t('catalog.unitCost')),
+      numeric: true,
+      hideable: true,
+      cell: (m) => money(m.unit_cost),
+    },
     {
       id: 'avg_cost_after',
-      header: t('catalog.avgCostAfter'),
+      header: moneyHeader(t, t('catalog.avgCostAfter')),
       numeric: true,
       hideable: true,
       cell: (m) => money(m.avg_cost_after),

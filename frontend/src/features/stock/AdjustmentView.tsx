@@ -15,6 +15,7 @@ import { formatMoney, mulMoney } from '@/lib/money'
 import { signed } from '@/lib/optical'
 import { dayLabel } from '@/lib/time'
 import { productPath } from '@/lib/variants'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import { useAdjustment } from './hooks'
 
@@ -62,8 +63,8 @@ export function AdjustmentView({ id }: { id: string }) {
               <TableRow>
                 <TableHead>{t('catalog.name')}</TableHead>
                 <TableHead numeric>{t('catalog.quantity')}</TableHead>
-                {costed && <TableHead numeric>{t('catalog.unitCost')}</TableHead>}
-                {costed && <TableHead numeric>{t('stock.value')}</TableHead>}
+                {costed && <TableHead numeric>{moneyHeader(t, t('catalog.unitCost'))}</TableHead>}
+                {costed && <TableHead numeric>{moneyHeader(t, t('stock.value'))}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>

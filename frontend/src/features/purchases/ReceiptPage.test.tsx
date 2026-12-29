@@ -9,6 +9,7 @@ import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 import { buyerMe } from '@/test/suppliers'
 import { ar } from '@/test/words'
+import { moneyHead } from '@/test/money'
 
 const open = () => renderApp(<AppRoutes />, { route: '/purchases/r1' })
 const heading = () => screen.findByRole('heading', { level: 1, name: /GRN-MAA-2026-000001/ })
@@ -36,7 +37,7 @@ describe('a receipt', () => {
     const { user, router } = open()
     await heading()
     const table = screen.getByRole('table', { name: ar.purchases.view.lines })
-    expect(within(table).getByRole('columnheader', { name: ar.purchases.view.unitCost })).toBeTruthy()
+    expect(within(table).getByRole('columnheader', { name: moneyHead(ar.purchases.view.unitCost) })).toBeTruthy()
     expect(within(table).getByText('600.00')).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: ar.purchases.view.labels }))
@@ -54,7 +55,7 @@ describe('a receipt', () => {
     open()
     await heading()
 
-    expect(screen.queryByRole('columnheader', { name: ar.purchases.view.unitCost })).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: moneyHead(ar.purchases.view.unitCost) })).toBeNull()
     expect(screen.queryByRole('button', { name: ar.purchases.view.void })).toBeNull()
     expect(screen.queryByRole('link', { name: ar.purchases.view.return })).toBeNull()
   })

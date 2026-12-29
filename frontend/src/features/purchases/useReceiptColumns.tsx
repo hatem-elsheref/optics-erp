@@ -5,6 +5,7 @@ import type { Column } from '@/components/data/columns'
 import { Money } from '@/components/Money'
 import { receiptPath, type ReceiptRow } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import { ReceiptStatus } from './ReceiptStatus'
 
@@ -71,14 +72,14 @@ export function useReceiptColumns(allBranches: boolean): Column<ReceiptRow>[] {
     },
     {
       id: 'total',
-      header: t('purchases.columns.total'),
+      header: moneyHeader(t, t('purchases.columns.total')),
       numeric: true,
       sort: 'total',
       cell: (row) => <Money value={row.total} className="font-medium" />,
     },
     {
       id: 'left',
-      header: t('purchases.columns.left'),
+      header: moneyHeader(t, t('purchases.columns.left')),
       numeric: true,
       hideBelow: 'sm',
       hideable: true,

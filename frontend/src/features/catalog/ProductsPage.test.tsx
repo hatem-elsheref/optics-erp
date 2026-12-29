@@ -50,6 +50,9 @@ describe('the products list', () => {
     expect(rows.getByText('Ray-Ban')).toBeTruthy()
     expect(rows.getByText(ar.catalog.kinds.frame)).toBeTruthy()
     expect(rows.getAllByText('1,250.00')).toHaveLength(4)
+    // The currency is said once, in the heading; the cells stay plain numbers.
+    expect(rows.getByRole('columnheader', { name: 'السعر (ج.م)' })).toBeTruthy()
+    expect(rows.queryByText(/1,250\.00 ج\.م/)).toBeNull()
     expect(rows.getByText(ar.catalog.stockStatus.in)).toBeTruthy()
     expect(rows.getByText(ar.catalog.stockStatus.low)).toBeTruthy()
     expect(rows.getByText(ar.catalog.stockStatus.out)).toBeTruthy()

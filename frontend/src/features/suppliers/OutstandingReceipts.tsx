@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { compareMoney } from '@/lib/money'
 import { receiptPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import { useOutstanding } from './accountHooks'
 import { Money, ReceiptStateBadge } from './Money'
@@ -66,12 +67,12 @@ export function OutstandingReceipts({ supplierId }: { supplierId: string }) {
               <TableHead>{t('suppliers.receipts.date')}</TableHead>
               <TableHead className="max-md:hidden">{t('suppliers.receipts.branch')}</TableHead>
               <TableHead numeric className="max-sm:hidden">
-                {t('suppliers.receipts.total')}
+                {moneyHeader(t, t('suppliers.receipts.total'))}
               </TableHead>
               <TableHead numeric className="max-lg:hidden">
-                {t('suppliers.receipts.paid')}
+                {moneyHeader(t, t('suppliers.receipts.paid'))}
               </TableHead>
-              <TableHead numeric>{t('suppliers.receipts.left')}</TableHead>
+              <TableHead numeric>{moneyHeader(t, t('suppliers.receipts.left'))}</TableHead>
               <TableHead className="max-sm:hidden">{t('suppliers.receipts.state')}</TableHead>
             </TableRow>
           </TableHeader>

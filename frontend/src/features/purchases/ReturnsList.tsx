@@ -15,6 +15,7 @@ import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { receiptPath, returnPath, useAllSuppliers } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
 import { useListParams } from '@/lib/useListParams'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import { RETURN_FILTERS, type SupplierReturn } from './api'
 import { useReturnsList } from './hooks'
@@ -65,7 +66,7 @@ function useReturnColumns(): Column<SupplierReturn>[] {
     },
     {
       id: 'total',
-      header: t('purchases.columns.total'),
+      header: moneyHeader(t, t('purchases.columns.total')),
       numeric: true,
       cell: (row) => <Money value={row.total} className="font-medium" />,
     },

@@ -12,6 +12,7 @@ import { TableSkeleton } from '@/components/ui/skeleton'
 import { formatMoney } from '@/lib/money'
 import { useAuth } from '@/lib/session'
 import { useListParams } from '@/lib/useListParams'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { BranchHolding, Product } from './api'
 import { useVariantStock } from './hooks'
@@ -31,8 +32,20 @@ export function BranchStock({ product }: { product: Product }) {
   const money = (value: string | undefined) =>
     value === undefined ? <EmptyValue /> : formatMoney(value, i18n.language)
   const costs: Column<BranchHolding>[] = [
-    { id: 'avg_cost', header: t('catalog.avgCost'), numeric: true, hideable: true, cell: (r) => money(r.avg_cost) },
-    { id: 'value', header: t('catalog.value'), numeric: true, hideable: true, cell: (r) => money(r.value) },
+    {
+      id: 'avg_cost',
+      header: moneyHeader(t, t('catalog.avgCost')),
+      numeric: true,
+      hideable: true,
+      cell: (r) => money(r.avg_cost),
+    },
+    {
+      id: 'value',
+      header: moneyHeader(t, t('catalog.value')),
+      numeric: true,
+      hideable: true,
+      cell: (r) => money(r.value),
+    },
   ]
   const columns = useColumns<BranchHolding>(
     'product-branches',

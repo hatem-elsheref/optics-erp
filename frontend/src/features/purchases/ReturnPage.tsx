@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { VariantLabel } from '@/components/VariantLabel'
 import { receiptPath, supplierPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { SupplierReturn } from './api'
 import { useReturn } from './hooks'
@@ -82,10 +83,10 @@ function ReturnView({ value }: { value: SupplierReturn }) {
             <TableHead numeric>{t('purchases.view.quantity')}</TableHead>
             {costed && (
               <TableHead numeric className="max-sm:hidden">
-                {t('purchases.view.unitCost')}
+                {moneyHeader(t, t('purchases.view.unitCost'))}
               </TableHead>
             )}
-            {costed && <TableHead numeric>{t('purchases.view.lineTotal')}</TableHead>}
+            {costed && <TableHead numeric>{moneyHeader(t, t('purchases.view.lineTotal'))}</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>

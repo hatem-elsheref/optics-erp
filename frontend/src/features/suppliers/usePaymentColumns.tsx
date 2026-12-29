@@ -10,6 +10,7 @@ import { receiptPath, returnPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 import { cn } from '@/lib/utils'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { Payment, SupplierReturn } from './api'
 import { Money } from './Money'
@@ -73,7 +74,7 @@ export function usePaymentColumns(onVoid: (payment: Payment, opener: HTMLElement
     },
     {
       id: 'allocated',
-      header: t('suppliers.payments.allocated'),
+      header: moneyHeader(t, t('suppliers.payments.allocated')),
       numeric: true,
       hideBelow: 'lg',
       hideable: true,
@@ -81,7 +82,7 @@ export function usePaymentColumns(onVoid: (payment: Payment, opener: HTMLElement
     },
     {
       id: 'amount',
-      header: t('suppliers.payments.amount'),
+      header: moneyHeader(t, t('suppliers.payments.amount')),
       numeric: true,
       card: 'fact',
       cell: (payment) => (
@@ -166,7 +167,7 @@ export function useReturnColumns(): Column<SupplierReturn>[] {
     },
     {
       id: 'total',
-      header: t('suppliers.returns.total'),
+      header: moneyHeader(t, t('suppliers.returns.total')),
       numeric: true,
       card: 'fact',
       cell: (row) => <Money value={row.total} className="font-medium" />,

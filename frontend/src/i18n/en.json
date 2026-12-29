@@ -21,7 +21,8 @@
     "undo": "Undo",
     "undone": "Undone",
     "empty": "empty",
-    "startOver": "Start over in {{branch}}"
+    "startOver": "Start over in {{branch}}",
+    "inMoney": "{{label}} (EGP)"
   },
   "home": {
     "greeting": {

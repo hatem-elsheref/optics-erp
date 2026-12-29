@@ -5,6 +5,7 @@ import { StockDot } from '@/components/StockDot'
 import type { Column } from '@/components/data/columns'
 import { Badge } from '@/components/ui/badge'
 import { formatMoney } from '@/lib/money'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { ProductRow } from './api'
 import { productPath } from './format'
@@ -53,7 +54,7 @@ export function useProductColumns(): Column<ProductRow>[] {
     },
     {
       id: 'price',
-      header: t('catalog.price'),
+      header: moneyHeader(t, t('catalog.price')),
       numeric: true,
       hideable: true,
       cell: (product) => formatMoney(product.price, i18n.language),

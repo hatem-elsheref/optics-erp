@@ -21,7 +21,8 @@
     "undo": "تراجع",
     "undone": "تم التراجع",
     "empty": "فارغ",
-    "startOver": "ابدأ من جديد في {{branch}}"
+    "startOver": "ابدأ من جديد في {{branch}}",
+    "inMoney": "{{label}} (ج.م)"
   },
   "home": {
     "greeting": {

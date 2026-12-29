@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Column } from '@/components/data/columns'
 import { EmptyValue } from '@/components/ui/empty-value'
 import { dayLabel } from '@/lib/time'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { ItemPrice, PurchasedItem, PurchasedMonth } from './api'
 import { useSeesCosts } from './format'
@@ -35,7 +36,7 @@ export function useMonthColumns(): Column<PurchasedMonth>[] {
       ? [
           {
             id: 'value',
-            header: t('suppliers.purchases.value'),
+            header: moneyHeader(t, t('suppliers.purchases.value')),
             numeric: true,
             cell: (row: PurchasedMonth) => money(row.value),
           },
@@ -54,13 +55,13 @@ export function useItemColumns(): Column<PurchasedItem>[] {
       ? [
           {
             id: 'last_cost',
-            header: t('suppliers.purchases.lastCost'),
+            header: moneyHeader(t, t('suppliers.purchases.lastCost')),
             numeric: true,
             cell: (row: PurchasedItem) => money(row.last_unit_cost),
           },
           {
             id: 'value',
-            header: t('suppliers.purchases.value'),
+            header: moneyHeader(t, t('suppliers.purchases.value')),
             numeric: true,
             cell: (row: PurchasedItem) => money(row.value),
           },
@@ -82,7 +83,7 @@ export function usePriceColumns(): Column<ItemPrice>[] {
     { id: 'item', header: t('suppliers.prices.item'), card: 'title', cell: (row) => <Item row={row} /> },
     {
       id: 'last_cost',
-      header: t('suppliers.prices.lastCost'),
+      header: moneyHeader(t, t('suppliers.prices.lastCost')),
       numeric: true,
       cell: (row) => <Money value={row.last_unit_cost} className="font-medium" />,
     },

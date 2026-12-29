@@ -10,6 +10,7 @@ import { paged } from '@/test/paged'
 import { pick } from '@/test/pick'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
+import { moneyHead } from '@/test/money'
 
 const product = productOf({
   variants: [
@@ -130,8 +131,8 @@ describe('a product page', () => {
       open('?tab=stock')
       const branches = within(await table(ar.catalog.tabs.stock))
 
-      expect(branches.queryByRole('columnheader', { name: ar.catalog.avgCost }) !== null).toBe(sees)
-      expect(branches.queryByRole('columnheader', { name: ar.catalog.value }) !== null).toBe(sees)
+      expect(branches.queryByRole('columnheader', { name: moneyHead(ar.catalog.avgCost) }) !== null).toBe(sees)
+      expect(branches.queryByRole('columnheader', { name: moneyHead(ar.catalog.value) }) !== null).toBe(sees)
       expect(branches.queryByText('800.00') !== null).toBe(sees)
     })
 
@@ -146,8 +147,8 @@ describe('a product page', () => {
 
       expect(rows.getByText('ADJ-MAA-2026-000001')).toBeTruthy()
       expect(rows.getByText('−1')).toBeTruthy()
-      expect(rows.queryByRole('columnheader', { name: ar.catalog.unitCost }) !== null).toBe(sees)
-      expect(rows.queryByRole('columnheader', { name: ar.catalog.avgCostAfter }) !== null).toBe(sees)
+      expect(rows.queryByRole('columnheader', { name: moneyHead(ar.catalog.unitCost) }) !== null).toBe(sees)
+      expect(rows.queryByRole('columnheader', { name: moneyHead(ar.catalog.avgCostAfter) }) !== null).toBe(sees)
     })
   })
 

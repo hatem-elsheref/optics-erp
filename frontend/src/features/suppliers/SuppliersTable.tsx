@@ -7,6 +7,7 @@ import { RowActions, type RowAction } from '@/components/data/RowActions'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/session'
 import { dayLabel } from '@/lib/time'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { Supplier } from './api'
 import { supplierPath } from './format'
@@ -89,7 +90,7 @@ export function useSupplierColumns({ onArchive, busy }: Handlers): Column<Suppli
     },
     {
       id: 'balance',
-      header: t('suppliers.balance'),
+      header: moneyHeader(t, t('suppliers.balance')),
       sort: 'balance',
       numeric: true,
       card: 'fact',

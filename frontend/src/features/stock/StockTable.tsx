@@ -10,6 +10,7 @@ import { EmptyValue } from '@/components/ui/empty-value'
 import { formatMoney } from '@/lib/money'
 import { useAuth } from '@/lib/session'
 import { productPath } from '@/lib/variants'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { StockRow } from './api'
 
@@ -20,7 +21,7 @@ export function useStockColumns(onShelf: (row: StockRow, opener: HTMLElement) =>
 
   const value: Column<StockRow> = {
     id: 'value',
-    header: t('stock.value'),
+    header: moneyHeader(t, t('stock.value')),
     numeric: true,
     hideable: true,
     cell: (row) => (row.value === undefined ? <EmptyValue /> : formatMoney(row.value, i18n.language)),

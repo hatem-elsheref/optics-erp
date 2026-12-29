@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyValue } from '@/components/ui/empty-value'
 import { formatMoney } from '@/lib/money'
+import { moneyHeader } from '@/lib/moneyHeader'
 
 import type { Product, Variant } from './api'
 import { variantName } from './format'
@@ -73,7 +74,7 @@ export function useVariantColumns({ product, selected, onSelect, actions }: Opti
     },
     {
       id: 'price',
-      header: t('catalog.price'),
+      header: moneyHeader(t, t('catalog.price')),
       numeric: true,
       hideable: true,
       cell: (variant) => formatMoney(variant.price, i18n.language),
