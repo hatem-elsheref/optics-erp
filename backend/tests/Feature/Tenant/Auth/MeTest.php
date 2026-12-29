@@ -52,6 +52,16 @@ it('says which of the branches is a warehouse', function () {
     $this->browser->send('GET', '/api/auth/me')->assertOk()->assertJsonPath('data.branches.0.kind', 'warehouse');
 });
 
+it('lists every active branch for someone with branches.all, attached or not', function () {
+    // The SPA decides where a person may act (e.g. "switch to receive" on a transfer) from these branches alone.
+    $this->user->role->update(['permissions' => ['users.manage', 'branches.all']]);
+    ($this->login)();
+
+    $codes = collect($this->browser->send('GET', '/api/auth/me')->assertOk()->json('data.branches'))->pluck('code');
+
+    expect($codes->sort()->values()->all())->toBe(['MINE', 'OTHER']);
+});
+
 it('returns 401 on the next request after the user is deactivated', function () {
     ($this->login)();
     $this->browser->send('GET', '/api/auth/me')->assertOk();

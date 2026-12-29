@@ -6,7 +6,6 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
-import { useActiveBranch } from '@/lib/useActiveBranch'
 import type { VariantLookup } from '@/lib/variants'
 
 import { transferPath } from './transferApi'
@@ -22,13 +21,13 @@ import {
 } from './transferSchema'
 
 /**
- * Sending goods from the active branch (it follows the switcher: the header, the destinations and the check against
- * sending to itself all use the live one). A scan adds a line, a repeat scan one more on it.
+ * Sending goods from `branchId`, the branch the form was opened in: the header, the destinations, the check against
+ * sending to itself and every line's stock and shelf all use it, even after a switch (the page then says so). A scan
+ * adds a line, a repeat scan one more on it.
  */
-export function useTransferForm() {
+export function useTransferForm(branchId: string) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const branchId = useActiveBranch()
   const form = useForm<TransferValues>({
     resolver: zodResolver(transferSchema(t, branchId)),
     defaultValues: blankTransfer(),
@@ -53,7 +52,7 @@ export function useTransferForm() {
   }
 
   const submitValues = (values: TransferValues) => {
-    if (scanning || inFlight.current || branchId === null) return
+    if (scanning || inFlight.current) return
     inFlight.current = true
     send.mutate(
       { body: toTransferBody(values), branchId },

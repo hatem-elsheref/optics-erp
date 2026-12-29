@@ -1,5 +1,5 @@
 import { PackageCheckIcon, XCircleIcon } from 'lucide-react'
-import { useRef, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -24,7 +24,6 @@ export function TransferActions({ transfer }: { transfer: Transfer }) {
   const { can } = useAuth()
   const branchId = useActiveBranch()
   const [open, setOpen] = useState<Open | null>(null)
-  const inFlight = useRef(false)
   const step = useTransferStep(transfer)
   if (transfer.status !== 'sent' || !can('stock.transfer') || branchId === null) return null
 
@@ -34,18 +33,16 @@ export function TransferActions({ transfer }: { transfer: Transfer }) {
   const busy = step.isPending
   const number = `\u2066${transfer.number}\u2069`
 
-  const run = (chosen: Step) => {
-    if (inFlight.current) return
-    inFlight.current = true
+  // One press, one request: confirming closes the dialog in the same press, and the button that opens it again is busy
+  // until the answer (no in-flight ref needed; the test presses twice in one tick).
+  const run = (chosen: Step) =>
     step.mutate(
       { step: chosen, branchId },
       {
         onSuccess: () => toast.success(t(`transfers.view.${chosen}Done`, { number })),
         onError: (error) => toast.error(errorMessage(error)),
-        onSettled: () => void (inFlight.current = false),
       },
     )
-  }
   const ask = (event: MouseEvent<HTMLElement>) => {
     if (!busy) setOpen({ step: side, opener: event.currentTarget })
   }

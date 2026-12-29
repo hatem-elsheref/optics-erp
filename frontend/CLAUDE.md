@@ -203,7 +203,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
   scan, so the parent adds a line or one more to it. `onPending(true)` while scans are still being looked up or a picked
   product's variants are loading: the document's Save waits (busy, `aria-disabled` and a guard), and a press on it
-  does not take the focus, which would drop the pick. Supplier receipts reuse it. Every line it feeds shows the current
+  does not take the focus, which would drop the pick. Supplier receipts reuse it. `branchId` fixes the branch its
+  lookups read (a form that froze its branch); the active one when left out. Every line it feeds shows the current
   branch's shelf with `ShelfTag` (`location_here` from the lookup or the product read; nothing without a shelf); the
   product page's stock-by-branch tab has a shelf column per branch.
 - Suppliers (`src/features/suppliers`, `suppliers.view`): `/suppliers` (balance column: what the shop owes, `−` a
@@ -246,12 +247,15 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   `stock.transfer`): `/stock/transfers` (the active branch's, `?direction=in|out` a `Segmented` view, `?status=` the one
   filter), `/stock/transfers/new` and `/stock/transfers/:id`. Routes in `src/transferRoutes.tsx` / `transferScreens.tsx`
   (`withWords(…, 'transfers')`). Keyed `branchDomain('transfers')`; a write invalidates every branch's transfers, the
-  stock of both sides and the dashboard. The form follows the live branch (header, destinations, the same-branch check):
-  destinations come from `GET /api/stock/transfer-destinations` (every other active branch of the shop, warehouses marked
-  with `BranchIcon`, whether or not the sender works there); lines come from `ScanLineEntry` (a repeat scan adds one)
+  stock of both sides and the dashboard. The form freezes the branch it opened with (header, destinations, the same-branch
+  check, every line's lookup through `ScanLineEntry`'s `branchId`, the cap); after a switch a banner says it still
+  leaves that branch, with "Start over in <live branch>" (asks first when dirty) remounting an empty form for the live
+  one. Destinations come from `GET /api/stock/transfer-destinations` (every other active branch of the shop, warehouses
+  marked with `BranchIcon`, whether or not the sender works there; own key `branchDomain('transfer-destinations')`, so
+  transfer writes do not refetch it; loading placeholder, error with Retry); lines come from `ScanLineEntry` (a repeat scan adds one)
   with what the branch held (`quantity_here`, a cap checked before sending; the server's `stock_insufficient` lands on
   `lines.<i>`), in-flight ref, `LeaveGuard`. The page offers Receive at the destination and Cancel at the source (each
-  confirmed, one request per press); a refusal (`not_in_transit`) toasts and the transfer is read again; at another of
+  confirmed, one request per press: confirming closes the dialog and the opener is busy, no ref needed); a refusal (`not_in_transit`) toasts and the transfer is read again; at another of
   the person's branches it says which branch to switch to. `/stock` has an "on the way" column (`in_transit`). Menus
   light only the innermost screen (`useNavEnd`), so `/stock/transfers` lights Transfers, not Stock.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card

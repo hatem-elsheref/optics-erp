@@ -39,7 +39,11 @@
     "quantityOf": "كمية {{name}}",
     "remove": "احذف {{name}}",
     "send": "أرسل التحويل",
-    "sent": "أُرسل التحويل {{number}}"
+    "sent": "أُرسل التحويل {{number}}",
+    "openedIn": "هذا التحويل يخرج من {{branch}}، الفرع الذي فتحت فيه النموذج.",
+    "startOver": "ابدأ من جديد في {{branch}}",
+    "destinationsFailed": "تعذّر تحميل الفروع.",
+    "loadingDestinations": "جارٍ تحميل الفروع…"
   },
   "view": {
     "lines": "أصناف التحويل",

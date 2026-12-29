@@ -39,7 +39,11 @@
     "quantityOf": "Quantity of {{name}}",
     "remove": "Remove {{name}}",
     "send": "Send transfer",
-    "sent": "Transfer {{number}} sent"
+    "sent": "Transfer {{number}} sent",
+    "openedIn": "This transfer leaves {{branch}}, the branch you opened the form in.",
+    "startOver": "Start over in {{branch}}",
+    "destinationsFailed": "Could not load the branches.",
+    "loadingDestinations": "Loading branches…"
   },
   "view": {
     "lines": "Transfer items",

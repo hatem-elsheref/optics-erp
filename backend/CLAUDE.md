@@ -250,7 +250,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   every read names its side: `from_branch_id`, `to_branch_id`, `StockTransfer::touching`). Status `sent` → `received`
   | `cancelled`; only those steps change the header; lines `Immutable`, `unit_cost` = the source's average when sent.
   `GET /api/stock/transfer-destinations` (`stock.transfer`, `X-Branch-Id`) → every active branch of the shop but the
-  current one `{id, code, name, kind}` by name (the sender need not work there; `TransferDestinations`, one read).
+  current one `{id, code, name, kind}` by name (the sender need not work there; `TransferDestinations`, one read; 4 queries in all, pinned).
   `POST /api/stock/transfers` (`stock.transfer`, `X-Branch-Id` = source) `{to_branch_id, note?, lines[{variant_id,
   quantity 1–1,000,000}]}` (≤ 1000 lines, one per variant: `distinct`) → 201 `sent`: `transfer_out` per line at the
   average; `same_branch`, `branch_inactive`, `exists`, `stock_insufficient` on `lines.<i>.quantity`. Number

@@ -20,6 +20,7 @@ import {
  */
 const transfers = queryKeys.branchDomain('transfers')
 const stock = queryKeys.branchDomain('stock')
+const destinations = queryKeys.branchDomain('transfer-destinations')
 
 export function useTransfers(query: TransferQuery) {
   const branchId = useActiveBranch()
@@ -41,11 +42,13 @@ export function useTransfer(id: string) {
   })
 }
 
-/** Where the active branch may send: every other active branch of the shop. */
-export function useDestinations() {
-  const branchId = useActiveBranch()
+/**
+ * Where `branchId` may send: every other active branch of the shop. Its own key, so a transfer write (which refreshes
+ * every branch's transfers) does not ask for it again.
+ */
+export function useDestinations(branchId: string | null) {
   return useQuery({
-    queryKey: transfers.list(branchId ?? '', { destinations: true }),
+    queryKey: destinations.list(branchId ?? ''),
     queryFn: async ({ signal }) => (await listDestinations(branchId!, signal)).data,
     enabled: branchId !== null,
   })

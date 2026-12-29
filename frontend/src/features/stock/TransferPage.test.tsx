@@ -1,9 +1,9 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
-import { csrf, makeMe, signedIn } from '@/test/me'
+import { csrf, maadi, makeMe, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 import { showTransfer, transferOf } from '@/test/transfers'
@@ -41,6 +41,31 @@ describe('a transfer', () => {
     await user.click(button(view.cancel)!)
     await user.click(await screen.findByRole('button', { name: view.cancel, hidden: false }))
     await waitFor(() => expect(steps).toEqual([{ step: 'cancel', branch: 'b1' }]))
+  })
+
+  it('says where to receive only when the destination is among the branches /me gives (branch-wide included)', async () => {
+    // `/auth/me` lists every branch someone with branches.all may act in (MeResource → allowedBranchIds).
+    signedIn(makeMe({ permissions: ['products.view', 'stock.transfer'], branches: [maadi] }))
+    showTransfer(transferOf())
+    open()
+    await heading()
+    expect(screen.queryByText(view.switchToReceive.replace('{{branch}}', 'مدينة نصر'))).toBeNull()
+  })
+
+  it('sends one request for two presses on the confirm in the same moment', async () => {
+    showTransfer(transferOf())
+    localStorage.setItem('optics.branch.u1', 'b2')
+    const { user } = open()
+    await heading()
+    await user.click(button(view.receive)!)
+    const confirm = await screen.findByRole('dialog')
+    const yes = Array.from(confirm.querySelectorAll('button')).find((b) => b.textContent === view.receive)!
+    fireEvent.click(yes)
+    fireEvent.click(yes)
+
+    await waitFor(() => expect(steps).toHaveLength(1))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(steps).toHaveLength(1)
   })
 
   it('offers the destination a receive, and two quick presses send one request', async () => {

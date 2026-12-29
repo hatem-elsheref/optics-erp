@@ -18,16 +18,18 @@ type Props = {
   onPending?: (pending: boolean) => void
   /** A barcode no variant has; without it the field says "not found" under itself. */
   onUnknown?: (barcode: string) => void
+  /** The branch whose stock and shelf the lookups read; the active one when left out. */
+  branchId?: string | null
 }
 
 /**
  * The scanner-first way to add a line to a document. A barcode followed by Enter adds its variant at once; typed words
  * open a list of products to pick by name. The focus stays in the field, so the next scan needs no click.
  */
-export function ScanLineEntry({ onAdd, placeholder, disabled, onPending, onUnknown }: Props) {
+export function ScanLineEntry({ onAdd, placeholder, disabled, onPending, onUnknown, branchId }: Props) {
   const { t } = useTranslation()
   const list = useId()
-  const scan = useScanEntry(onAdd, onUnknown)
+  const scan = useScanEntry(onAdd, onUnknown, branchId)
   const open = scan.results !== null
   const current = scan.results?.length ? `${list}-${scan.active}` : undefined
   const waiting = scan.pending

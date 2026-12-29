@@ -1,69 +1,55 @@
-import { Controller, FormProvider } from 'react-hook-form'
+import { useState } from 'react'
+import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { BranchIcon } from '@/components/layout/BranchSwitcher'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { ScanLineEntry } from '@/components/ScanLineEntry'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
-import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/session'
+import { useActiveBranch } from '@/lib/useActiveBranch'
 
-import { useDestinations } from './transferHooks'
+import { TransferDestinationField } from './TransferDestinationField'
 import { TransferLineRow } from './TransferLineRow'
+import { TransferOpenedIn } from './TransferOpenedIn'
 import { useTransferForm } from './useTransferForm'
 
 const card = 'flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5'
 
-/** `/stock/transfers/new` (`stock.transfer`): goods leave the active branch now and arrive when the other receives. */
+/**
+ * `/stock/transfers/new` (`stock.transfer`): goods leave a branch now and arrive when the other receives. The branch is
+ * the one active when the form opened (lessons: never half live, half frozen); Start over reopens it for the live one.
+ */
 export function TransferFormPage() {
+  const live = useActiveBranch()
+  const [opened, setOpened] = useState(live)
+  if (opened === null && live !== null) setOpened(live)
+  if (opened === null) return null
+  return <TransferForm key={opened} branchId={opened} onRestart={() => setOpened(live)} />
+}
+
+function TransferForm({ branchId, onRestart }: { branchId: string; onRestart: () => void }) {
   const { t } = useTranslation()
-  const { activeBranch } = useAuth()
-  const { form, lines, add, submit, setScanning, busy, saved } = useTransferForm()
-  const destinations = useDestinations()
+  const { me, activeBranch } = useAuth()
+  const { form, lines, add, submit, setScanning, busy, saved } = useTransferForm(branchId)
   const errors = form.formState.errors
   const linesMessage = errors.lines?.message ?? errors.lines?.root?.message
-  const options = (destinations.data ?? []).map((branch) => ({
-    value: branch.id,
-    label: branch.name,
-    hint: branch.kind === 'warehouse' ? t('transfers.form.warehouse') : undefined,
-    picture: <BranchIcon kind={branch.kind} className="size-4 text-muted-foreground" />,
-  }))
+  const name = me.branches.find((branch) => branch.id === branchId)?.name ?? ''
+  const dirty = form.formState.isDirty || lines.fields.length > 0
 
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-        <PageHeader
-          title={t('transfers.form.title')}
-          description={t('transfers.form.from', { branch: activeBranch?.name ?? '' })}
-        />
+        <PageHeader title={t('transfers.form.title')} description={t('transfers.form.from', { branch: name })} />
+        {activeBranch && activeBranch.id !== branchId && (
+          <TransferOpenedIn opened={name} live={activeBranch.name} dirty={dirty} onRestart={onRestart} />
+        )}
         <section className={card} aria-label={t('transfers.form.details')}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Controller
-              control={form.control}
-              name="to_branch_id"
-              render={({ field }) => (
-                <Field label={t('transfers.form.to')} required error={errors.to_branch_id?.message}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={options}
-                      placeholder={
-                        destinations.data?.length === 0
-                          ? t('transfers.form.noDestinations')
-                          : t('placeholders.transferTo')
-                      }
-                      disabled={destinations.data?.length === 0}
-                    />
-                  )}
-                </Field>
-              )}
-            />
+            <TransferDestinationField branchId={branchId} />
             <Field label={t('transfers.form.note')} error={errors.note?.message}>
               {(control) => (
                 <Textarea
@@ -79,7 +65,7 @@ export function TransferFormPage() {
         </section>
         <section className={card} aria-label={t('transfers.form.lines')}>
           <h2 className="text-base font-bold">{t('transfers.form.lines')}</h2>
-          <ScanLineEntry onAdd={add} onPending={setScanning} placeholder={t('placeholders.scan')} />
+          <ScanLineEntry onAdd={add} onPending={setScanning} placeholder={t('placeholders.scan')} branchId={branchId} />
           {lines.fields.length > 0 && (
             <ul className="divide-y">
               {lines.fields.map((field, index) => (
@@ -102,7 +88,7 @@ export function TransferFormPage() {
           </Button>
         </footer>
       </form>
-      <LeaveGuard when={form.formState.isDirty || lines.fields.length > 0} saved={saved} />
+      <LeaveGuard when={dirty} saved={saved} />
     </FormProvider>
   )
 }

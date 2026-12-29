@@ -22,17 +22,18 @@ function destinations(?Branch $from = null): TestResponse
 }
 
 it('lists every active branch of the shop but the current one, by name, warehouses marked, in one read', function () {
+    DB::connection('tenant')->flushQueryLog();
     DB::connection('tenant')->enableQueryLog();
     $data = destinations()->assertOk()->json('data');
-    $reads = array_filter(DB::connection('tenant')->getQueryLog(), fn (array $q) => str_contains($q['query'], 'from `branches`'));
+    $log = DB::connection('tenant')->getQueryLog();
     DB::connection('tenant')->disableQueryLog();
 
     expect($data)->toBe([
         ['id' => $this->other->id, 'code' => 'WH', 'name' => 'المخزن', 'kind' => 'warehouse'],
         ['id' => $this->third->id, 'code' => 'NASR', 'name' => 'مدينة نصر', 'kind' => 'shop'],
     ]);
-    // The branch middleware reads the current branch once; the list is one more read.
-    expect(count($reads))->toBeLessThanOrEqual(3);
+    // The current branch, the role, the person's branches (middleware), then the list: 4, whatever the shop's size.
+    expect(count($log))->toBe(4);
 });
 
 it('needs stock.transfer and a branch the person works in', function () {

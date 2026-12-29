@@ -95,8 +95,9 @@ export function TransfersPage() {
       )}
       {rows?.length === 0 && !list.isPlaceholderData && (
         <ListEmpty
-          filtered={params.isFiltered()}
-          onClear={() => params.clear()}
+          // The way (in/out) is a view, not a filter (this list has no sort): an empty "incoming" is "nothing yet", and Clear keeps the view.
+          filtered={params.isFiltered(['direction'])}
+          onClear={() => params.update({ status: '' })}
           icon={ArrowLeftRightIcon}
           title={t('transfers.empty')}
           description={t('transfers.emptyHint')}

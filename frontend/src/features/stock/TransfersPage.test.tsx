@@ -66,6 +66,25 @@ describe('the transfers list', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?direction=in'))
   })
 
+  it('says "nothing yet" for an empty incoming view, and "no results" for a status, whose clear keeps the view', async () => {
+    server.use(
+      http.get(url('/api/stock/transfers'), ({ request }) => {
+        asked.push(listQuery(request))
+        return HttpResponse.json({ data: [], meta: meta({ total: 0 }) })
+      }),
+    )
+    const { user, router } = open('/stock/transfers?direction=in')
+    expect(await screen.findByText(words.empty)).toBeTruthy()
+    expect(screen.queryByText(ar.list.noResults)).toBeNull()
+
+    await pick(user, words.columns.status, words.statuses.sent)
+    expect(await screen.findByText(ar.list.noResults)).toBeTruthy()
+    const clears = screen.getAllByRole('button', { name: ar.list.clearFilters })
+    await user.click(clears.at(-1)!)
+    await waitFor(() => expect(router.state.location.search).toBe('?direction=in'))
+    expect(await screen.findByText(words.empty)).toBeTruthy()
+  })
+
   it('offers sending with stock.transfer', async () => {
     signedIn(makeMe({ permissions: ['stock.transfer'] }))
     open()

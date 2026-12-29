@@ -17,9 +17,14 @@ const DELAY = 300
 const looksLikeCode = (text: string) => /^[\d\s-]*$/.test(latinDigits(text))
 
 /** The state behind `ScanLineEntry`: the text, the lookups in scan order, and the list to pick from. */
-export function useScanEntry(onAdd: (variant: VariantLookup) => void, onUnknown?: (barcode: string) => void) {
+export function useScanEntry(
+  onAdd: (variant: VariantLookup) => void,
+  onUnknown?: (barcode: string) => void,
+  fixedBranchId?: string | null,
+) {
   const { t } = useTranslation()
-  const branchId = useActiveBranch()
+  const live = useActiveBranch()
+  const branchId = fixedBranchId === undefined ? live : fixedBranchId
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
