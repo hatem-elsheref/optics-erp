@@ -242,9 +242,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Callers check `variant_id` (`exists`) before calling `MoveStock`: an unknown one there is a programming error (500).
 - `MoveStock::handle(currentBranchId, list<Move>)` inside the document's transaction (`attempts: 3`), all of a
   document's moves in one call (rows are locked in variant id order). Inbound types (`MovementType::isInbound()`:
-  `opening`, `receipt`, `adjustment_in`, `transfer_in`, `transfer_cancel`) are weighed into the average (4 places, half up) by their `unitCost` (≤ 10 digits and
-  4 places; `opening`, `receipt`, `transfer_in` and `transfer_cancel` need one (`MovementType::needsCost`), an `adjustment_in` without one comes in at the average); outbound
-  (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`, `transfer_out`) carry the average (`unitCost: null`), or their own
+  `opening`, `receipt`, `adjustment_in`, `transfer_in`, `transfer_cancel`, `sale_return`) are weighed into the average (4 places, half up) by their `unitCost` (≤ 10 digits and
+  4 places; `opening`, `receipt`, `transfer_in`, `transfer_cancel` and `sale_return` (the invoice line's `unit_cost`) need one (`MovementType::needsCost`), an `adjustment_in` without one comes in at the average); outbound
+  (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`, `transfer_out`, `sale`) carry the average (`unitCost: null`), or their own
   cost, taken back out of it (kept at quantity 0, never below 0). Coming in without a cost where the branch holds 0 at
   average 0 is refused under the lock: `CostRequired` `cost_required` (field `unit_cost`).
 - Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (the move's `line` when given — a document line
@@ -252,7 +252,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `->forField('lines.0.quantity')` renames
   the field: `StockInsufficient` `stock_insufficient` (`params.available`, field `quantity`), `VariantNotStockable`
   `product_ordered_no_stock` (every move) / `product_archived` / `variant_archived` (inbound only: leftover stock can
-  still go out, and a transfer's goods still arrive or come back — `MovementType::takesArchived`), field `variant_id`. Stock feature tests end with `expectStockConsistent()` (every level = the sum of its
+  still go out, a transfer's goods still arrive or come back, and a customer still returns what was sold —
+  `MovementType::takesArchived`), field `variant_id`. Stock feature tests end with `expectStockConsistent()` (every level = the sum of its
   movements): never write a quantity past `MoveStock` there.
 
 - Adjustments (`stock_adjustments` + `_lines`, `Immutable`, header `BelongsToBranch`): `POST /api/stock/adjustments`
@@ -527,6 +528,27 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `statement.cut_short`; no audit; 4 queries, pinned), types worded from `export.customer_statement.types.*`. Both
   statements take their range as `App\Shared\Dates\DateRange`. `CustomerLedgerConcurrencyTest` (two connections) proves
   a second post and a second opening wait on the customer lock.
+
+## Sales invoices (schema and pricing)
+- `sales_invoices` (`SalesInvoice`, `BelongsToBranch`; phase 3 spec §6.3): `number` unique, `customer_id` nullable
+  (walk-in), `shift_id` → `cash_shifts`, `sold_on`, `sold_by`, `subtotal`, `discount`, `vat`, `total`, `paid`,
+  `returned`, `status` (`InvoiceStatus`: `unpaid` | `partial` | `paid` | `returned`), `note`, `client_ref` unique
+  nullable. Written once at posting; afterwards the model lets only `paid`, `returned` and `status` change and refuses
+  any delete (`LogicException('immutable')`). `sales_invoice_lines` (`SalesInvoiceLine`): `type` (`InvoiceLineType`:
+  `product` | `service`; part B adds `lens_order`), `variant_id` (product), `product_id` (lens order), `description`,
+  `quantity`, `unit_price` (VAT included), `price_overridden`, `discount_share`, `net_total`, `vat_rate` (the product's
+  at the sale), `vat`, `unit_cost` (stocked lines, 4 places, `costs.view` only), `returned_quantity` — the only field
+  that changes after posting.
+- `Support\PriceInvoice::handle(list<{key, unitPrice, quantity, vatRate}>, discount): PricedInvoice` is the invoice
+  arithmetic (BigDecimal, 2 places): gross = unit price × quantity; subtotal = Σ gross; the header discount is spread
+  by value — every line but the carrier (largest gross, first of equals) takes gross × discount / subtotal rounded
+  down, the carrier the remainder; when nearly everything is off and the remainder exceeds the carrier's gross, the
+  carrier takes its whole gross and the excess goes to the other lines in order, each up to its own gross (no share or
+  net ever below zero). Line VAT = net × rate / (100 + rate) half up; invoice `vat` = Σ line VAT; `total` = subtotal −
+  discount = Σ net. `InvalidArgumentException` for a discount above the subtotal, a negative or sub-piaster amount, a
+  quantity below 1, a negative rate or an empty cart (callers validate first). Property test: 10,000 seeded carts.
+- Setting `sales.max_discount_percent` (`Settings::SALES_MAX_DISCOUNT_PERCENT`, string, default `'10'`): the most a
+  `sales.discount` holder may take off, in percent of the subtotal.
 
 ## Statement, purchase history and last prices
 - `GET /api/suppliers/{id}/statement?from&to` (`suppliers.view`, every branch, paged, oldest first by `occurred_on,

@@ -2022,7 +2022,9 @@
         "receipt_void": "إلغاء استلام",
         "transfer_out": "تحويل صادر",
         "transfer_in": "تحويل وارد",
-        "transfer_cancel": "إلغاء تحويل"
+        "transfer_cancel": "إلغاء تحويل",
+        "sale": "بيع",
+        "sale_return": "مرتجع بيع"
       }
     },
     "form": {

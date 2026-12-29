@@ -2022,7 +2022,9 @@
         "receipt_void": "Receipt voided",
         "transfer_out": "Transfer out",
         "transfer_in": "Transfer in",
-        "transfer_cancel": "Transfer cancelled"
+        "transfer_cancel": "Transfer cancelled",
+        "sale": "Sale",
+        "sale_return": "Customer return"
       }
     },
     "form": {

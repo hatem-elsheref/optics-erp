@@ -14,6 +14,9 @@ final class Settings
 
     public const APP_LANGUAGE = 'app.language';
 
+    /** The most a holder of `sales.discount` may take off an invoice, in percent of its subtotal (decimal string). */
+    public const SALES_MAX_DISCOUNT_PERCENT = 'sales.max_discount_percent';
+
     /**
      * @return array<string, array{
      *     type: 'string'|'int'|'float'|'bool'|'array', default: mixed, editable_by: 'tenant'|'platform', ability?: string
@@ -29,6 +32,10 @@ final class Settings
             // Defaults to the app's language (APP_LOCALE); must be one of blueprint.locales to take effect.
             self::APP_LANGUAGE => [
                 'type' => 'string', 'default' => config('app.locale', 'en'),
+                'editable_by' => 'tenant', 'ability' => 'manage-settings',
+            ],
+            self::SALES_MAX_DISCOUNT_PERCENT => [
+                'type' => 'string', 'default' => '10',
                 'editable_by' => 'tenant', 'ability' => 'manage-settings',
             ],
         ];

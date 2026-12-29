@@ -220,6 +220,7 @@ it('says which ways an archived item may still move', function () {
 
     expect(array_map(fn (MovementType $type) => $type->value, $taking))->toBe([
         'supplier_return', 'adjustment_out', 'damaged', 'receipt_void', 'transfer_out', 'transfer_in', 'transfer_cancel',
+        'sale', 'sale_return',
     ])->and(MovementType::TransferOut->isInbound())->toBeFalse()
         ->and(MovementType::TransferIn->isInbound())->toBeTrue()
         ->and(MovementType::TransferCancel->isInbound())->toBeTrue();

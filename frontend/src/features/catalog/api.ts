@@ -80,6 +80,8 @@ export const MOVEMENT_TYPES = [
   'transfer_out',
   'transfer_in',
   'transfer_cancel',
+  'sale',
+  'sale_return',
 ] as const
 export type MovementType = (typeof MOVEMENT_TYPES)[number]
 
