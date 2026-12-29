@@ -65,10 +65,12 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
 - Bundle: the first file carries no screen. Every screen is `lazy()` (the sign-in page's file is asked for at once on
   `/login`); outside the shell wrap one in `alone()` (its wait and its failure page). What is not on the first paint (a
   dialog, a sheet, a panel, a home layout not chosen) is `lazyNamed()` (`@/lib/lazyNamed`) inside `<Deferred>`, and a
-  dialog that animates closed is drawn from `useOpenedOnce(open)`. Keep shared bits out of heavy files (`Kbd` is not in
-  `ui/command`, which is cmdk). Only the language in use is downloaded (`src/i18n`; no fallback language; tests add
-  both in `setup.ts`). `vite.config.ts` splits the first load's libraries into vendor chunks (`$initial` only).
-  JS downloaded, raw / gzip, translations included: login 819 / 263 kB, home 920 / 310 kB (from 1,182 / 368). React,
+  dialog that animates closed is drawn from `useOpenedOnce(open)`. `Deferred` only swallows a file that did not come
+  (other errors reach the screen's boundary; `onFail` for a piece one cannot do without); a screen's own content takes
+  a plain `Suspense`. Keep shared bits out of heavy files (`Kbd` is not in
+  `ui/command`, which is cmdk). Arabic is in the first load and is the fallback; English is fetched when
+  wanted. Change language only with `switchLanguage()` (`@/i18n`): it switches once the words are here, else says so. `vite.config.ts` splits the first load's libraries into vendor chunks (`$initial` only).
+  JS downloaded, raw / gzip, translations included: login 819 / 263 kB (English: 880 / 282), home 920 / 310 kB (from 1,182 / 368). React,
   router, query, i18next and `ar.json` are 485 kB of it.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
   from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`

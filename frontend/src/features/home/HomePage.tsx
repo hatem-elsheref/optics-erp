@@ -1,7 +1,6 @@
 import { motion } from 'motion/react'
-import type { ComponentType } from 'react'
+import { Suspense, type ComponentType } from 'react'
 
-import { Deferred } from '@/components/Deferred'
 import { lazyNamed } from '@/lib/lazyNamed'
 import { Loader } from '@/components/Loader'
 
@@ -42,9 +41,10 @@ export function HomePage() {
   if (dashboard.isError && !dashboard.data) return <HomeError dashboard={dashboard} />
   return (
     <motion.div key={homeLayout} {...appear}>
-      <Deferred fallback={<Loader size="sm" />}>
+      {/* A layout that fails, to load or to draw, is the screen's: `ScreenBoundary` says so. */}
+      <Suspense fallback={<Loader size="sm" />}>
         {dashboard.data ? <View data={dashboard.data} /> : <Skeleton />}
-      </Deferred>
+      </Suspense>
     </motion.div>
   )
 }

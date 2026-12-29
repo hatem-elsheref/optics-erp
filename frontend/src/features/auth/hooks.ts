@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/api/queryKeys'
-import i18n from '@/i18n'
+import i18n, { switchLanguage } from '@/i18n'
 import { changeOwnPassword } from '@/lib/password'
 import { loadBranch, type Me } from '@/lib/session'
 
@@ -17,7 +17,7 @@ export function useLogin() {
       client.clear()
       client.setQueryData(queryKeys.auth.me(), me)
       loadBranch(me)
-      if (me.locale !== i18n.language) void i18n.changeLanguage(me.locale)
+      if (me.locale !== i18n.language) void switchLanguage(me.locale)
     },
   })
 }

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { errorMessage } from '@/api/errors'
 import { ApiError, apiJson } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
-import type { Language } from '@/i18n'
+import { switchLanguage, type Language } from '@/i18n'
 
 import type { Me } from './session'
 
@@ -31,8 +31,9 @@ export function useLanguageSwitch() {
 
   const change = (next: Language) => {
     if (next === language || save.isPending) return
-    void i18n.changeLanguage(next)
-    save.mutate(next)
+    void switchLanguage(next).then((switched) => {
+      if (switched) save.mutate(next)
+    })
   }
 
   return { language, change, pending: save.isPending }

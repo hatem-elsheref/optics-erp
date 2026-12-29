@@ -236,7 +236,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 ## Dashboard
 - One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and
   assembles. Keep the order of the reads. `DashboardQueryCountTest` holds a full-permission read to 25 queries.
-- First load of the SPA (frontend `CLAUDE.md`, "Bundle"), raw JS: the entry file went from 1,182 kB to 106 kB, what the
+- First load of the SPA (frontend `CLAUDE.md`, "Bundle"), raw JS: the entry file went from 1,182 kB to 109 kB, what the
   login page downloads to 819 kB (368 → 263 kB gzip), the home page to 920 kB (310 kB gzip).
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),

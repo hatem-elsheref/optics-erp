@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Button } from '@/components/ui/button'
+import { switchLanguage } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 const onBrandClass = 'text-white/85 hover:bg-white/12 hover:text-white active:bg-white/16'
@@ -18,7 +19,7 @@ export function LoginCorner({ onBrand = false, className }: { onBrand?: boolean;
       <Button
         variant="ghost"
         className={cn(onBrand && onBrandClass)}
-        onClick={() => void i18n.changeLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
+        onClick={() => void switchLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
       >
         <LanguagesIcon aria-hidden />
         {t('common.language')}

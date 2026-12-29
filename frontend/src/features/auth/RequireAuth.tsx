@@ -67,8 +67,9 @@ export function RequireAuth() {
     return (
       <AuthProvider me={me.data} writeRefused={writeRefused}>
         <Outlet />
+        {/* Without the dialog every request would go on being refused: then straight to sign-in. */}
         {expired && (
-          <Deferred>
+          <Deferred onFail={() => endSession(pathname + search + hash)}>
             <SessionExpiredDialog onSignIn={() => endSession(pathname + search + hash)} />
           </Deferred>
         )}

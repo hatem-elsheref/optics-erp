@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
               vendor('router', /react-router/),
               vendor('query', /@tanstack[\\/][a-z-]*query[a-z-]*/),
               vendor('i18n', /i18next|react-i18next|html-parse-stringify|void-elements/),
+              { name: 'translations', test: /src[\\/]i18n[\\/]ar\.json/, tags: ['$initial' as const] },
             ],
           },
         },

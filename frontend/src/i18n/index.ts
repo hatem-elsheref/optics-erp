@@ -1,5 +1,8 @@
-import i18n, { type BackendModule } from 'i18next'
+import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { toast } from 'sonner'
+
+import ar from './ar.json'
 
 export type Language = 'ar' | 'en'
 
@@ -19,37 +22,20 @@ function initialLanguage(): Language {
 function applyDocument(language: string) {
   document.documentElement.lang = language
   document.documentElement.dir = directionOf(language)
-  document.title = i18n.exists('app.name') ? i18n.t('app.name') : document.title
+  document.title = i18n.t('app.name')
 }
 
-/** Only the language in use is downloaded; the other comes when somebody picks it. */
-const loadLanguage: BackendModule = {
-  type: 'backend',
-  init: () => {},
-  read: (language, _namespace, done) => {
-    const file = language === 'en' ? import('./en.json') : import('./ar.json')
-    file.then(
-      ({ default: words }) => done(null, words),
-      (error: Error) => done(error, false),
-    )
-  },
-}
+/** Arabic, the default and the fallback, is in the first load; English comes when it is wanted. */
+void i18n.use(initReactI18next).init({
+  resources: { ar: { translation: ar } },
+  initAsync: false,
+  lng: 'ar',
+  supportedLngs: ['ar', 'en'],
+  fallbackLng: 'ar',
+  interpolation: { escapeValue: false },
+})
 
-/** Ready to draw once the language's file has come. */
-export const languageReady = i18n
-  .use(loadLanguage)
-  .use(initReactI18next)
-  .init({
-    initAsync: false,
-    lng: initialLanguage(),
-    supportedLngs: ['ar', 'en'],
-    // A fallback would download the other language too; `i18n.test.ts` holds both to the same keys.
-    fallbackLng: false,
-    interpolation: { escapeValue: false },
-  })
-  .then(() => applyDocument(i18n.language))
-
-applyDocument(initialLanguage())
+applyDocument(i18n.language)
 
 i18n.on('languageChanged', (language) => {
   applyDocument(language)
@@ -59,5 +45,40 @@ i18n.on('languageChanged', (language) => {
     /* refused storage: the choice lasts as long as the tab */
   }
 })
+
+/** Whether the language's words are here, fetching them if need be. */
+async function loadWords(language: Language) {
+  if (i18n.hasResourceBundle(language, 'translation')) return true
+  try {
+    const { default: words } = await import('./en.json')
+    i18n.addResourceBundle(language, 'translation', words)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The one way to change language: only once its words have come. Otherwise it says so and everything stays as it is,
+ * saved choice included. False says nothing changed, so nothing is to be saved on the account either.
+ */
+export async function switchLanguage(language: Language) {
+  if (!(await loadWords(language))) {
+    toast.error(i18n.t('errors.network'))
+    return false
+  }
+  await i18n.changeLanguage(language)
+  return true
+}
+
+/**
+ * Ready to draw: at once in Arabic, after its file has come in English. Without the file the app is drawn in Arabic,
+ * and the English choice stays saved for the next visit.
+ */
+export const languageReady = (async () => {
+  if (initialLanguage() !== 'en') return
+  if (await loadWords('en')) await i18n.changeLanguage('en')
+  else applyDocument('ar')
+})()
 
 export default i18n
