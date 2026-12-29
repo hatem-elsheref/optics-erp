@@ -519,6 +519,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
   The whole repo's gate (backend, frontend, bundle budget) is `../scripts/gate`: see `../CLAUDE.md`, "Quality gate".
 - Timings on a large shop (50,000 variants): `vendor/bin/pest tests/Perf --group=perf` (not part of `composer check`).
+- Mixed-sequence integrity (`tests/Feature/Tenant/Suppliers/MixedSequenceTest.php`, group `integrity`, part of
+  `composer check`, ~3 s): 200 seeded random steps (receipts posted and voided, linked and unlinked returns, payments
+  picked or not and voided, transfers sent, received and cancelled) in two branches with two suppliers; refusals are
+  skipped; after every step balances = Σ ledger, allocations add up, levels = Σ movements = their last movement, and a
+  transfer step leaves shelves + on-the-way unchanged. Change the seed to explore; a failure names its step.
   A stock or catalog read over ~150 ms there is worth a look.
 - New shop: `php artisan migrate && php artisan platform:onboard <name> --owner-name= --owner-phone= --branch-name= --branch-code=`
   (served at `<name>.optics.test`; prints the owner's password once). Manage: `platform:tenants`, `platform:suspend <name>`,
