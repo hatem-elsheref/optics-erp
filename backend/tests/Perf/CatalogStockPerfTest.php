@@ -28,7 +28,8 @@ function perfInsert(string $table, array $rows): void
 
 /**
  * 50 lens products of 961 powers and 1,950 one-variant frames (50,000 variants); a level for every fifth variant in two
- * branches (20,000), each the sum of five movements (100,000). A tenth of the levels are empty, a tenth running low.
+ * branches (20,000), each on one of 200 shelves and the sum of five movements (100,000). A tenth of the levels are
+ * empty, a tenth running low.
  *
  * @param  list<string>  $branches
  */
@@ -75,7 +76,10 @@ function perfSeed(array $branches): void
                 default => 3 + $k % 20,
             };
             $variant = $variants[$i]['id'];
-            $levels[] = ['branch_id' => $branch, 'variant_id' => $variant, 'quantity' => $quantity, 'avg_cost' => '100'];
+            $levels[] = [
+                'branch_id' => $branch, 'variant_id' => $variant, 'quantity' => $quantity, 'avg_cost' => '100',
+                'location' => 'درج '.($k % 200),
+            ];
             $after = 0;
 
             foreach ([$quantity + 4, -1, -1, -1, -1] as $signed) {
@@ -112,6 +116,9 @@ it('times the catalog and stock reads of a large shop', function () {
         'stock status=out' => '/stock?status=out',
         'stock status=low' => '/stock?status=low',
         'stock sort=quantity' => '/stock?sort=quantity',
+        'stock q=name' => '/stock?q=Frame%2001',
+        'stock q=shelf (50 rows)' => '/stock?q='.urlencode('درج 123'),
+        'stock q=shelf (a tenth)' => '/stock?q='.urlencode('درج 1'),
         'dashboard (low_stock_by_branch)' => '/dashboard',
         'products page 1' => '/products',
         'products stock=low' => '/products?stock=low',

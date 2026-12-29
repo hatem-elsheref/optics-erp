@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * What a branch holds of a variant, at its average cost; one row per branch and variant, made by the first movement.
+ * What a branch holds of a variant, at its average cost; one row per branch and variant, made by the first movement or shelf edit.
  * `quantity` and `avg_cost` are MoveStock's alone; `location` and `reorder_point` are UpdateStockLevel's.
  *
  * @property string $branch_id

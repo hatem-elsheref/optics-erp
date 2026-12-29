@@ -8,7 +8,6 @@ import { toast } from 'sonner'
 import { applyServerErrors } from '@/api/errors'
 import { ApiError } from '@/api/http'
 import { useAuth } from '@/lib/session'
-import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import type { PendingAttachment, Prescription } from './api'
 import { useExaminers, useSavePrescription } from './hooks'
@@ -32,13 +31,20 @@ export const afterSave = (after: After, customerId: string, id: string) =>
 
 /**
  * The prescription form's state: values (blank, or the original's for a correction), the pending photos, the examiner
- * list of the branch read at render, and the save, which maps the server's `lines.<i>` errors back onto the grid.
+ * list of `branchId` (fixed by the page while the form is open), and the save, which maps the server's `lines.<i>` errors back onto the grid.
  */
-export function usePrescriptionForm({ customerId, original }: { customerId: string; original: Prescription | null }) {
+export function usePrescriptionForm({
+  customerId,
+  original,
+  branchId,
+}: {
+  customerId: string
+  original: Prescription | null
+  branchId: string | null
+}) {
   const { t } = useTranslation()
   const { me, can } = useAuth()
   const navigate = useNavigate()
-  const branchId = useActiveBranch()
   const [defaults] = useState(() =>
     original ? valuesFrom(original) : blankValues(can('prescriptions.examine') ? 'in_shop' : 'external'),
   )
@@ -106,7 +112,6 @@ export function usePrescriptionForm({ customerId, original }: { customerId: stri
     /** The values tab shown (glasses or contact lenses). */
     tab,
     setTab,
-    branchId,
     /** Unsaved work: leaving asks first (`LeaveGuard` lets the move after a save through, by `saved`). */
     dirty: form.formState.isDirty || photos.length > 0,
     saved,

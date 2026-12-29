@@ -22,8 +22,9 @@ use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What the current branch holds: a row for every variant that has ever moved there, except archived ones with nothing
- * left. `status=out` also lists what never moved there but is meant to be kept: active variants of active stocked
+ * What the current branch holds: a row for every variant with a level there (it has moved, or was given a shelf or a
+ * reorder point, at quantity 0), except archived ones with nothing left.
+ * `status=out` also lists what never moved there but is meant to be kept: active variants of active stocked
  * products with a reorder point. The reorder point is the branch's, else the variant's, else the product's.
  *
  * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them.
@@ -209,9 +210,17 @@ final class BranchStock
         $catalog = ProductVariant::query()
             ->join('products as p', 'p.id', '=', 'product_variants.product_id')
             ->whereRaw(self::KEPT, $kept);
-        $this->narrow($catalog, $filters);
+        // What never moved has no shelf to be found by: the catalog, and what is taken off it, are matched without them.
+        $this->narrow($catalog, $filters, shelves: false);
+        $keptHere = (int) ($moved->kept_count ?? 0);
 
-        $neverMoved = max(0, $catalog->count() - (int) ($moved->kept_count ?? 0));
+        if (trim($filters->search ?? '') !== '') {
+            $byItem = $this->rows(null)->whereRaw(self::KEPT, $kept);
+            $this->narrow($byItem, $filters, shelves: false);
+            $keptHere = $byItem->count();
+        }
+
+        $neverMoved = max(0, $catalog->count() - $keptHere);
 
         return [
             'all' => (int) ($moved->all_count ?? 0),
@@ -254,7 +263,7 @@ final class BranchStock
     }
 
     /** @param  Builder<ProductVariant>  $rows */
-    private function narrow(Builder $rows, StockFilters $filters): void
+    private function narrow(Builder $rows, StockFilters $filters, bool $shelves = true): void
     {
         if ($filters->kind !== null) {
             $rows->where('p.kind', $filters->kind->value);
@@ -267,26 +276,28 @@ final class BranchStock
         $search = trim($filters->search ?? '');
 
         if ($search !== '') {
-            $this->search($rows, $search);
+            $this->search($rows, $search, $shelves);
         }
     }
 
     /** @param  Builder<ProductVariant>  $rows */
-    private function search(Builder $rows, string $search): void
+    private function search(Builder $rows, string $search, bool $shelves): void
     {
         $typed = Phone::asciiDigits($search);
         // Only what reads as a barcode: a name with digits in it must not be taken for one.
         $barcode = preg_match('/^[\p{Nd}\s-]+$/u', $search) === 1 ? Ean13::normalise($search) : null;
         $name = ArabicSearch::normalise($search);
 
-        // A subquery, not the join: the count of the catalog's never-moved variants has none.
         $shelved = DB::table('stock_levels')->select('variant_id')
             ->where('branch_id', $this->branch->id())
-            ->where('location', 'like', Like::contains($search));
+            ->where('location', 'like', Like::contains($typed));
 
-        $rows->where(function (Builder $query) use ($typed, $barcode, $name, $shelved): void {
-            $query->where('product_variants.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%')
-                ->orWhereIn('product_variants.id', $shelved);
+        $rows->where(function (Builder $query) use ($typed, $barcode, $name, $shelves, $shelved): void {
+            $query->where('product_variants.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%');
+
+            if ($shelves) {
+                $query->orWhereIn('product_variants.id', $shelved);
+            }
 
             if ($barcode !== null) {
                 $query->orWhere('product_variants.barcode', $barcode);

@@ -185,8 +185,9 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
 
 - Warehouses: a branch's `kind` (`BRANCH_KINDS`, `@/lib/branches`) is in `/auth/me`'s branches;
   `useActiveBranchKind()` (`@/lib/useActiveBranchKind`) is how a screen hides what a warehouse refuses
-  (`branch_not_shop`): new and correct prescription (the form's address says why, judged by the branch it was opened
-  in). Reads, customer edits and customer documents stay. `BranchIcon` (`BranchSwitcher`) marks a warehouse.
+  (`branch_not_shop`): new and correct prescription. The form's address in a warehouse says why and follows the switcher
+  until a shop is active; once the form shows, `PrescriptionFormPage` fixes its `branchId` (save, photos, examiners) and
+  notes when the active branch differs. Reads, customer edits and customer documents stay. `BranchIcon` (`BranchSwitcher`) marks a warehouse.
 - Stock (`src/features/stock`, `products.view`): `/stock` (the active branch's levels, with the shelf `location`; status
   `Segmented` with the list's own `meta.counts`; value column and branch total with `costs.view`). ⋮ → `ShelfForm`
   (`stock.adjust`) edits the shelf and the branch's reorder point (`PATCH /api/stock/levels/{variant}`), sending only

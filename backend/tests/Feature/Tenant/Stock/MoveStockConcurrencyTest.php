@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Stock\Actions\MoveStock;
+use App\Modules\Stock\Actions\UpdateStockLevel;
+use App\Modules\Stock\Data\LevelData;
 use App\Modules\Stock\Data\Move;
 use App\Modules\Stock\Enums\MovementType;
 use App\Modules\Stock\StockInsufficient;
@@ -29,6 +31,7 @@ beforeEach(function () {
 afterEach(function () {
     expectStockConsistent();
 
+    DB::table('audit_events')->where('subject_id', $this->variant->id)->delete();
     DB::table('stock_movements')->where('branch_id', $this->branch->id)->delete();
     DB::table('stock_levels')->where('branch_id', $this->branch->id)->delete();
     DB::table('product_variants')->where('product_id', $this->product->id)->delete();
@@ -116,3 +119,28 @@ it('serialises the first movements of a variant', function () {
             ->and(DB::table('stock_movements')->orderBy('quantity_after')->pluck('quantity_after')->all())->toBe([1, 2]);
     });
 })->group('mysql');
+
+it('keeps a first receipt and a shelf set at the same time, whichever takes the level first', function (bool $shelfFirst) {
+    $shelve = fn () => app(UpdateStockLevel::class)->handle(
+        $this->branch->id,
+        $this->variant->id,
+        new LevelData('درج 3', null, ['location']),
+    );
+    $receive = fn () => DB::transaction(fn () => ($this->move)(MovementType::Receipt));
+
+    twoConnections(function () use ($shelfFirst, $shelve, $receive): void {
+        [$holder, $waiter] = $shelfFirst ? [$shelve, $receive] : [$receive, $shelve];
+
+        DB::connection('first')->beginTransaction();
+        on('first', $holder);
+
+        // Held until the first commits: the second neither overtakes it nor writes over it.
+        expect(fn () => on('second', $waiter))->toThrow(QueryException::class, 'Lock wait timeout');
+
+        DB::connection('first')->commit();
+        on('second', $waiter);
+
+        $level = DB::table('stock_levels')->where('variant_id', $this->variant->id)->sole();
+        expect([(int) $level->quantity, $level->avg_cost, $level->location])->toBe([1, '10.0000', 'درج 3']);
+    });
+})->with(['receipt first' => false, 'shelf first' => true])->group('mysql');

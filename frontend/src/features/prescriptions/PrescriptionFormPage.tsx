@@ -15,8 +15,11 @@ import { ApiError } from '@/api/http'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/lib/session'
+import { useActiveBranch } from '@/lib/useActiveBranch'
 import { useActiveBranchKind } from '@/lib/useActiveBranchKind'
 
+import type { CustomerBrief, Prescription } from './api'
 import { useCustomerBrief, usePrescription } from './hooks'
 import { PrescriptionForm } from './PrescriptionForm'
 
@@ -75,24 +78,38 @@ function Waiting({
   )
 }
 
-/** Opened by its address with a warehouse as the active branch: nothing can be recorded there. */
-function InWarehouse({ customerId }: { customerId: string }) {
+/**
+ * The form, once there is a shop to record it in. While the active branch is a warehouse it says so and follows the
+ * switcher; the first shop is the form's from then on, so a later switch neither takes away what was typed nor moves
+ * the save and the photos elsewhere.
+ */
+function InShop({ customer, original }: { customer: CustomerBrief; original: Prescription | null }) {
   const { t } = useTranslation()
+  const { me } = useAuth()
+  const active = useActiveBranch()
+  const kind = useActiveBranchKind()
+  const [opened, setOpened] = useState(() => (kind === 'shop' ? { branchId: active } : null))
+  if (opened === null) {
+    if (kind === 'shop') setOpened({ branchId: active })
+    return (
+      <div className="flex flex-col gap-5">
+        <Back customerId={customer.id} />
+        <EmptyState icon={WarehouseIcon} title={t('errors.branch_not_shop')} />
+      </div>
+    )
+  }
+  const elsewhere = opened.branchId !== active
+  const name = me.branches.find((branch) => branch.id === opened.branchId)?.name
   return (
     <div className="flex flex-col gap-5">
-      <Back customerId={customerId} />
-      <EmptyState icon={WarehouseIcon} title={t('errors.branch_not_shop')} />
+      {elsewhere && (
+        <p role="status" className="rounded-xl border bg-warning/12 px-4 py-2.5 text-sm">
+          {t('prescriptions.form.openedIn', { branch: name ?? '' })}
+        </p>
+      )}
+      <PrescriptionForm customer={customer} original={original} branchId={opened.branchId} />
     </div>
   )
-}
-
-/**
- * The kind of the branch the page was opened in, which is the one the form saves to: a later switch must not take away
- * what was typed.
- */
-function useOpenedInKind() {
-  const kind = useActiveBranchKind()
-  return useState(kind)[0]
 }
 
 /** `/customers/:id/prescriptions/new`. An archived customer gets none (`customer_archived`). */
@@ -100,8 +117,6 @@ export function NewPrescriptionPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const customer = useCustomerBrief(id)
-  const kind = useOpenedInKind()
-  if (kind === 'warehouse') return <InWarehouse customerId={id} />
   if (!customer.data) return <Waiting queries={[customer]} customerId={id} />
   if (customer.data.archived_at) {
     return (
@@ -115,7 +130,7 @@ export function NewPrescriptionPage() {
       </div>
     )
   }
-  return <PrescriptionForm key={id} customer={customer.data} original={null} />
+  return <InShop key={id} customer={customer.data} original={null} />
 }
 
 /** `/prescriptions/:id/correct`: the original pre-filled; one already corrected points to its correction. */
@@ -124,11 +139,9 @@ export function CorrectPrescriptionPage() {
   const { id = '' } = useParams()
   const original = usePrescription(id)
   const customer = useCustomerBrief(original.data?.customer_id)
-  const kind = useOpenedInKind()
   if (!original.data || !customer.data) {
     return <Waiting queries={[original, customer]} customerId={original.data?.customer_id} />
   }
-  if (kind === 'warehouse') return <InWarehouse customerId={original.data.customer_id} />
   const correction = original.data.corrected_by
   if (correction) {
     return (
@@ -148,5 +161,5 @@ export function CorrectPrescriptionPage() {
       </div>
     )
   }
-  return <PrescriptionForm key={id} customer={customer.data} original={original.data} />
+  return <InShop key={id} customer={customer.data} original={original.data} />
 }

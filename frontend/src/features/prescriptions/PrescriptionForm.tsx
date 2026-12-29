@@ -50,15 +50,16 @@ function BaselineNote({ customer, original }: { customer: CustomerBrief; origina
   )
 }
 
-type Props = { customer: CustomerBrief; original: Prescription | null }
+/** `branchId`: the shop the form was opened in, which the save, the photos and the examiners are of. */
+type Props = { customer: CustomerBrief; original: Prescription | null; branchId: string | null }
 
 /**
  * A prescription on one page: source, purpose, the OD/OS grids beside the baseline, photos, recall and notes, and a
  * sticky footer (Save, Save & print). A correction starts from the original and posts to `/correct`.
  */
-export function PrescriptionForm({ customer, original }: Props) {
+export function PrescriptionForm({ customer, original, branchId }: Props) {
   const { t } = useTranslation()
-  const rx = usePrescriptionForm({ customerId: customer.id, original })
+  const rx = usePrescriptionForm({ customerId: customer.id, original, branchId })
   const { form, busy } = rx
   const baseline = original?.lines ?? customer.latest_prescription?.lines ?? null
   const examiners =
@@ -104,7 +105,7 @@ export function PrescriptionForm({ customer, original }: Props) {
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{t('prescriptions.form.photos')}</span>
               <p className="text-xs text-muted-foreground">{t('prescriptions.form.photosHint')}</p>
-              <PhotoDrop customerId={customer.id} branchId={rx.branchId} photos={rx.photos} onChange={rx.setPhotos} />
+              <PhotoDrop customerId={customer.id} branchId={branchId} photos={rx.photos} onChange={rx.setPhotos} />
             </div>
             <div className="flex flex-col gap-4">
               <Field

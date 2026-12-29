@@ -1,12 +1,13 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
+import { branchStore } from '@/lib/branchStore'
 import { cairoToday } from '@/lib/time'
 import { customerOf, showCustomer } from '@/test/customers'
-import { csrf, inWarehouse, signedIn } from '@/test/me'
+import { csrf, maadi, nasrCity, signedIn } from '@/test/me'
 import { option, picker } from '@/test/pick'
 import {
   examinersAre,
@@ -354,15 +355,54 @@ describe('correcting a prescription', () => {
 })
 
 describe('with a warehouse as the active branch', () => {
+  const me = () => ({
+    ...recorderMe(true),
+    branches: [{ ...maadi, kind: 'warehouse' as const }, nasrCity],
+  })
+  const switchTo = (id: string) => act(() => branchStore.set(id))
+
   it.each(['/customers/c1/prescriptions/new', '/prescriptions/p1/correct'])(
-    'shows no form at %s, and says why',
+    'says why at %s, and opens the form on switching to a shop',
     async (route) => {
-      signedIn(inWarehouse(recorderMe(true)))
+      signedIn(me())
       showPrescription(rxFull({ id: 'p1' }))
       renderApp(<AppRoutes />, { route })
-
       expect(await screen.findByText(ar.errors.branch_not_shop)).toBeTruthy()
       expect(screen.queryByRole('button', { name: f.save })).toBeNull()
+
+      switchTo(nasrCity.id)
+
+      expect(await screen.findByRole('button', { name: f.save })).toBeTruthy()
+      expect(screen.queryByText(ar.errors.branch_not_shop)).toBeNull()
     },
   )
+
+  it('keeps an open form in its shop: what was typed, the save and the photo', async () => {
+    signedIn({ ...recorderMe(true), branches: [maadi, { ...nasrCity, kind: 'warehouse' }] })
+    const sent = saves()
+    const uploads: (string | null)[] = []
+    server.use(
+      http.post(url('/api/customers/c1/attachments'), ({ request }) => {
+        uploads.push(request.headers.get('X-Branch-Id'))
+        return HttpResponse.json({ data: { id: 'a1', original_name: 'rx.jpg' } }, { status: 201 })
+      }),
+    )
+    const { user } = await open()
+    await user.type(cell('sph', 'od'), '-2.50')
+    const note = f.openedIn.replace('{{branch}}', maadi.name)
+    expect(screen.queryByText(note)).toBeNull()
+
+    switchTo(nasrCity.id)
+
+    expect(await screen.findByText(note)).toBeTruthy()
+    expect(cell('sph', 'od').value).toBe('-2.50')
+    await user.upload(screen.getByLabelText(f.choosePhotos, { selector: 'input' }), [
+      new File(['x'], 'rx.jpg', { type: 'image/jpeg' }),
+    ])
+    expect(await screen.findByText('rx.jpg')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: f.save }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect([sent[0]!.branch, uploads]).toEqual([maadi.id, [maadi.id]])
+  })
 })

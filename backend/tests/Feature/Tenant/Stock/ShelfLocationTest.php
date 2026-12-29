@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Audit\Models\AuditEvent;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Stock\Models\StockMovement;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -94,6 +95,10 @@ it('finds stock by its shelf, under every status, with counts that add up', func
     stockGet('/stock?q=درج&status=out')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.variant.id', $never->id);
     stockGet('/stock?q=درج 5&status=low&sort=-quantity')->assertJsonPath('meta.total', 1)
         ->assertJsonPath('data.0.variant.id', $this->zed->id);
+    // Found by name too, never moved and meant to be kept: still counted once beside the shelved ones.
+    shelfVariant('V-4', ['name' => 'درج العرض', 'reorder_point' => 1]);
+    stockGet('/stock?q=درج')->assertJsonPath('meta.counts', ['in' => 1, 'low' => 1, 'out' => 2]);
+    stockGet('/stock?q=درج&status=out')->assertJsonPath('meta.total', 2)->assertJsonCount(2, 'data');
     // Another branch's shelf is not this one's.
     stockGet('/stock?q=رف')->assertJsonPath('meta.total', 0);
 });
@@ -109,4 +114,43 @@ it('takes stock.adjust, the branch header, a known variant and sane values', fun
 
     $this->actingAs(stockClerk(['products.view']), 'sanctum');
     setShelf($this->zed->id, ['location' => 'x'])->assertForbidden();
+});
+
+it('gives a variant that holds no stock no shelf', function () {
+    $lens = shelfVariant('V-L', ['name' => 'Lens', 'kind' => 'spectacle_lens', 'stock_mode' => 'ordered']);
+
+    setShelf($lens->id, ['location' => 'درج 1'])->assertUnprocessable()
+        ->assertJsonPath('errors.variant_id.0.code', 'product_ordered_no_stock');
+    setShelf($lens->id, [])->assertUnprocessable();
+
+    expect(levelAt($this->branch, $lens))->toBeNull();
+});
+
+it('keeps shelf digits in one form, however they are typed or searched', function () {
+    setShelf($this->zed->id, ['location' => 'درج ٣'])->assertOk()->assertJsonPath('data.location', 'درج 3');
+
+    stockGet('/stock?q='.urlencode('درج 3'))->assertJsonPath('meta.total', 1);
+    stockGet('/stock?q='.urlencode('درج ٣'))->assertJsonPath('meta.total', 1);
+    stockGet('/stock?q='.urlencode('درج ۳'))->assertJsonPath('meta.total', 1);
+    // The same shelf typed the other way is no change.
+    setShelf($this->zed->id, ['location' => 'درج ٣'])->assertOk();
+
+    expect(AuditEvent::query()->where('event', 'stock.level_updated')->count())->toBe(1);
+});
+
+it('reads a shelf search in a fixed number of queries', function () {
+    foreach (range(2, 6) as $i) {
+        setShelf(shelfVariant("V-{$i}")->id, ['location' => "درج {$i}"])->assertOk();
+    }
+    $count = function (string $query): int {
+        DB::connection('tenant')->flushQueryLog();
+        DB::connection('tenant')->enableQueryLog();
+        stockGet('/stock?q='.urlencode($query))->assertOk();
+
+        return count(DB::connection('tenant')->getQueryLog());
+    };
+
+    // One row and five rows cost the same.
+    $one = $count('درج 2');
+    expect($count('درج'))->toBe($one)->and($one)->toBeLessThanOrEqual(12);
 });

@@ -205,7 +205,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   writes only `location` and `reorder_point` (same upsert-then-lock, so it can make a level at 0).
 - `PATCH /api/stock/levels/{variant}` (`stock.adjust`, `X-Branch-Id`) `{location? (≤ 40), reorder_point? (≥ 0)}` →
   `{variant_id, location, reorder_point}`: the current branch's shelf and its reorder-point override; a key left out
-  stays, null (or "") clears, a variant never held there gets a level at quantity 0; an empty body writes nothing. Audit
+  stays, null (or "") clears, a variant never held there gets a level at quantity 0; an empty body writes nothing; Arabic
+  digits in `location` are stored as 0 to 9; a variant that holds no stock is `product_ordered_no_stock` (`variant_id`). Audit
   `stock.level_updated {variant, before, after}` (subject the variant; only the fields that changed).
 - Callers check `variant_id` (`exists`) before calling `MoveStock`: an unknown one there is a programming error (500).
 - `MoveStock::handle(currentBranchId, list<Move>)` inside the document's transaction (`attempts: 3`), all of a
@@ -232,11 +233,13 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `lines_count`); `GET /api/stock/adjustments/{id}` (any branch the person may work in, else 404).
 - Reads (`products.view`). Cost keys (`avg_cost`, `unit_cost`, `value`, `avg_cost_after`) are absent without
   `costs.view` (`Resources\CostFields`). `GET /api/stock` (`X-Branch-Id`; `q, kind, brand_id, status=in|low|out,
-  sort=name|quantity` with `-`, paged): one row per variant that has moved in the branch, archived ones only while some
+  sort=name|quantity` with `-`, paged): one row per variant with a level in the branch (it has moved there, or was given a shelf
+  or reorder point, at quantity 0), archived ones only while some
   is left (`status=out` also lists never-moved active variants of active stocked products that have a reorder point); `reorder_point` = branch's, else variant's, else product's; `status` as the catalog's `stock` filter (`low`:
   some, at or under it; `in` filter includes low). `meta.counts {in, low, out}`:
-  what each status lists under the same `q, kind, brand_id` (the asked `status` ignored). each row has `location`, `branch_reorder_point` (the override alone, what the edit form starts from)
-  and `q` also finds a shelf of this branch (contains). `BranchStock` reads them first
+  what each status lists under the same `q, kind, brand_id` (the asked `status` ignored). Each row has `location` and `branch_reorder_point` (the override
+  alone, what the edit form starts from), and `q` also finds a shelf of this branch (contains; digits in any script).
+  `BranchStock` reads the counts first
   and hands them to `paginate()` as the total. Reads that only list what has a level drive from `stock_levels`
   (`straightJoin`: MySQL would start from the catalog); `status=out` adds what never moved by subtraction, sorts ids
   alone, and by name only up to where the page ends (`endingByName`). `GET /api/variants/{id}/stock`: one row per branch the person may

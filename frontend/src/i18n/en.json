@@ -1661,7 +1661,8 @@
       "groupFitting": "Prism, acuity and fitting",
       "groupLensFit": "Lens fit",
       "copyOd": "Same as right",
-      "copyOdLabel": "Copy {{group}} from the right eye to the left"
+      "copyOdLabel": "Copy {{group}} from the right eye to the left",
+      "openedIn": "This prescription is recorded in {{branch}}, the branch the form was opened in."
     },
     "timeline": {
       "title": "Prescriptions",
