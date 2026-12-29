@@ -35,7 +35,8 @@ final class SupplierPaymentController extends Controller
     {
         $payment = $record->handle($request->paymentData(), $request->user());
 
-        return response()->json(['data' => new PaymentResource($show->handle($payment->id))], 201);
+        // 200 for a retry answered with the payment its ref already recorded.
+        return response()->json(['data' => new PaymentResource($show->handle($payment->id))], $payment->wasRecentlyCreated ? 201 : 200);
     }
 
     public function void(VoidPaymentRequest $request, string $payment, VoidPayment $void, ShowPayment $show): JsonResponse

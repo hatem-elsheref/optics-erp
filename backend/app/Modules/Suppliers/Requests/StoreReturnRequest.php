@@ -10,6 +10,7 @@ use App\Modules\Suppliers\Data\ReturnData;
 use App\Modules\Suppliers\Data\ReturnLineData;
 use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\Supplier;
+use App\Shared\Documents\ClientRef;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -40,6 +41,7 @@ final class StoreReturnRequest extends FormRequest
             'lines.*' => ['array'],
             'lines.*.variant_id' => ['required', 'string', 'distinct:ignore_case'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'client_ref' => ['nullable', 'string', 'ulid'],
             'lines.*.unit_cost' => ['nullable', 'bail', 'numeric', 'decimal:0,4', 'min:0', 'max:9999999999.9999', 'regex:'.Move::UNIT_COST],
         ];
     }
@@ -84,6 +86,7 @@ final class StoreReturnRequest extends FormRequest
                 quantity: (int) $line['quantity'],
                 unitCost: isset($line['unit_cost']) ? (string) $line['unit_cost'] : null,
             ), array_values($this->validated('lines'))),
+            clientRef: ClientRef::from($this->validated('client_ref')),
         );
     }
 

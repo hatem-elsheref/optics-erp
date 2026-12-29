@@ -137,6 +137,8 @@ export type ReturnBody = {
   reason: string
   tax?: string
   lines: { variant_id: string; quantity: number; unit_cost?: string }[]
+  /** The form's ULID, the same on every try (backend `ClientRef`): a retry never records it twice. */
+  client_ref?: string
 }
 
 export const listReturns = (query: ListQuery, signal: AbortSignal) =>

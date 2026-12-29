@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { applyServerErrors } from '@/api/errors'
 import { FormSheet, FormSheetCancel } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
+import { ulid } from '@/lib/ulid'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
 import { useAllOutstanding, useRecordPayment } from './accountHooks'
@@ -26,13 +27,15 @@ import {
 type Props = { supplier: Supplier; onClose: () => void; returnFocus: HTMLElement | null }
 
 /**
- * Pays a supplier: amount (what is owed, to start with), method, cheque fields, and how it is allocated. The server
- * keeps no idempotency key, so a second press while saving does nothing. Mounted only while open.
+ * Pays a supplier: amount (what is owed, to start with), method, cheque fields, and how it is allocated. A second press
+ * while saving does nothing; a retry after a failure sends the same `client_ref`, so a payment the server did record
+ * comes back instead of a second one. Mounted only while open: each opening is a new payment with a new ref.
  */
 export function PaymentDialog({ supplier, onClose, returnFocus }: Props) {
   const { t } = useTranslation()
   // Read once: the payment is recorded in the branch the dialog was opened in.
-  const branchId = useActiveBranch()
+  const [branchId] = useState(useActiveBranch())
+  const [clientRef] = useState(ulid)
   const outstanding = useAllOutstanding(supplier.id)
   const receipts = outstanding.data
   const form = useForm<PaymentValues>({
@@ -52,7 +55,7 @@ export function PaymentDialog({ supplier, onClose, returnFocus }: Props) {
     if (record.isPending || branchId === null) return
     const { body, rows } = toPaymentBody(supplier.id, values, receipts ?? [])
     record.mutate(
-      { body, branchId },
+      { body: { ...body, client_ref: clientRef }, branchId },
       {
         onSuccess: onClose,
         onError: (error) => {

@@ -64,6 +64,8 @@ export type TransferBody = {
   to_branch_id: string
   note: string | null
   lines: { variant_id: string; quantity: number }[]
+  /** The form's ULID, the same on every try (backend `ClientRef`): a retry never records it twice. */
+  client_ref?: string
 }
 
 /** `GET /api/stock/transfer-destinations`: an active branch of the shop other than the current one. */

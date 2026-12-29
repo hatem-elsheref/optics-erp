@@ -420,6 +420,13 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   same permission, payments of the current branch, else 404): allocations removed (`Allocations::removePayment`, its
   receipts locked in id order), ledger `payment_void` +amount dated today in Cairo, then AllocatePayments for what other
   payments left; `already_void` (field `payment`). Locks: (sequence →) supplier → payment → receipts.
+- Idempotency (`App\Shared\Documents\ClientRef`): `POST /api/supplier-payments`, `/api/supplier-returns` and
+  `/api/stock/transfers` take an optional `client_ref` (a ULID, `ulid`; stored lower case in a unique nullable
+  `client_ref` CHAR(26) per table). A ref already recorded records nothing and answers **200** with that document when it
+  is the same request — same supplier, branch and person (a payment or return), same source, destination and sender (a
+  transfer) — else `unique` on `client_ref` (a ref is never reused for something else; the body is not compared). The
+  lookup runs before the write's transaction, so a retry takes no number and no lock; two tries in flight meet at the
+  unique index, the loser rolls back whole (number, moves, ledger) and answers with the winner's. New: 201.
 - Reads (`suppliers.view`, shop-wide, spec §15.1): `GET /api/supplier-payments` (`supplier_id`, `status`, `q` in number,
   reference or cheque no, `from`/`to` on `paid_on`, `sort` = `paid_on` (default `-paid_on`) | `amount` | `created_at`;
   `allocated` per row), `GET /api/supplier-payments/{id}` (+ `allocations[] {receipt {id, number, received_on}, amount}`,

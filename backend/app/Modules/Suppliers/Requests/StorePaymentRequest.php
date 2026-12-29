@@ -9,6 +9,7 @@ use App\Modules\Suppliers\Data\PaymentData;
 use App\Modules\Suppliers\Enums\PaymentMethod;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Models\SupplierPayment;
+use App\Shared\Documents\ClientRef;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,7 @@ final class StorePaymentRequest extends FormRequest
             'allocations.*' => ['array'],
             'allocations.*.receipt_id' => ['required', 'string', 'distinct'],
             'allocations.*.amount' => ['required', ...self::MONEY],
+            'client_ref' => ['nullable', 'string', 'ulid'],
         ];
     }
 
@@ -100,6 +102,7 @@ final class StorePaymentRequest extends FormRequest
                 static fn (array $a): Allocation => new Allocation(strtolower($a['receipt_id']), (string) $a['amount']),
                 array_values($allocations),
             ),
+            clientRef: ClientRef::from($this->validated('client_ref')),
         );
     }
 }

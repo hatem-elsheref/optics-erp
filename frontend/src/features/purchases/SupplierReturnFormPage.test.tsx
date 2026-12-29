@@ -57,8 +57,32 @@ describe('a return from a receipt', () => {
         returned_on: cairoToday(),
         reason: 'عيب',
         lines: [{ variant_id: 'v2', quantity: 1 }],
+        client_ref: expect.stringMatching(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/),
       },
     ])
+  })
+
+  it('sends the same ref when a failed return is recorded again', async () => {
+    const refs: string[] = []
+    server.use(
+      http.post(url('/api/supplier-returns'), async ({ request }) => {
+        refs.push(((await request.json()) as { client_ref: string }).client_ref)
+        return refs.length === 1
+          ? HttpResponse.json({ message: 'down' }, { status: 500 })
+          : HttpResponse.json({ data: returnOf() }, { status: 201 })
+      }),
+    )
+    const { user, router } = open()
+    await screen.findByRole('heading', { level: 1, name: ar.purchases.returns.newTitle })
+    await user.type(screen.getByRole('textbox', { name: ar.purchases.returns.reason }), 'عيب')
+    await user.type(quantityOf('أوكلي OX8046'), '1')
+    await user.click(record())
+    await waitFor(() => expect(refs).toHaveLength(1))
+    await user.click(record())
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/purchases/returns/sr1'))
+    expect(refs[0]).toMatch(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/)
+    expect(refs[1]).toBe(refs[0])
   })
 
   it('sends one return for two presses in the same moment', async () => {

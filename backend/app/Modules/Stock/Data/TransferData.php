@@ -12,5 +12,7 @@ final readonly class TransferData
         public string $toBranchId,
         public ?string $note,
         public array $lines,
+        /** The form's ULID, lower case (`ClientRef`); null when not sent. */
+        public ?string $clientRef = null,
     ) {}
 }

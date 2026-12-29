@@ -22,6 +22,7 @@ use App\Modules\Suppliers\Support\ReturnPart;
 use App\Modules\Suppliers\Support\UnlinkedReturn;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Documents\AllocateDocumentNumber;
+use App\Shared\Documents\ClientRef;
 use App\Shared\Documents\DocumentNumber;
 use App\Shared\Http\ApiError;
 use Brick\Math\BigDecimal;
@@ -41,6 +42,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Locks (backend CLAUDE.md): the branch's sequence, the supplier, the receipt, products and levels (MoveStock), then
  * the supplier's receipts for allocations.
+ *
+ * With a `client_ref` already recorded it records nothing and answers with that return (`ClientRef`: same supplier,
+ * branch and person, else `unique` on `client_ref`).
  */
 final class RecordSupplierReturn
 {
@@ -55,11 +59,19 @@ final class RecordSupplierReturn
 
     public function handle(ReturnData $data, User $actor): SupplierReturn
     {
-        try {
-            return DB::transaction(fn (): SupplierReturn => $this->record($data, $actor), attempts: 3);
-        } catch (StockRefusal $refusal) {
-            throw $refusal->forField("lines.{$refusal->move}.{$refusal->field}");
-        }
+        return ClientRef::once(
+            $data->clientRef,
+            SupplierReturn::class,
+            fn (SupplierReturn $earlier): bool => $earlier->supplier_id === $data->supplierId
+                && $earlier->branch_id === $this->branch->id() && $earlier->user_id === $actor->id,
+            function () use ($data, $actor): SupplierReturn {
+                try {
+                    return DB::transaction(fn (): SupplierReturn => $this->record($data, $actor), attempts: 3);
+                } catch (StockRefusal $refusal) {
+                    throw $refusal->forField("lines.{$refusal->move}.{$refusal->field}");
+                }
+            },
+        );
     }
 
     private function record(ReturnData $data, User $actor): SupplierReturn
@@ -95,6 +107,7 @@ final class RecordSupplierReturn
             'tax' => $receipt === null ? (string) BigDecimal::of($data->tax ?? '0')->toScale(2) : null,
             'total' => $total,
             'user_id' => $actor->id,
+            'client_ref' => $data->clientRef,
         ])->save();
         $this->insertLines($return, $parts);
 

@@ -51,7 +51,15 @@ describe('sending a transfer', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/stock/transfers/t1'))
     expect(sent).toEqual([
-      { branch: 'b1', body: { to_branch_id: 'b3', note: null, lines: [{ variant_id: 'v1', quantity: 2 }] } },
+      {
+        branch: 'b1',
+        body: {
+          to_branch_id: 'b3',
+          note: null,
+          lines: [{ variant_id: 'v1', quantity: 2 }],
+          client_ref: expect.stringMatching(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/),
+        },
+      },
     ])
   })
 

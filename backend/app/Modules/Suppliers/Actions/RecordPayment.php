@@ -15,6 +15,7 @@ use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Models\SupplierPayment;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Documents\AllocateDocumentNumber;
+use App\Shared\Documents\ClientRef;
 use App\Shared\Documents\DocumentNumber;
 use App\Shared\Http\ApiError;
 use Brick\Math\BigDecimal;
@@ -30,6 +31,9 @@ use Illuminate\Support\Facades\DB;
  * stays unallocated until a receipt is posted; an empty list records an advance with nothing allocated.
  *
  * Locks: the branch's `payment` sequence, the supplier, then its receipts (AllocatePayments).
+ *
+ * With a `client_ref` already recorded it records nothing and answers with that payment (`ClientRef`: same supplier,
+ * branch and person, else `unique` on `client_ref`).
  */
 final class RecordPayment
 {
@@ -45,6 +49,17 @@ final class RecordPayment
     {
         $this->mustCoverPicked($data);
 
+        return ClientRef::once(
+            $data->clientRef,
+            SupplierPayment::class,
+            fn (SupplierPayment $earlier): bool => $earlier->supplier_id === $data->supplierId
+                && $earlier->branch_id === $this->branch->id() && $earlier->user_id === $actor->id,
+            fn (): SupplierPayment => $this->record($data, $actor),
+        );
+    }
+
+    private function record(PaymentData $data, User $actor): SupplierPayment
+    {
         return DB::transaction(function () use ($data, $actor): SupplierPayment {
             $on = CarbonImmutable::parse($data->paidOn->toDateString(), 'Africa/Cairo');
             $number = $this->numbers->handle('payment', $on);
@@ -63,6 +78,7 @@ final class RecordPayment
                 'note' => $data->note,
                 'status' => PaymentState::Posted,
                 'user_id' => $actor->id,
+                'client_ref' => $data->clientRef,
             ]);
             $payment->save();
 

@@ -19,6 +19,7 @@ use App\Modules\Stock\StockRefusal;
 use App\Modules\Stock\Support\Transfers;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Documents\AllocateDocumentNumber;
+use App\Shared\Documents\ClientRef;
 use App\Shared\Documents\DocumentNumber;
 use App\Shared\Http\ApiError;
 use Carbon\CarbonImmutable;
@@ -29,6 +30,9 @@ use Illuminate\Support\Facades\DB;
  * average, which each line keeps as its cost (refused below zero with `stock_insufficient` on `lines.<i>.quantity`).
  * Numbered in the source's sequence of the sending day's year in Cairo. Lock order: the sequence, the new transfer row,
  * then the source's products and levels (MoveStock). It locks no level of the destination.
+ *
+ * With a `client_ref` already recorded it sends nothing and answers with that transfer (`ClientRef`: same source,
+ * destination and sender, else `unique` on `client_ref`).
  */
 final class SendTransfer
 {
@@ -41,11 +45,19 @@ final class SendTransfer
 
     public function handle(TransferData $data, User $actor): StockTransfer
     {
-        try {
-            return DB::transaction(fn (): StockTransfer => $this->send($data, $actor), attempts: 3);
-        } catch (StockRefusal $refusal) {
-            throw $refusal->forField("lines.{$refusal->move}.{$refusal->field}");
-        }
+        return ClientRef::once(
+            $data->clientRef,
+            StockTransfer::class,
+            fn (StockTransfer $earlier): bool => $earlier->from_branch_id === $this->branch->id()
+                && $earlier->to_branch_id === $data->toBranchId && $earlier->sent_by === $actor->id,
+            function () use ($data, $actor): StockTransfer {
+                try {
+                    return DB::transaction(fn (): StockTransfer => $this->send($data, $actor), attempts: 3);
+                } catch (StockRefusal $refusal) {
+                    throw $refusal->forField("lines.{$refusal->move}.{$refusal->field}");
+                }
+            },
+        );
     }
 
     private function send(TransferData $data, User $actor): StockTransfer
@@ -63,7 +75,7 @@ final class SendTransfer
         $now = CarbonImmutable::now();
         $day = $now->setTimezone('Africa/Cairo');
 
-        $transfer = StockTransfer::query()->create([
+        $transfer = (new StockTransfer)->forceFill([
             'number' => DocumentNumber::transfer($from->code, $day->year, $this->numbers->handle('transfer', $day)),
             'from_branch_id' => $from->id,
             'to_branch_id' => $data->toBranchId,
@@ -71,7 +83,9 @@ final class SendTransfer
             'note' => $data->note,
             'sent_by' => $actor->id,
             'sent_at' => $now,
+            'client_ref' => $data->clientRef,
         ]);
+        $transfer->save();
 
         $movements = $this->moveStock->handle($from->id, array_map(fn (TransferLineData $line): Move => new Move(
             variantId: $line->variantId,

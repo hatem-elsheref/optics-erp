@@ -20,5 +20,7 @@ final readonly class ReturnData
         public string $reason,
         public ?string $tax,
         public array $lines,
+        /** The form's ULID, lower case (`ClientRef`); null when not sent. */
+        public ?string $clientRef = null,
     ) {}
 }

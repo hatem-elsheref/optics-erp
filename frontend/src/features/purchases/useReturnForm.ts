@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { returnPath } from '@/lib/suppliers'
+import { ulid } from '@/lib/ulid'
 import type { VariantLookup } from '@/lib/variants'
 
 import type { Receipt } from './api'
@@ -33,6 +34,8 @@ export function useReturnForm(receipt: Receipt | null, branchId: string) {
   const inFlight = useRef(false)
   const [scanning, setScanning] = useState(false)
   const record = useRecordReturn()
+  // One per form: every try of this return sends it, so a retry after a lost answer records nothing twice.
+  const [clientRef] = useState(ulid)
 
   /** Blank only: a scan adds a line, or one more on it. */
   const add = (variant: VariantLookup) => {
@@ -51,7 +54,7 @@ export function useReturnForm(receipt: Receipt | null, branchId: string) {
     inFlight.current = true
     const { body, rows } = toReturnBody(values)
     record.mutate(
-      { body, branchId },
+      { body: { ...body, client_ref: clientRef }, branchId },
       {
         onSuccess: ({ data }) => {
           saved.current = true

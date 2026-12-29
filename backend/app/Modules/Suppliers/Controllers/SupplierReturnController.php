@@ -33,6 +33,7 @@ final class SupplierReturnController extends Controller
     {
         $return = $record->handle($request->returnData(), $request->user());
 
-        return response()->json(['data' => new ReturnResource($show->handle($return->id))], 201);
+        // 200 for a retry answered with the return its ref already recorded.
+        return response()->json(['data' => new ReturnResource($show->handle($return->id))], $return->wasRecentlyCreated ? 201 : 200);
     }
 }

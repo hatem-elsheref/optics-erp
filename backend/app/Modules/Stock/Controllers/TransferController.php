@@ -52,7 +52,11 @@ final class TransferController extends Controller
     {
         $transfer = $send->handle($request->transferData(), $request->user());
 
-        return response()->json(['data' => new TransferResource($showTransfer->handle($transfer->id, $request->user()))], 201);
+        // 200 for a retry answered with the transfer its ref already recorded.
+        return response()->json(
+            ['data' => new TransferResource($showTransfer->handle($transfer->id, $request->user()))],
+            $transfer->wasRecentlyCreated ? 201 : 200,
+        );
     }
 
     public function receive(

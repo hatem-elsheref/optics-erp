@@ -24,5 +24,7 @@ final readonly class PaymentData
         public CarbonImmutable $paidOn,
         public ?string $note,
         public ?array $allocations,
+        /** The form's ULID, lower case (`ClientRef`); null when not sent. */
+        public ?string $clientRef = null,
     ) {}
 }

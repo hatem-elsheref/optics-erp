@@ -10,6 +10,7 @@ use App\Modules\Stock\Data\TransferData;
 use App\Modules\Stock\Data\TransferLineData;
 use App\Modules\Stock\Models\StockTransfer;
 use App\Shared\Branching\CurrentBranch;
+use App\Shared\Documents\ClientRef;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -38,6 +39,7 @@ final class StoreTransferRequest extends FormRequest
             'lines.*' => ['array'],
             'lines.*.variant_id' => ['required', 'string', 'distinct:ignore_case'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QUANTITY],
+            'client_ref' => ['nullable', 'string', 'ulid'],
         ];
     }
 
@@ -61,6 +63,7 @@ final class StoreTransferRequest extends FormRequest
                 variantId: $line['variant_id'],
                 quantity: (int) $line['quantity'],
             ), array_values($this->validated('lines'))),
+            clientRef: ClientRef::from($this->validated('client_ref')),
         );
     }
 

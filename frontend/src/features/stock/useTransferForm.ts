@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { transferPath } from '@/lib/documentPaths'
+import { ulid } from '@/lib/ulid'
 import type { VariantLookup } from '@/lib/variants'
 
 import { useSendTransfer } from './transferHooks'
@@ -38,6 +39,8 @@ export function useTransferForm(branchId: string) {
   const inFlight = useRef(false)
   const [scanning, setScanning] = useState(false)
   const send = useSendTransfer()
+  // One per form: every try of this transfer sends it, so a retry after a lost answer sends nothing twice.
+  const [clientRef] = useState(ulid)
 
   const add = (variant: VariantLookup) => {
     const index = form.getValues('lines').findIndex((line) => line.variant_id === variant.id)
@@ -55,7 +58,7 @@ export function useTransferForm(branchId: string) {
     if (scanning || inFlight.current) return
     inFlight.current = true
     send.mutate(
-      { body: toTransferBody(values), branchId },
+      { body: { ...toTransferBody(values), client_ref: clientRef }, branchId },
       {
         onSuccess: ({ data }) => {
           saved.current = true

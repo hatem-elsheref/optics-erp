@@ -218,7 +218,9 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   allocation `auto` (no key) / `pick` (one row per open receipt from `useAllOutstanding`; only filled rows are sent) /
   `advance` (`allocations: []`); the server's `allocations.<i>.*` count the sent picks and `onPaymentFields` maps
   them back to the form row, `allocations` to `picks` (its `allocation_exceeds` reads `picksOverAmount`, as the
-  client's own check). No idempotency key: the busy guard stops a second press. A
+  client's own check). The busy guard stops a second press; the payment, return and transfer forms also send a
+  `client_ref` (`ulid()` from `@/lib/ulid`, one per mount, the same on every retry, a new one with the next form), so a
+  retry after a lost answer gets the document already recorded (200) instead of a second one. A
   receipt with `returned ≥ total` shows "returned", never "paid" (`receiptState`, `@/lib/suppliers`). Payment void
   (⋮, reason) only for a posted payment of the active branch. A payment invalidates `suppliers`, `supplier-payments`
   and every branch's `receipts` keys. `@/lib/suppliers` has the types and `useAllSuppliers()` for pickers.

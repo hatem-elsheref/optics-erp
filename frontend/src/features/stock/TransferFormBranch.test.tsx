@@ -92,6 +92,29 @@ describe('the branch a transfer is sent from', () => {
     await waitFor(() => expect(looked.at(-1)).toBe('b2'))
   })
 
+  it('sends the same ref when a failed transfer is sent again', async () => {
+    const refs: string[] = []
+    server.use(
+      http.post(url('/api/stock/transfers'), async ({ request }) => {
+        refs.push(((await request.json()) as { client_ref: string }).client_ref)
+        return refs.length === 1
+          ? HttpResponse.json({ message: 'down' }, { status: 500 })
+          : HttpResponse.json({ data: transferOf() }, { status: 201 })
+      }),
+    )
+    const { user, router } = open()
+    await user.type(await scanField(), '2000000000015{Enter}')
+    await waitFor(() => expect(quantity().value).toBe('1'))
+    await pick(user, words.to, warehouse.name)
+    await user.click(send())
+    await waitFor(() => expect(refs).toHaveLength(1))
+    await user.click(send())
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stock/transfers/t1'))
+    expect(refs[0]).toMatch(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/)
+    expect(refs[1]).toBe(refs[0])
+  })
+
   it('lets Start over wait while a send is on its way', async () => {
     server.use(http.post(url('/api/stock/transfers'), () => new Promise(() => {})))
     const { user } = open()

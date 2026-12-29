@@ -127,6 +127,8 @@ export type PaymentBody = {
   note: string | null
   /** Absent: oldest receipts first; `[]`: an advance, nothing allocated; else exactly these. */
   allocations?: { receipt_id: string; amount: string }[]
+  /** The form's ULID, the same on every try (backend `ClientRef`): a retry never records it twice. */
+  client_ref?: string
 }
 
 export const listPayments = (query: { supplier_id: string } & PageQuery, signal: AbortSignal) =>

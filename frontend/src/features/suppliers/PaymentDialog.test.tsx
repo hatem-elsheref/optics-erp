@@ -84,8 +84,33 @@ describe('payment sheet', () => {
         cheque_no: null,
         cheque_due_on: null,
         note: null,
+        client_ref: expect.stringMatching(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/),
       },
     ])
+  })
+
+  it('sends the same ref when a failed payment is tried again, and a new one for the next payment', async () => {
+    const refs: string[] = []
+    server.use(
+      http.post(url('/api/supplier-payments'), async ({ request }) => {
+        refs.push(((await request.json()) as { client_ref: string }).client_ref)
+        return refs.length === 1
+          ? HttpResponse.json({ message: 'down' }, { status: 500 })
+          : HttpResponse.json({ data: { id: 'p1' } }, { status: 201 })
+      }),
+    )
+    const { user, sheet } = await openSheet()
+    await user.click(save(sheet))
+    await waitFor(() => expect(refs).toHaveLength(1))
+    await user.click(save(sheet))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await user.click(screen.getByRole('button', { name: ar.suppliers.overview.pay }))
+    await user.click(save(await screen.findByRole('dialog')))
+    await waitFor(() => expect(refs).toHaveLength(3))
+    expect(refs[0]).toMatch(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/)
+    expect(refs[1]).toBe(refs[0])
+    expect(refs[2]).not.toBe(refs[0])
   })
 
   it('asks a cheque for its number and due date', async () => {
