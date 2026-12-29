@@ -639,7 +639,9 @@
     "reports": "التقارير",
     "customers": "العملاء",
     "inventory": "الأصناف والمخزون",
-    "suppliers": "الموردون والمشتريات"
+    "suppliers": "الموردون والمشتريات",
+    "sales": "المبيعات",
+    "cash": "الخزينة"
   },
   "permissions": {
     "branches": {
@@ -689,6 +691,18 @@
     },
     "supplier_payments": {
       "create": "تسجيل وإلغاء مدفوعات الموردين"
+    },
+    "sales": {
+      "create": "البيع وتحصيل مدفوعات العملاء",
+      "discount": "خصم حتى الحد المسموح في المحل",
+      "discount_unlimited": "خصم بلا حد",
+      "price_override": "تغيير سعر صنف في البيع",
+      "return": "استلام المرتجعات ورد المبالغ للعملاء",
+      "defer_balance": "تأجيل باقي المبلغ على العميل"
+    },
+    "cash": {
+      "operate": "فتح خزينة الفرع والصرف منها وتقفيلها",
+      "view_all": "رؤية كل الورديات وتقفيل وردية غيره"
     }
   },
   "audit": {
@@ -809,6 +823,13 @@
       "supplier_payment": {
         "created": "تسجيل دفعة لمورد",
         "voided": "إلغاء دفعة لمورد"
+      },
+      "cash_shift": {
+        "opened": "فتح وردية خزينة",
+        "closed": "تقفيل وردية خزينة"
+      },
+      "cash_movement": {
+        "created": "صرف نقدية من الخزينة"
       }
     },
     "fields": {
@@ -903,7 +924,9 @@
       "supplier": "الموردون",
       "receipt": "المشتريات",
       "supplier_return": "المشتريات",
-      "supplier_payment": "الموردون"
+      "supplier_payment": "الموردون",
+      "cash_shift": "الخزينة",
+      "cash_movement": "الخزينة"
     },
     "reference": "رقم المرجع",
     "values": {

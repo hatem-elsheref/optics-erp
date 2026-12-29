@@ -61,4 +61,7 @@ export const EVENTS = [
   'supplier_return.created',
   'supplier_payment.created',
   'supplier_payment.voided',
+  'cash_shift.opened',
+  'cash_shift.closed',
+  'cash_movement.created',
 ] as const

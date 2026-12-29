@@ -60,4 +60,10 @@ final class DocumentNumber
     {
         return sprintf('TR-%s-%d-%06d', mb_strtoupper($fromBranchCode), $year, $n);
     }
+
+    /** A cash drawer shift, numbered when it opens. */
+    public static function shift(string $branchCode, int $year, int $n): string
+    {
+        return sprintf('SH-%s-%d-%06d', mb_strtoupper($branchCode), $year, $n);
+    }
 }

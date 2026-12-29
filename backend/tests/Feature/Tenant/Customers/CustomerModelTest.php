@@ -91,7 +91,10 @@ it('gives new shops customer permissions by role', function () {
     expect(Permissions::all())->toContain('customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine')
         ->and($held('optometrist'))
         ->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine', 'products.view'])
-        ->and($held('cashier'))->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'products.view'])
+        ->and($held('cashier'))->toBe([
+            'customers.view', 'customers.manage', 'prescriptions.create', 'products.view', 'sales.create', 'sales.discount',
+            'cash.operate',
+        ])
         ->and($held('storekeeper'))->toBe([
             'customers.view', ...Permissions::GROUPS['inventory'], 'suppliers.view', 'suppliers.manage', 'purchases.manage',
         ])

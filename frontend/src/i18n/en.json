@@ -639,7 +639,9 @@
     "reports": "Reports",
     "customers": "Customers",
     "inventory": "Products and stock",
-    "suppliers": "Suppliers and purchases"
+    "suppliers": "Suppliers and purchases",
+    "sales": "Sales",
+    "cash": "Cash drawer"
   },
   "permissions": {
     "branches": {
@@ -689,6 +691,18 @@
     },
     "supplier_payments": {
       "create": "Record and void supplier payments"
+    },
+    "sales": {
+      "create": "Sell and take customer payments",
+      "discount": "Give a discount up to the shop’s limit",
+      "discount_unlimited": "Give any discount",
+      "price_override": "Change an item’s price on a sale",
+      "return": "Take returns and refund customers",
+      "defer_balance": "Let a customer pay the rest later"
+    },
+    "cash": {
+      "operate": "Open, cash out of and close the branch’s drawer",
+      "view_all": "See every shift and close someone else’s"
     }
   },
   "audit": {
@@ -809,6 +823,13 @@
       "supplier_payment": {
         "created": "Supplier payment recorded",
         "voided": "Supplier payment voided"
+      },
+      "cash_shift": {
+        "opened": "Cash drawer shift opened",
+        "closed": "Cash drawer shift closed"
+      },
+      "cash_movement": {
+        "created": "Cash taken out of the drawer"
       }
     },
     "fields": {
@@ -903,7 +924,9 @@
       "supplier": "Suppliers",
       "receipt": "Purchases",
       "supplier_return": "Purchases",
-      "supplier_payment": "Suppliers"
+      "supplier_payment": "Suppliers",
+      "cash_shift": "Cash drawer",
+      "cash_movement": "Cash drawer"
     },
     "reference": "Reference",
     "values": {

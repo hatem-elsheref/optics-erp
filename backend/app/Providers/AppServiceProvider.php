@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
+use App\Modules\Cash\Models\CashMovement;
+use App\Modules\Cash\Models\CashShift;
 use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
@@ -62,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
             'attachment' => PrescriptionAttachment::class,
             'branch' => Branch::class,
             'brand' => Brand::class,
+            'cash_movement' => CashMovement::class,
+            'cash_shift' => CashShift::class,
             'customer' => Customer::class,
             'family' => Family::class,
             'goods_receipt' => GoodsReceipt::class,

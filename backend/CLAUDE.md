@@ -21,7 +21,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
 - Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`, `supplier`,
-  `supplier_ledger`, `goods_receipt`, `supplier_payment`, `supplier_return`, `stock_transfer`), enforced in `AppServiceProvider`: add a model there before auditing it.
+  `supplier_ledger`, `goods_receipt`, `supplier_payment`, `supplier_return`, `stock_transfer`, `cash_shift`,
+  `cash_movement`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -47,6 +48,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `to_branch_id`), `not_in_transit` (field `transfer`), `cost_exceeds_stock_value` (`params.max`, `lines.<i>.unit_cost`:
   an unlinked return's typed cost would take out more than the level is worth), `brand_kind_mismatch` (field `brand_id`:
   the brand is not for the product's kind).
+  Cash drawer: `shift_not_open` (field `shift`: the branch has no open shift), `shift_already_open` (field `shift`),
+  `shift_closed` (field `shift`), `shift_not_holder` (403, field `shift`), `drawer_insufficient` (field `amount`,
+  `params.available` = the cash expected in the drawer).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -80,10 +84,13 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `reports.all_branches`,
   `customers.view`, `customers.manage`, `prescriptions.create`, `prescriptions.examine`,
   `products.view`, `products.manage`, `stock.adjust`, `costs.view`, `stock.transfer` (group `inventory`),
-  `suppliers.view`, `suppliers.manage`, `purchases.manage`, `supplier_payments.create` (group `suppliers`); `*` = all.
+  `suppliers.view`, `suppliers.manage`, `purchases.manage`, `supplier_payments.create` (group `suppliers`),
+  `sales.create`, `sales.discount`, `sales.discount_unlimited`, `sales.price_override`, `sales.return`,
+  `sales.defer_balance` (group `sales`), `cash.operate`, `cash.view_all` (group `cash`); `*` = all.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
   New shops: storekeeper has all of `inventory` and of `suppliers` except `supplier_payments.create`; optometrist, cashier
-  and lab technician `products.view`. Existing shops' roles are not changed (an owner grants the new permissions).
+  and lab technician `products.view`; cashier also `sales.create`, `sales.discount`, `cash.operate`. Existing shops' roles
+  are not changed (an owner grants the new permissions).
   Seeded with Arabic names; `Role::nameIn($locale)` gives `lang/<locale>/roles.php` `defaults.<slug>` while the stored
   name is still the seeded one (the users CSV uses it). Audit data written since carries `role_slug` beside a role's
   name (`role.*` events at the top; `user.*` snapshots beside `role`), so the SPA can name it the same way.
@@ -456,6 +463,43 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Timings: `tests/Perf/SupplierAccountPerfTest.php` (30,000 receipts, 30,000 payments, 10,000 returns): payments 35 ms,
   page 50 73 ms, `q` 25 ms, returns 14 ms, per supplier ≤ 4 ms, outstanding 6 ms, receipts unpaid+partial all branches
   65 ms (2026-12-29).
+
+## Cash drawer
+- Module `Cash` (phase 3 spec §6.1–6.2, §16.1): `cash_shifts` (`CashShift`, `BelongsToBranch`) and `cash_movements`
+  (`CashMovement`, `BelongsToBranch`, `Immutable`). A shift: number `DocumentNumber::shift` `SH-<BRANCH>-<Cairo
+  year>-000001` (sequence `shift` per branch), `status` open | closed, `holder_id` = `opened_by` (the one responsible
+  cashier), `opening_float`, `expected_cash` (= float + Σ the shift's movements, kept under the shift's row lock),
+  `closed_by`, `closed_at`, `counted_cash`, `difference` (counted − expected, signed), `close_note`. One open shift per
+  branch: the stored generated `open_branch` (= `branch_id` while open) is unique. The float is no movement. While open
+  only `expected_cash` and the close's fields may change (model guard); a closed shift never changes; none is deleted.
+- Movements: signed `amount` (+ into the drawer), `type` `sale_payment` | `customer_payment` (+), `refund` | `expense` |
+  `handover` | `supplier_payment` (−) (`CashMovementType::sign()`), `reason`, `source_type` + `source_id` (the document;
+  null for an expense or hand-over), `user_id`, `client_ref` (cash-outs only).
+- Lock order step "shift": `Support\OpenShiftLock::forBranch($branchId)` locks and returns the current branch's open
+  shift (by `open_branch`, a locking read) or refuses `shift_not_open`; inside the writing transaction, after any
+  document number, before customer/supplier rows. `Actions\PostCashMovement::handle(lockedShift, type, signed amount,
+  ?sourceType, ?sourceId, ?reason, ?clientRef)` is the only writer of movements and of `expected_cash`: it needs the
+  shift from OpenShiftLock in the same transaction (else `LogicException`), refuses a closed one (`shift_closed`),
+  a wrong sign or more than 2 places (`LogicException`), and anything taking the expected cash below zero
+  (`drawer_insufficient`). A close locks the shift too, so a cash write in flight finishes first and is counted, and one
+  that waited for the close finds no open shift (`ShiftRaceTest`).
+- API (`staff`, `branch` on every route; base `/api/cash`): `GET /shifts` (`cash.operate` or `cash.view_all`; paged,
+  newest `opened_at` first, `status`; every shift of the branch with `cash.view_all`, else only those the reader held),
+  `GET /shifts/current` (the open shift or `data: null`; `opening_float`, `expected_cash`, `counted_cash`,
+  `difference` absent unless the reader holds it or has `cash.view_all`), `GET /shifts/{id}` (the report: + `totals`
+  {type: signed sum}, `movements[]` {id, shift_id, type, amount, reason, source {type, id}|null, user, created_at};
+  404 out of reach). `POST /shifts {opening_float ≥ 0, client_ref?}` (`cash.operate`; `branch_not_shop`,
+  `shift_already_open`) → 201. `POST /shifts/{id}/close {counted_cash ≥ 0, close_note?}` (`cash.operate` or
+  `cash.view_all`; the holder, or someone with `cash.view_all`: a forced close, else 403 `shift_not_holder`;
+  `shift_closed`). `POST /movements {type expense|handover, amount > 0, reason, client_ref?}` (`cash.operate`, the
+  holder only: 403 `shift_not_holder`; `shift_not_open`, `drawer_insufficient`, `branch_not_shop`) → 201, stored
+  negative. A `client_ref` already recorded answers 200 with the first shift or movement (`ClientRef`: same branch and
+  person).
+- Audit: `cash_shift.opened {number, opening_float}`, `cash_shift.closed {number, expected_cash, counted_cash,
+  difference, forced}` (reason = close note; `notice` when short, over or forced), `cash_movement.created
+  {shift_number, type, amount}` (reason); all with `amount_minor`.
+- Query counts pinned (`ShiftQueryCountTest`): list 7, current 5, report 7 (two of each are the branch middleware's).
+  Tests end with `expectDrawerConsistent()` (expected cash = float + Σ movements).
 
 ## Statement, purchase history and last prices
 - `GET /api/suppliers/{id}/statement?from&to` (`suppliers.view`, every branch, paged, oldest first by `occurred_on,

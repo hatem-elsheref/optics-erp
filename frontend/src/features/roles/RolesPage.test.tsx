@@ -25,6 +25,15 @@ const catalogue = {
   customers: ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
   inventory: ['products.view', 'products.manage', 'stock.adjust', 'costs.view', 'stock.transfer'],
   suppliers: ['suppliers.view', 'suppliers.manage', 'purchases.manage', 'supplier_payments.create'],
+  sales: [
+    'sales.create',
+    'sales.discount',
+    'sales.discount_unlimited',
+    'sales.price_override',
+    'sales.return',
+    'sales.defer_balance',
+  ],
+  cash: ['cash.operate', 'cash.view_all'],
 }
 const everything = Object.values(catalogue).flat()
 

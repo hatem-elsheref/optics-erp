@@ -3,6 +3,7 @@
 use App\Modules\Audit\Provider as AuditProvider;
 use App\Modules\Auth\Provider as AuthProvider;
 use App\Modules\Branches\Provider as BranchesProvider;
+use App\Modules\Cash\Provider as CashProvider;
 use App\Modules\Catalog\Provider as CatalogProvider;
 use App\Modules\Customers\Provider as CustomersProvider;
 use App\Modules\Dashboard\Provider as DashboardProvider;
@@ -26,4 +27,5 @@ return [
     CatalogProvider::class,
     StockProvider::class,
     SuppliersProvider::class,
+    CashProvider::class,
 ];

@@ -3,6 +3,7 @@
 use Tests\Support\UsesTenant;
 use Tests\TestCase;
 
+require_once __DIR__.'/Support/cash.php';
 require_once __DIR__.'/Support/stock.php';
 require_once __DIR__.'/Support/suppliers.php';
 require_once __DIR__.'/Support/transfers.php';
