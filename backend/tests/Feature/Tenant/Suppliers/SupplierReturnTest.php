@@ -163,6 +163,16 @@ it('refuses an unlinked return at a cost that takes out more than the level is w
     expect(levelAt($this->branch, $this->a))->quantity->toBe(4)->avg_cost->toBe('10.0000');
 });
 
+it('takes an unlinked return at the cap as the screen shows it, rounded down to the piaster', function () {
+    stockUp($this->branch, $this->a, 5, '10');
+
+    $over = returnWrite(returnBody($this->supplier, [[$this->a, 3, '16.67']]));
+    expect($over->json('errors')['lines.0.unit_cost'][0]['params']['max'])->toBe('16.6666');
+
+    returnWrite(returnBody($this->supplier, [[$this->a, 3, '16.66']]))->assertCreated()->assertJsonPath('data.total', '49.98');
+    expect(levelAt($this->branch, $this->a))->quantity->toBe(2)->avg_cost->toBe('0.0100');
+});
+
 it('lets a linked return go at its receipt cost even above what the level is now worth', function () {
     $dear = postedReceipt($this->supplier, [[$this->b, 1, '100']]);
     postedReceipt($this->supplier, [[$this->b, 1, '0.01']]);

@@ -24,6 +24,10 @@ function form() {
 const invalid = (errors: ApiError['errors']) => new ApiError(422, 'The given data was invalid.', errors)
 
 describe('applyServerErrors', () => {
+  it('shows a stock-value cap rounded down, so the figure shown is one the server takes', () => {
+    expect(errorText('cost_exceeds_stock_value', { max: '16.6666' })).toContain('\u206616.66\u2069')
+  })
+
   it('applies server errors to matching fields and returns the rest', () => {
     const methods = form()
 

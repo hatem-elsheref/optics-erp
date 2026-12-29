@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { addMoney, compareMoney, formatMoney, mulMoney, subMoney } from './money'
+import { addMoney, compareMoney, floorMoney, formatMoney, mulMoney, subMoney } from './money'
 
 describe('money', () => {
+  it('rounds down to the piaster for a ceiling that must not be passed', () => {
+    expect(floorMoney('16.6666')).toBe('16.66')
+    expect(floorMoney('10.0000')).toBe('10.00')
+    expect(floorMoney('0.0099')).toBe('0.00')
+    expect(floorMoney('7')).toBe('7.00')
+    expect(floorMoney('-1.001')).toBe('-1.01')
+    expect(floorMoney('x')).toBeNull()
+  })
+
   it('writes two places with grouped Latin digits in both languages', () => {
     expect(formatMoney('1250', 'ar')).toBe('1,250.00')
     expect(formatMoney('1234567.5', 'en')).toBe('1,234,567.50')

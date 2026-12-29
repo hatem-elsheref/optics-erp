@@ -1,7 +1,7 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 
 import i18n from '@/i18n'
-import { formatMoney } from '@/lib/money'
+import { floorMoney, formatMoney } from '@/lib/money'
 
 import { ApiError, type FieldError } from './http'
 
@@ -11,6 +11,9 @@ const MONEY_PARAMS: Partial<Record<string, readonly string[]>> = {
   cost_exceeds_stock_value: ['max'],
 }
 
+/** Ceilings with more than two places: shown rounded down, so the figure shown is one the server takes. */
+const FLOORED: Partial<Record<string, readonly string[]>> = { cost_exceeds_stock_value: ['max'] }
+
 /**
  * The sentence for an error code, the server's or one the client found itself (same code, same params), so both read
  * alike: money params are formatted and isolated (U+2066/2069) so they stay left to right inside Arabic.
@@ -19,8 +22,9 @@ export function errorText(code: string, params: FieldError['params'] = {}): stri
   const replace: Record<string, unknown> = { ...params }
   for (const name of MONEY_PARAMS[code] ?? []) {
     const value = replace[name]
-    if (typeof value === 'string' || typeof value === 'number')
-      replace[name] = `\u2066${formatMoney(String(value))}\u2069`
+    if (typeof value !== 'string' && typeof value !== 'number') continue
+    const text = FLOORED[code]?.includes(name) ? (floorMoney(String(value)) ?? String(value)) : String(value)
+    replace[name] = `\u2066${formatMoney(text)}\u2069`
   }
   return i18n.t([`errors.${code}`, 'errors.invalid'] as never, { replace }) as string
 }
