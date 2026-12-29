@@ -9,7 +9,7 @@ import { csrf, nasrCity, signedIn } from '@/test/me'
 import { paged } from '@/test/paged'
 import { pick } from '@/test/pick'
 import { renderApp } from '@/test/render'
-import { rowAction } from '@/test/rowMenu'
+import { rowAction, rowMenu } from '@/test/rowMenu'
 import { server, url } from '@/test/server'
 
 const product = productOf({
@@ -96,6 +96,15 @@ describe('variants of a product', () => {
 
     await rowAction(user, await rowOf(/Red/), ar.catalog.restore)
     await waitFor(() => expect(sent.at(-1)).toEqual(['v3', { archived: false }]))
+  })
+
+  it('offers no edit and no restore on an archived product', async () => {
+    showProduct(productOf({ ...product, archived_at: '2026-12-01T00:00:00Z' }))
+    const { user } = open()
+
+    // Archiving a variant of it is still taken (`UpdateVariant`); nothing else is.
+    expect(await rowMenu(user, await rowOf(/Black/))).toEqual([ar.catalog.archive])
+    expect(await rowMenu(user, await rowOf(/Red/))).toEqual([])
   })
 
   it('generates the missing barcodes', async () => {

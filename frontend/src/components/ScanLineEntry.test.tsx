@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ar from '@/i18n/ar.json'
@@ -125,6 +126,41 @@ describe('ScanLineEntry', () => {
     }
     return { asked, settle }
   }
+
+  it('holds Save while a picked product’s variants load, then has the line in', async () => {
+    const { settle } = slowProduct()
+    const onAdd = vi.fn<(variant: VariantLookup) => void>()
+    const saved = vi.fn<(lines: number) => void>()
+    function Document() {
+      const [waiting, setWaiting] = useState(false)
+      return (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!waiting) saved(onAdd.mock.calls.length)
+          }}
+        >
+          <ScanLineEntry onAdd={onAdd} onPending={setWaiting} placeholder={PLACEHOLDER} />
+          <button type="submit" aria-disabled={waiting || undefined}>
+            save
+          </button>
+        </form>
+      )
+    }
+    const { user } = renderApp(<Document />)
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), 'راي')
+    await user.click(await screen.findByRole('option', { name: /RB5154/ }))
+    const save = screen.getByRole('button', { name: 'save' })
+
+    expect(save.getAttribute('aria-disabled')).toBe('true')
+    await user.click(save)
+    expect(saved).not.toHaveBeenCalled()
+    await settle()
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    await user.click(save)
+    expect(saved).toHaveBeenCalledWith(1)
+  })
 
   it('adds once however often a product is picked while its variants load', async () => {
     const { asked, settle } = slowProduct()

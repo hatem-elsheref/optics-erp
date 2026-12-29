@@ -28,8 +28,20 @@ export function ScanLineEntry({ onAdd, placeholder, disabled, onPending }: Props
   const scan = useScanEntry(onAdd)
   const open = scan.results !== null
   const current = scan.results?.length ? `${list}-${scan.active}` : undefined
-  const waiting = scan.pending > 0
+  const waiting = scan.pending
   useEffect(() => onPending?.(waiting), [waiting, onPending])
+  // A press on the document's save button must not take the focus while something is on its way: leaving the field
+  // drops a pick still loading.
+  const { input } = scan
+  useEffect(() => {
+    const form = input.current?.form
+    if (!waiting || !form) return
+    const hold = (event: MouseEvent) => {
+      if ((event.target as Element).closest('button[type="submit"]')) event.preventDefault()
+    }
+    form.addEventListener('mousedown', hold)
+    return () => form.removeEventListener('mousedown', hold)
+  }, [waiting, input])
 
   return (
     <div className="relative">

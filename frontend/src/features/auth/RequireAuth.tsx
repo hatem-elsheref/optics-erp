@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { CloudOffIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation } from 'react-router'
 
@@ -15,7 +15,11 @@ import { logoutKey, useEndSession } from '@/lib/useSignOut'
 
 import { AuthProvider } from './AuthProvider'
 import { CHANGE_PASSWORD_PATH, localPath } from './localPath'
-import { SessionExpiredDialog } from './SessionExpiredDialog'
+
+// With the dialog library: wanted only once a session has ended.
+const SessionExpiredDialog = lazy(async () => ({
+  default: (await import('./SessionExpiredDialog')).SessionExpiredDialog,
+}))
 
 /**
  * Layout route of everything behind sign-in. The one place that listens for 401, 402 and 403
@@ -63,7 +67,11 @@ export function RequireAuth() {
     return (
       <AuthProvider me={me.data} writeRefused={writeRefused}>
         <Outlet />
-        {expired && <SessionExpiredDialog onSignIn={() => endSession(pathname + search + hash)} />}
+        {expired && (
+          <Suspense fallback={null}>
+            <SessionExpiredDialog onSignIn={() => endSession(pathname + search + hash)} />
+          </Suspense>
+        )}
       </AuthProvider>
     )
   }

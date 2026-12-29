@@ -34,6 +34,8 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   const [active, setActive] = useState(0)
   const [problem, setProblem] = useState('')
   const [pending, setPending] = useState(0)
+  // A pick by name still waiting for its variants, and still wanted.
+  const [choosing, setChoosing] = useState(false)
   const found = useProductSearch(query, branchId)
 
   // Scans keep coming while earlier ones are looked up: each is added, in the order scanned, by the parent's latest.
@@ -65,6 +67,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
 
   const close = () => {
     turn.current += 1
+    setChoosing(false)
     setQuery('')
     setVariants(null)
     setActive(0)
@@ -106,6 +109,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     const mine = turn.current
     if (picking.current === mine) return
     picking.current = mine
+    setChoosing(true)
     const stale = () => !mounted.current || turn.current !== mine
     try {
       const list = await variantsOf(product, branchId)
@@ -118,7 +122,10 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     } catch (error) {
       if (!stale()) toast.error(errorMessage(error))
     } finally {
-      if (picking.current === mine) picking.current = null
+      if (picking.current === mine) {
+        picking.current = null
+        setChoosing(false)
+      }
     }
   }
 
@@ -174,6 +181,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     text,
     type: (next: string) => {
       turn.current += 1
+      setChoosing(false)
       setText(next)
       setProblem('')
       setVariants(null)
@@ -197,7 +205,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     setActive,
     pick,
     problem,
-    /** Barcodes scanned and not yet added. */
-    pending,
+    /** Something scanned or picked is not added yet. */
+    pending: pending > 0 || choosing,
   }
 }

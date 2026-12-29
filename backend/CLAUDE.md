@@ -234,6 +234,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   /api/stock/valuation` (`costs.view`): `data[] {branch, quantity, value}` per allowed branch, `meta.totals`.
 
 ## Dashboard
+- One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and
+  assembles. Keep the order of the reads. `DashboardQueryCountTest` holds a full-permission read to 25 queries.
+- First load of the SPA (frontend `CLAUDE.md`, "Bundle"): the entry file went from 1,182 kB to 101 kB raw, what the
+  login page downloads from 1,182 kB to 815 kB (368 → 258 kB gzip), the home page from 1,182 kB to 1,162 kB.
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),
   `activity {today, failed_logins_24h, latest[6]}` (`audit.view`), `low_stock` (`products.view` and a current branch:

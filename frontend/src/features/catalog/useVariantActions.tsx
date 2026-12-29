@@ -24,9 +24,14 @@ export function useVariantActions(product: Product) {
     if (branchId !== null && !update.isPending) update.mutate({ id: variant.id, change: { archived }, branchId })
   }
 
-  const actions = (variant: Variant): RowAction[] => [
-    { label: t('common.edit'), icon: PencilIcon, onSelect: (opener) => setOpen({ variant, opener, what: 'edit' }) },
-    variant.archived_at
+  // Of an archived product nothing changes; a variant of it can still be archived (`UpdateVariant`).
+  const actions = (variant: Variant): RowAction[] => {
+    const edit: RowAction = {
+      label: t('common.edit'),
+      icon: PencilIcon,
+      onSelect: (opener) => setOpen({ variant, opener, what: 'edit' }),
+    }
+    const toggle: RowAction = variant.archived_at
       ? {
           label: t('catalog.restore'),
           icon: ArchiveRestoreIcon,
@@ -38,8 +43,10 @@ export function useVariantActions(product: Product) {
           icon: ArchiveIcon,
           destructive: true,
           onSelect: (opener) => setOpen({ variant, opener, what: 'archive' }),
-        },
-  ]
+        }
+    if (!product.archived_at) return [edit, toggle]
+    return variant.archived_at ? [] : [toggle]
+  }
 
   const close = () => setOpen(null)
   const dialog =

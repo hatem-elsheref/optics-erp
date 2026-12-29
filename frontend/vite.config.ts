@@ -7,6 +7,13 @@ import { defineConfig } from 'vitest/config'
 
 import { pwaOptions } from './src/pwa.config'
 
+/** A chunk of the named packages, as far as the first load uses them. */
+const vendor = (name: string, packages: RegExp) => ({
+  name,
+  test: new RegExp(`node_modules[\\\\/](${packages.source})[\\\\/]`),
+  tags: ['$initial' as const],
+})
+
 export default defineConfig(({ mode }) => {
   // In production Laravel is served from the shop's own host, so only development needs a proxy.
   const env = loadEnv(mode, process.cwd(), 'VITE_')
@@ -20,6 +27,24 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), VitePWA(pwaOptions)],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          // What the first screen needs, split by library so that a release does not re-download all of it. `$initial`
+          // keeps the libraries of screens loaded later out of these files.
+          codeSplitting: {
+            groups: [
+              vendor('react', /react|react-dom|scheduler/),
+              vendor('router', /react-router/),
+              vendor('query', /@tanstack[\\/][a-z-]*query[a-z-]*/),
+              vendor('forms', /zod|react-hook-form|@hookform[\\/]resolvers/),
+              vendor('i18n', /i18next|react-i18next|html-parse-stringify|void-elements/),
+              { name: 'translations', test: /src[\\/]i18n[\\/]ar\.json/, tags: ['$initial' as const] },
+            ],
+          },
+        },
+      },
     },
     server: {
       proxy: { '/api': backend, '/sanctum': backend },

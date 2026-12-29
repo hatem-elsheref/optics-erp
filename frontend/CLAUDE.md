@@ -62,6 +62,11 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   page of its domain with `patchPages` (`@/lib/patchPages`).
 - `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
 - A paged list adds `{ paged: true, ...request }` to its key.
+- Bundle: only signing in is loaded up front. `AppShell`, the home page and every other screen are `lazy()`; outside
+  the shell wrap one in `alone()` (its wait and its failure page). Keep the login path free of the shell, motion
+  animations and dialogs. `vite.config.ts` splits the first load's libraries into vendor chunks (`codeSplitting`,
+  `$initial` only). Login downloads 815 kB raw (258 kB gzip), the entry itself 101 kB; most of the rest is React, the
+  router, zod + react-hook-form, i18next and `ar.json`.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
   from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`
   (a list of permissions means any one of them).
@@ -181,8 +186,9 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   with `costs.view`, without which `opening`/`found` are not offered). A save invalidates `stock.all(branchId)` and the dashboard.
 - `ScanLineEntry` (`src/components`) is how a document takes lines: barcode + Enter adds at once (scans are applied in
   order), words open a product then variant list; the focus stays in the field. `onAdd(variant)` is called once per
-  scan, so the parent adds a line or one more to it. `onPending(true)` while scans are still being looked up: the
-  document's Save waits (busy, `aria-disabled` and a guard). Supplier receipts reuse it.
+  scan, so the parent adds a line or one more to it. `onPending(true)` while scans are still being looked up or a picked
+  product's variants are loading: the document's Save waits (busy, `aria-disabled` and a guard), and a press on it
+  does not take the focus, which would drop the pick. Supplier receipts reuse it.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,

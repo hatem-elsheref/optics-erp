@@ -1,19 +1,25 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { NotFoundPage } from '@/components/ErrorPages'
 import { Loader } from '@/components/Loader'
-import { AppShell } from '@/components/layout/AppShell'
+import { ScreenBoundary } from '@/components/layout/ScreenBoundary'
 import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
-import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { CHANGE_PASSWORD_PATH } from '@/features/auth/localPath'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
-import { HomePage } from '@/features/home/HomePage'
 
-// Admin screens load on first visit. `AppShell` holds the Suspense.
+// Signing in is all the first file carries: the shell, the home page and every other screen load on first visit.
+const AppShell = lazy(async () => ({ default: (await import('@/components/layout/AppShell')).AppShell }))
+const HomePage = lazy(async () => ({ default: (await import('@/features/home/HomePage')).HomePage }))
+const ForgotPasswordPage = lazy(async () => ({
+  default: (await import('@/features/auth/ForgotPasswordPage')).ForgotPasswordPage,
+}))
+const ChangePasswordPage = lazy(async () => ({
+  default: (await import('@/features/auth/ChangePasswordPage')).ChangePasswordPage,
+}))
+// Admin screens. `AppShell` holds their Suspense.
 const BranchesPage = lazy(async () => ({ default: (await import('@/features/branches/BranchesPage')).BranchesPage }))
 const CustomersPage = lazy(async () => ({
   default: (await import('@/features/customers/CustomersPage')).CustomersPage,
@@ -66,14 +72,21 @@ const AuditPage = lazy(async () => ({ default: (await import('@/features/audit/A
 const SettingsPage = lazy(async () => ({ default: (await import('@/features/settings/SettingsPage')).SettingsPage }))
 const ProfilePage = lazy(async () => ({ default: (await import('@/features/profile/ProfilePage')).ProfilePage }))
 
+/** A screen loaded outside the shell: its wait and, if its file cannot be fetched, the failure page. */
+const alone = (screen: ReactNode) => (
+  <ScreenBoundary>
+    <Suspense fallback={<Loader fullscreen />}>{screen}</Suspense>
+  </ScreenBoundary>
+)
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/forgot-password" element={alone(<ForgotPasswordPage />)} />
       <Route element={<RequireAuth />}>
         {/* Outside the shell: nothing else is reachable until a temporary password is replaced. */}
-        <Route path={CHANGE_PASSWORD_PATH} element={<ChangePasswordPage />} />
+        <Route path={CHANGE_PASSWORD_PATH} element={alone(<ChangePasswordPage />)} />
         {/* The exam card prints alone: no shell around it. */}
         <Route element={<RequirePermission permission="customers.view" />}>
           <Route
@@ -96,7 +109,7 @@ export function AppRoutes() {
             }
           />
         </Route>
-        <Route element={<AppShell />}>
+        <Route element={alone(<AppShell />)}>
           <Route index element={<HomePage />} />
           <Route path={screens.profile.path} element={<ProfilePage />} />
           <Route path={screens.settings.path} element={<SettingsPage />} />
