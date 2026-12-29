@@ -4,7 +4,8 @@
  * on, so teal-style text, links and focus rings stay readable. Surfaces stay the Kivo neutrals.
  */
 
-export type AccentVars = { primary: string; foreground: string }
+/** `primary` is the accent as text, lines and small fills; `solid` (with `solidForeground`) fills the primary button. */
+export type AccentVars = { primary: string; foreground: string; solid: string; solidForeground: string }
 export type AccentPair = { dark: AccentVars; light: AccentVars }
 
 /** The darkest surface accent text sits on in each theme (muted is the hover fill and the segmented track). */
@@ -67,10 +68,34 @@ function adjust(hex: string, theme: 'dark' | 'light'): string {
   return out
 }
 
-const pair = (dark: string, light: string): AccentPair => ({
-  dark: { primary: dark, foreground: readableOn(dark) },
-  light: { primary: light, foreground: readableOn(light) },
-})
+/** How far a filled button must stand from the page it sits on to read as the one primary action. */
+export const SOLID_EMPHASIS = 3
+
+/**
+ * The fill of the primary button. In the light theme the deep colour already carries white text. In the dark theme the
+ * bright accent (pastel, with near-black text) reads weak as a fill, so the button takes the hue part of the way to
+ * the deep colour: the brightest step at which white text reads at 4.5:1, kept at least 3:1 from the page.
+ */
+function solidOf(dark: string, light: string): { dark: string; light: string } {
+  let fill = dark
+  for (let step = 1; step <= 40 && contrast(fill, WHITE) < 4.5; step++) fill = mix(dark, light, step / 40)
+  // A pale deep colour (a custom one) may not get there: past it, toward black.
+  for (let step = 1; step <= 40 && contrast(fill, WHITE) < 4.5; step++) fill = mix(light, '#000000', step / 40)
+  return { dark: fill, light }
+}
+
+function pair(dark: string, light: string): AccentPair {
+  const solid = solidOf(dark, light)
+  return {
+    dark: { primary: dark, foreground: readableOn(dark), solid: solid.dark, solidForeground: readableOn(solid.dark) },
+    light: {
+      primary: light,
+      foreground: readableOn(light),
+      solid: solid.light,
+      solidForeground: readableOn(solid.light),
+    },
+  }
+}
 
 /** Any colour: a bright one for dark, a deep one for light. */
 export const deriveAccent = (hex: string): AccentPair => pair(adjust(hex, 'dark'), adjust(hex, 'light'))
@@ -115,6 +140,7 @@ export function accentCss(theme: string): string {
   if (theme === DEFAULT_THEME) return ''
   const { dark, light } = resolveAccent(theme)
   const block = (v: AccentVars) =>
-    `--primary:${v.primary};--primary-foreground:${v.foreground};--ring:${v.primary};--brand-deep:${light.primary};`
+    `--primary:${v.primary};--primary-foreground:${v.foreground};--primary-solid:${v.solid};` +
+    `--primary-solid-foreground:${v.solidForeground};--ring:${v.primary};--brand-deep:${light.primary};`
   return `html:root{${block(dark)}}html:root.light{${block(light)}}`
 }

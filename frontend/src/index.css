@@ -50,6 +50,9 @@
   --ring: #2dd4bf;
   --primary: #2dd4bf;
   --primary-foreground: #04201d;
+  /* The primary button's fill: deeper than the bright accent so white text reads at 4.5:1 (`@/lib/accent`). */
+  --primary-solid: #14847a;
+  --primary-solid-foreground: #ffffff;
   --destructive: #f97066;
   --destructive-foreground: #2b0a0a;
   --warning: #fdb022;
@@ -110,6 +113,8 @@
   --ring: #0d9488;
   --primary: #0f766e;
   --primary-foreground: #ffffff;
+  --primary-solid: #0f766e;
+  --primary-solid-foreground: #ffffff;
   --destructive: #c01048;
   --destructive-foreground: #ffffff;
   --warning: #b54708;
@@ -144,6 +149,8 @@
   --color-ring: var(--ring);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-foreground: var(--primary-solid-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);

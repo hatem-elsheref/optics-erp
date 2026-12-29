@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { THEME_PRESETS, accentCss, contrast, deriveAccent, resolveAccent, worstContrast } from './accent'
+import {
+  SOLID_EMPHASIS,
+  SURFACES,
+  THEME_PRESETS,
+  accentCss,
+  contrast,
+  deriveAccent,
+  resolveAccent,
+  worstContrast,
+} from './accent'
 
 describe('theme colours', () => {
   it.each(THEME_PRESETS.map((preset) => preset.id))('%s reads at 4.5:1 or more in both themes', (id) => {
@@ -22,12 +31,30 @@ describe('theme colours', () => {
     expect(contrast(light.primary, light.foreground)).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each([...THEME_PRESETS.map((preset) => preset.id), '#ffff00', '#c4b5fd', '#000080', '#808080', '#fafafa'])(
+    '%s gives a primary button with white text at 4.5:1 that stands out from the page in both themes',
+    (theme) => {
+      const { dark, light } = theme.startsWith('#') ? deriveAccent(theme) : resolveAccent(theme)
+      for (const [mode, vars] of [
+        ['dark', dark],
+        ['light', light],
+      ] as const) {
+        expect(contrast(vars.solid, vars.solidForeground)).toBeGreaterThanOrEqual(4.5)
+        expect(vars.solidForeground).toBe('#ffffff')
+        expect(Math.min(...SURFACES[mode].map((surface) => contrast(vars.solid, surface)))).toBeGreaterThanOrEqual(
+          mode === 'dark' ? SOLID_EMPHASIS : 1,
+        )
+      }
+    },
+  )
+
   it('carries no override for the house teal, and one rule per theme otherwise', () => {
     expect(accentCss('teal')).toBe('')
     const css = accentCss('indigo')
     expect(css).toContain('html:root{--primary:#818cf8;')
     expect(css).toContain('html:root.light{--primary:#4338ca;')
     expect(css).toContain('--brand-deep:#4338ca;')
+    expect(css).toMatch(/html:root\{[^}]*--primary-solid:#[0-9a-f]{6};--primary-solid-foreground:#ffffff;/)
   })
 
   it('falls back to teal for anything unknown', () => {
