@@ -18,7 +18,8 @@ const backLink = 'max-lg:-mx-2 max-lg:flex max-lg:min-h-10 max-lg:items-center m
 /**
  * Where you are, as a trail: the shop (home), any screen this one sits in, the screen, the steps a page named, then the
  * page itself (`usePageTitle`). Every step but the last links. Below `lg` (no sidebar) only the last link and the page show.
- * An outer screen the person may not open is left out (it would only lead to "forbidden").
+ * An outer screen the person may not open is left out (it would only lead to "forbidden"). On a top-level screen (its
+ * heading names it) only the shop shows, as a quiet label.
  */
 export function Breadcrumb() {
   const { t, i18n } = useTranslation()
@@ -45,17 +46,22 @@ export function Breadcrumb() {
   const current = page ? page.title : pathname === screen?.path ? steps.pop()?.label : undefined
   const shown = steps.length - 1
 
+  // A top-level screen already says its name in its heading: the trail is only the shop, quietly (nothing on a phone).
+  if (steps.length === 0 && !page) {
+    return (
+      <nav aria-label={t('shell.breadcrumb')} className="min-w-0 max-lg:hidden">
+        <p className="truncate text-sm text-muted-foreground">{me.tenant.name}</p>
+      </nav>
+    )
+  }
+
   return (
     <nav aria-label={t('shell.breadcrumb')} className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm whitespace-nowrap">
         <li className="hidden min-w-0 shrink-[2] lg:block">
-          {pathname === '/' ? (
-            <span className="block truncate text-muted-foreground">{me.tenant.name}</span>
-          ) : (
-            <Link to="/" className={link}>
-              {me.tenant.name}
-            </Link>
-          )}
+          <Link to="/" className={link}>
+            {me.tenant.name}
+          </Link>
         </li>
         {steps.map((step, at) => (
           <Fragment key={`${at}:${step.to}`}>

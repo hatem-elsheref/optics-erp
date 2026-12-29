@@ -146,10 +146,11 @@ describe('header', () => {
     app('/audit')
     server.use(http.get(url('/api/audit-events'), () => paged([])))
 
+    // A top-level screen: its heading names it, the trail only shows the shop.
     const crumbs = within(await screen.findByRole('navigation', { name: ar.shell.breadcrumb }))
-    expect(crumbs.getByText(ar.nav.audit).closest('li')?.getAttribute('aria-current')).toBe('page')
-    expect(crumbs.queryByRole('link', { name: ar.nav.audit })).toBeNull()
-    expect(crumbs.getByRole('link', { name: 'محل' }).getAttribute('href')).toBe('/')
+    expect(crumbs.getByText('محل')).toBeTruthy()
+    expect(crumbs.queryByText(ar.nav.audit)).toBeNull()
+    expect(await screen.findByRole('heading', { level: 1, name: ar.nav.audit })).toBeTruthy()
   })
 
   it('switches to the light theme and back, and remembers it', async () => {

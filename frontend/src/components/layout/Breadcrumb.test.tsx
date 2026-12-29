@@ -33,19 +33,29 @@ const trail = () => within(screen.getByRole('navigation', { name: ar.shell.bread
 const current = () => trail().getByText((_, node) => node?.getAttribute('aria-current') === 'page')
 
 describe('breadcrumb', () => {
-  it('on a screen: the shop links home, the screen is the page and links nowhere', () => {
+  it('on a top-level screen: only the shop, as a quiet label; the heading names the screen, not the trail', () => {
     show('/suppliers')
 
-    expect(trail().getByRole('link', { name: 'محل' }).getAttribute('href')).toBe('/')
-    expect(current().textContent).toBe(ar.nav.suppliers)
-    expect(trail().queryByRole('link', { name: ar.nav.suppliers })).toBeNull()
+    expect(trail().queryByRole('link')).toBeNull()
+    expect(trail().queryByText(ar.nav.suppliers)).toBeNull()
+    expect(trail().getByText('محل').className).toContain('text-muted-foreground')
+    // Nothing on a phone.
+    expect(screen.getByRole('navigation', { name: ar.shell.breadcrumb }).className).toContain('max-lg:hidden')
   })
 
-  it('at home the shop is plain text', () => {
+  it('at home the shop is plain text too', () => {
     show('/')
 
     expect(trail().queryByRole('link')).toBeNull()
-    expect(current().textContent).toBe(ar.nav.home)
+    expect(trail().queryByText(ar.nav.home)).toBeNull()
+    expect(trail().getByText('محل')).toBeTruthy()
+  })
+
+  it('on a page that named itself: the shop links home, then the screen, then the page', () => {
+    show('/suppliers/s1', <Titled title="النور" />)
+
+    expect(trail().getByRole('link', { name: 'محل' }).getAttribute('href')).toBe('/')
+    expect(current().textContent).toBe('النور')
   })
 
   it('on a record: the screen links to its list and the record names itself, truncated, isolated', () => {
@@ -87,7 +97,9 @@ describe('breadcrumb', () => {
     show('/stock/transfers', <Titled />, (permission) => permission === 'stock.transfer')
 
     expect(trail().queryByRole('link', { name: ar.nav.stock })).toBeNull()
-    expect(current().textContent).toBe(ar.nav.transfers)
+    // With nothing above it, it reads as a top-level screen: the shop only.
+    expect(trail().queryByText(ar.nav.transfers)).toBeNull()
+    expect(trail().getByText('محل')).toBeTruthy()
   })
 
   it('on a phone gives the way back a finger-sized link with an arrow pointing back', async () => {
@@ -122,7 +134,7 @@ describe('breadcrumb', () => {
 
     await act(() => router.navigate('/suppliers'))
     expect(trail().queryByText('مؤسسة النور')).toBeNull()
-    expect(current().textContent).toBe(ar.nav.suppliers)
+    expect(trail().getByText('محل')).toBeTruthy()
   })
 
   it('points its separators the reading way', async () => {
