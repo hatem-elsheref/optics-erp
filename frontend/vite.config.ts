@@ -5,7 +5,7 @@ import { loadEnv, type ProxyOptions } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-import { pwaOptions } from './src/pwa.config'
+import { pwaOptions } from './src/pwa.config.ts'
 
 /** A chunk of the named packages, as far as the first load uses them. */
 const vendor = (name: string, packages: RegExp) => ({

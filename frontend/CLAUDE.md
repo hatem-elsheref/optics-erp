@@ -239,7 +239,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   `lines.<i>` back); costs and tax come from the receipt. "Print labels" sends a label per unit received. Receipt
   states: `ReceiptStateBadge` (`components/ReceiptStateBadge`, words in bundled `receiptStates`); `receiptPath` / `returnPath`
   (`@/lib/suppliers`) link numbers from the supplier screens. Unit costs show with `costText` (4 places only when
-  used). Not yet: what was already returned of a receipt is checked by the server only.
+  used). A linked return's form is seeded from a read made on opening (`useReceipt(id, { fresh: true })`), never a
+  cached copy whose `returned_quantity` may be stale.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,

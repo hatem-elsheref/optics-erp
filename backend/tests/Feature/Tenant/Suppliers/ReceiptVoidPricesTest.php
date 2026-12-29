@@ -89,8 +89,9 @@ it('voids 50 lines in as many queries as 2, updating some prices and dropping th
     $two = $count(2);
     $fifty = $count(50);
 
-    // 37: the answer's receipt also reads its lines' returned units and shelves (two grouped reads, ShowReceipt).
-    expect($fifty)->toBe($two)->and($fifty)->toBeLessThanOrEqual(37)
+    // 36: the answer's receipt also reads its lines' shelves (one grouped read, ShowReceipt); a void receipt cannot
+    // have returns, so its returned units are not read.
+    expect($fifty)->toBe($two)->and($fifty)->toBeLessThanOrEqual(36)
         ->and(DB::table('supplier_variant_prices')->where('supplier_id', $this->supplier->id)->count())->toBe(25)
         ->and(DB::table('supplier_variant_prices')->where('last_received_on', '2027-03-01')->count())->toBe(25);
 });

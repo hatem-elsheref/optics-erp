@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -59,6 +59,46 @@ describe('a return from a receipt', () => {
         lines: [{ variant_id: 'v2', quantity: 1 }],
       },
     ])
+  })
+
+  it('sends one return for two presses in the same moment', async () => {
+    const { user } = open()
+    await screen.findByRole('heading', { level: 1, name: ar.purchases.returns.newTitle })
+    await user.type(screen.getByRole('textbox', { name: ar.purchases.returns.reason }), 'عيب')
+    await user.type(quantityOf('أوكلي OX8046'), '1')
+    const form = record().closest('form')!
+
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(sent).toHaveLength(1)
+  })
+
+  it('opens from a fresh read of the receipt, not a stale cached one', async () => {
+    const receipt = receiptOf()
+    let reads = 0
+    server.use(
+      http.get(url('/api/receipts/r1'), () => {
+        reads += 1
+        // The first read is what a screen visited earlier cached; the second is what is true now.
+        const back = reads === 1 ? 0 : 2
+        return HttpResponse.json({
+          data: { ...receipt, lines: [receipt.lines[0]!, { ...receipt.lines[1]!, returned_quantity: back }] },
+        })
+      }),
+    )
+    const { router } = open()
+    expect(await screen.findByRole('listitem', { name: /أوكلي OX8046/ })).toBeTruthy()
+    // Away to a blank return and back: the receipt is cached (and fresh by staleTime) from the first visit.
+    await act(() => router.navigate('/purchases/returns/new'))
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: /أوكلي OX8046/ })).toBeNull())
+    await act(() => router.navigate('/purchases/returns/new?receipt=r1'))
+    expect(await screen.findByRole('listitem', { name: /راي بان RB5154/ })).toBeTruthy()
+
+    await waitFor(() => expect(reads).toBe(2))
+    expect(screen.queryByRole('listitem', { name: /أوكلي OX8046/ })).toBeNull()
   })
 
   it("puts the server's return_exceeds_receipt on the form line it names", async () => {

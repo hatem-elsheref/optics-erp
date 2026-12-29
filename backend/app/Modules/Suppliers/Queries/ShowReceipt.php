@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * One receipt with its lines, from any branch: a supplier's account is the shop's (spec §15.1), so whoever may read it
  * opens any receipt on it. Writes still find receipts in the current branch only. Each line also gets
- * `returned_quantity` (units sent back by linked returns, one grouped read) and `location_here` (its shelf in the
+ * `returned_quantity` (units sent back by linked returns, one grouped read, posted receipts only) and `location_here` (its shelf in the
  * current branch, null without one or without a branch; one read).
  */
 final class ShowReceipt
@@ -28,7 +28,8 @@ final class ShowReceipt
             ->with('lines.variant.product')
             ->findOrFail($id);
 
-        $back = $receipt->status === ReceiptStatus::Draft ? [] : LinkedReturn::quantitiesBack($receipt->id);
+        // Only a posted receipt can have returns: a draft has none yet, a void one was refused while it had any.
+        $back = $receipt->status === ReceiptStatus::Posted ? LinkedReturn::quantitiesBack($receipt->id) : [];
         $shelves = $this->branch->has()
             ? DB::table('stock_levels')->where('branch_id', $this->branch->id())
                 ->whereIn('variant_id', $receipt->lines->pluck('variant_id')->unique()->values()->all())

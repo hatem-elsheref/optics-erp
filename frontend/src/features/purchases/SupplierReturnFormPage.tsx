@@ -26,9 +26,10 @@ export function SupplierReturnFormPage() {
 function FromReceipt({ id }: { id: string }) {
   const { t } = useTranslation()
   const branchId = useActiveBranch()
-  const query = useReceipt(id)
+  // Seeded once, from a read made after opening: a cached `returned_quantity` may be out of date.
+  const query = useReceipt(id, { fresh: true })
   const [first, setFirst] = useState<Receipt | null>(null)
-  if (query.data && !first) setFirst(query.data)
+  if (query.data && query.isFetchedAfterMount && !query.isFetching && !query.isError && !first) setFirst(query.data)
 
   const reason =
     first === null

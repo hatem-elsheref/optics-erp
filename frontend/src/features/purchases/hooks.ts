@@ -35,13 +35,17 @@ export function useReceipts(query: ListQuery) {
   })
 }
 
-/** One receipt, from whatever branch it belongs to. */
-export function useReceipt(id: string) {
+/**
+ * One receipt, from whatever branch it belongs to. `fresh` asks the server again on every mount, even when the cached
+ * copy is still fresh by `staleTime` (a form seeded from it must not start from what someone else changed since).
+ */
+export function useReceipt(id: string, { fresh = false }: { fresh?: boolean } = {}) {
   const branchId = useActiveBranch()
   return useQuery({
     queryKey: receipts.detail(branchId ?? '', id),
     queryFn: async ({ signal }) => (await getReceipt(id, branchId ?? undefined, signal)).data,
     enabled: id !== '',
+    refetchOnMount: fresh ? 'always' : true,
   })
 }
 

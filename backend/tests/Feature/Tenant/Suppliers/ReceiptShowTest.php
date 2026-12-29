@@ -64,3 +64,23 @@ it('reads one receipt in a fixed number of queries', function () {
 
     expect(showQueries($big))->toBe(showQueries($small))->and(showQueries($small))->toBeLessThanOrEqual(13);
 });
+
+it('reads returned units only for a posted receipt: never for a draft or a void one', function () {
+    $readsReturns = function (string $id): bool {
+        DB::connection('tenant')->enableQueryLog();
+        DB::connection('tenant')->flushQueryLog();
+        receiptGet("/{$id}")->assertOk()->assertJsonPath('data.lines.0.returned_quantity', 0);
+        $sql = array_column(DB::connection('tenant')->getQueryLog(), 'query');
+        DB::connection('tenant')->disableQueryLog();
+
+        return array_filter($sql, fn (string $query): bool => str_contains($query, 'supplier_return_lines')) !== [];
+    };
+    $draft = draftReceipt($this->supplier, [[$this->a, 1, '10']]);
+    $posted = postedReceipt($this->supplier, [[$this->a, 1, '10']]);
+    $void = postedReceipt($this->supplier, [[$this->b, 1, '10']]);
+    receiptWrite('POST', "/{$void}/void", ['reason' => 'x'])->assertOk();
+
+    expect($readsReturns($draft))->toBeFalse()
+        ->and($readsReturns($void))->toBeFalse()
+        ->and($readsReturns($posted))->toBeTrue();
+});
