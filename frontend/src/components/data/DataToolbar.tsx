@@ -42,7 +42,8 @@ export function DataToolbar({ label, search, filters, activeFilters = 0, filtere
   )
 
   return (
-    <div data-print="hide" className={cn('flex flex-wrap items-center gap-2', className)}>
+    // Top-aligned: when the filters wrap onto a second row, the list's actions stay level with the first one.
+    <div data-print="hide" className={cn('flex flex-wrap items-start gap-2', className)}>
       {/* Phone: the search and the Filters button share the first row; the actions sit on the next. */}
       <fieldset
         className={cn(
