@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Suppliers\Data;
+namespace App\Shared\Dates;
 
 /** Document dates (`Y-m-d`, business days), both ends included; null is open. */
 final readonly class DateRange

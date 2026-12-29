@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Suppliers\Queries;
 
 use App\Modules\Catalog\Models\ProductVariant;
-use App\Modules\Suppliers\Data\DateRange;
 use App\Modules\Suppliers\Enums\ReceiptStatus;
 use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\Supplier;
+use App\Shared\Dates\DateRange;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;

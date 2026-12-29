@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Requests;
 
-use App\Modules\Sales\Data\DateRange;
+use App\Shared\Dates\DateRange;
 use App\Shared\Http\PageList;
 use Illuminate\Foundation\Http\FormRequest;
 

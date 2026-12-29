@@ -524,7 +524,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   / `meta.closing_balance` as the supplier's. `number` is null until invoices, payments and returns exist
   (`Queries\CustomerStatementNumbers` reads them once per kind as they arrive). 6 queries in all, pinned.
   `GET …/statement/export?from&to`: as the supplier export (one snapshot, ≤ 10,000 rows with the brought-forward line, then
-  `statement.cut_short`; no audit), types worded from `export.customer_statement.types.*`.
+  `statement.cut_short`; no audit; 4 queries, pinned), types worded from `export.customer_statement.types.*`. Both
+  statements take their range as `App\Shared\Dates\DateRange`. `CustomerLedgerConcurrencyTest` (two connections) proves
+  a second post and a second opening wait on the customer lock.
 
 ## Statement, purchase history and last prices
 - `GET /api/suppliers/{id}/statement?from&to` (`suppliers.view`, every branch, paged, oldest first by `occurred_on,

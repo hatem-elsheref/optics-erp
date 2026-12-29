@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Suppliers\Queries;
 
-use App\Modules\Suppliers\Data\DateRange;
 use App\Modules\Suppliers\Data\Statement;
 use App\Modules\Suppliers\Data\StatementPage;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Models\SupplierLedgerEntry;
 use App\Modules\Suppliers\Resources\StatementCsv;
+use App\Shared\Dates\DateRange;
 use App\Shared\Http\CsvDownload;
 use Brick\Math\BigDecimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

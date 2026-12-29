@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Suppliers\Requests;
 
-use App\Modules\Suppliers\Data\DateRange;
 use App\Modules\Suppliers\Models\GoodsReceipt;
+use App\Shared\Dates\DateRange;
 use App\Shared\Http\PageList;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

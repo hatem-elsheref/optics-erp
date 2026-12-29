@@ -6,9 +6,9 @@ namespace App\Modules\Sales\Queries;
 
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Sales\Data\CustomerStatementPage;
-use App\Modules\Sales\Data\DateRange;
 use App\Modules\Sales\Models\CustomerLedgerEntry;
 use App\Modules\Sales\Resources\CustomerStatementCsv;
+use App\Shared\Dates\DateRange;
 use App\Shared\Http\CsvDownload;
 use Brick\Math\BigDecimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

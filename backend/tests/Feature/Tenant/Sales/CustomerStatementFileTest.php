@@ -17,7 +17,10 @@ beforeEach(function () {
     $this->customer = Customer::factory()->create();
 });
 
-/** `$count` entries of 1.00, one a day backwards from 1 March, and 5.00 on 1 January 2026 (before any `from` used here). */
+/**
+ * `$count` entries of 1.00 a minute apart, oldest first, ending one minute before 1 March 2027 (10,000 of them reach back
+ * about a week, so many share a date), and 5.00 on 1 January 2026 (before any `from` used here).
+ */
 function manyCustomerEntries(int $count): void
 {
     $row = fn (string $amount, string $on): array => ['id' => strtolower((string) Str::ulid()), 'customer_id' => test()->customer->id,

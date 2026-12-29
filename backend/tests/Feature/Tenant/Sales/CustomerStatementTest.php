@@ -115,6 +115,25 @@ it('reads the statement in a fixed number of queries', function () {
     expect(count($queries))->toBe($few)->and($few)->toBe(6);
 });
 
+it('exports the statement in a fixed number of queries', function () {
+    postCustomerEntries($this->customer, ['2027-01-01' => '100.00', '2027-02-01' => '-20.00'], $this->branch->id);
+    customerStatementCsv('?from=2027-01-15');
+    DB::connection('tenant')->enableQueryLog();
+    DB::connection('tenant')->flushQueryLog();
+    customerStatementCsv('?from=2027-01-15');
+    $few = count(DB::connection('tenant')->getQueryLog());
+
+    postCustomerEntries($this->customer, collect(range(1, 8))->mapWithKeys(
+        fn (int $day): array => [sprintf('2027-03-%02d', $day) => '7.00'],
+    )->all(), $this->branch->id);
+
+    DB::connection('tenant')->flushQueryLog();
+    expect(customerStatementCsv('?from=2027-01-15'))->toHaveCount(11);
+
+    // The customer (route), the opening, the lines, their branches.
+    expect(count(DB::connection('tenant')->getQueryLog()))->toBe($few)->and($few)->toBe(4);
+});
+
 it('exports it with headers and types in the reader\'s language, the brought-forward line first', function (
     string $locale,
     array $headers,
