@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What a stock search finds: a barcode or SKU exactly, a product code by its start, the name however its Arabic is
- * written, and what sits on a shelf of the branch. The catalog is matched first and the list and each of its counts
- * filter by what was found: matched row by row in each of them, every variant of a large shop is read to compare its
- * product's name and code.
+ * written, and what sits on a shelf of the branch (when one is given: a supplier's prices have none). The catalog is
+ * matched first and the list and each of its counts filter by what was found: matched row by row in each of them, every
+ * variant of a large shop is read to compare its product's name and code.
  */
 final readonly class StockSearch
 {
@@ -36,7 +36,7 @@ final readonly class StockSearch
         private ?QueryBuilder $shelved,
     ) {}
 
-    public static function find(string $search, string $branchId): self
+    public static function find(string $search, ?string $branchId = null): self
     {
         $typed = Phone::asciiDigits($search);
         // Only what reads as a barcode: a name with digits in it must not be taken for one.
@@ -64,14 +64,14 @@ final readonly class StockSearch
             })
             ->pluck('product_id', 'id');
 
-        $shelved = DB::table('stock_levels')->select('variant_id')
+        $shelved = $branchId === null ? null : DB::table('stock_levels')->select('variant_id')
             ->where('branch_id', $branchId)
             ->where('location', 'like', Like::contains($typed));
 
         return new self(
             count($listed) > self::LISTED_PRODUCTS ? $products : $listed,
             $variants->all(),
-            (clone $shelved)->exists() ? $shelved : null,
+            $shelved !== null && (clone $shelved)->exists() ? $shelved : null,
         );
     }
 

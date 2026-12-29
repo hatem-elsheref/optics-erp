@@ -6,6 +6,8 @@ use App\Modules\Suppliers\Controllers\OutstandingReceiptsController;
 use App\Modules\Suppliers\Controllers\SupplierAccountController;
 use App\Modules\Suppliers\Controllers\SupplierController;
 use App\Modules\Suppliers\Controllers\SupplierPricesController;
+use App\Modules\Suppliers\Controllers\SupplierPurchasesController;
+use App\Modules\Suppliers\Controllers\SupplierStatementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,13 +31,20 @@ Route::middleware('staff')->group(function (): void {
     |
     | GET /             Paged list and search (q, archived, sort = name | -balance | last_activity, with or without -)
     | GET /{supplier}   Show
-    | GET /{supplier}/prices?variant_ids=a,b   Last prices paid, for a receipt's lines (purchases.manage or costs.view)
+    | GET /{supplier}/prices        Last prices paid, paged (q) (also needs purchases.manage or costs.view);
+    |                               ?variant_ids=a,b: those only, unpaged, for a receipt's lines (the cost right alone)
+    | GET /{supplier}/statement     The account by date with a running balance (from, to), paged
+    | GET /{supplier}/statement/export   The same as CSV, at most 10,000 rows
+    | GET /{supplier}/purchases     What was received (from, to, group = month | item); values with the cost right
     | GET /{supplier}/outstanding   Posted receipts with something left, every branch, oldest first (meta.left)
     |
     */
     Route::get('/', [SupplierController::class, 'index'])->name('suppliers.index');
     Route::get('{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
     Route::get('{supplier}/prices', [SupplierPricesController::class, 'index'])->name('suppliers.prices');
+    Route::get('{supplier}/statement', [SupplierStatementController::class, 'index'])->name('suppliers.statement');
+    Route::get('{supplier}/statement/export', [SupplierStatementController::class, 'export'])->name('suppliers.statement.export');
+    Route::get('{supplier}/purchases', [SupplierPurchasesController::class, 'index'])->name('suppliers.purchases');
     Route::get('{supplier}/outstanding', [OutstandingReceiptsController::class, 'index'])->name('suppliers.outstanding');
     /*
     |----- Reads — END ------------------------------------------------------

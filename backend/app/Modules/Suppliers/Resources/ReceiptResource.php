@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Suppliers\Resources;
 
 use App\Modules\Auth\Models\User;
-use App\Modules\Catalog\Support\VariantLabel;
 use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\GoodsReceiptLine;
 use Illuminate\Http\Request;
@@ -52,19 +51,7 @@ final class ReceiptResource extends JsonResource
             'void_reason' => $receipt->void_reason,
             'lines' => $receipt->lines->map(fn (GoodsReceiptLine $line): array => [
                 'id' => $line->id,
-                'variant' => [
-                    'id' => $line->variant->id,
-                    'sku' => $line->variant->sku,
-                    'barcode' => $line->variant->barcode,
-                    'label' => VariantLabel::for($line->variant->product->kind, $line->variant),
-                    'archived_at' => $line->variant->archived_at?->toIso8601String(),
-                ],
-                'product' => [
-                    'id' => $line->variant->product->id,
-                    'code' => $line->variant->product->code,
-                    'name' => $line->variant->product->name,
-                    'kind' => $line->variant->product->kind->value,
-                ],
+                ...VariantSummary::of($line->variant),
                 'quantity' => $line->quantity,
                 ...($costs ? [
                     'unit_cost' => $line->unit_cost,

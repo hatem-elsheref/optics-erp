@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * A list as a CSV file: UTF-8 with a BOM, so Excel shows Arabic, streamed, and at most MAX_ROWS rows of it. Text that
- * a spreadsheet would run as a formula, or turn into a number (+20…), is led by a tab so it stays text.
+ * a spreadsheet would run as a formula, or turn into a number (+20…), is led by a tab so it stays text (a plain negative
+ * decimal stays a number).
  */
 final class CsvDownload
 {
@@ -29,17 +30,29 @@ final class CsvDownload
      * @param  list<string>  $headers
      * @param  Builder<TModel>  $query  filtered and ordered
      * @param  Closure(TModel): list<string|int|null>  $row
+     * @param  list<list<string|int|null>>  $lead  rows written before the list's own (a statement's opening line)
+     * @param  int  $chunk  rows read at a time
      */
-    public static function of(string $name, array $headers, Builder $query, Closure $row): StreamedResponse
-    {
+    public static function of(
+        string $name,
+        array $headers,
+        Builder $query,
+        Closure $row,
+        array $lead = [],
+        int $chunk = 500,
+    ): StreamedResponse {
         $filename = $name.'-'.CarbonImmutable::now(self::TIMEZONE)->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(function () use ($headers, $query, $row): void {
+        return response()->streamDownload(function () use ($headers, $query, $row, $lead, $chunk): void {
             $out = fopen('php://output', 'w');
             fwrite($out, self::BOM);
             self::write($out, $headers);
 
-            foreach ($query->limit(self::MAX_ROWS)->lazy(500) as $model) {
+            foreach ($lead as $cells) {
+                self::write($out, $cells);
+            }
+
+            foreach ($query->limit(self::MAX_ROWS)->lazy($chunk) as $model) {
                 self::write($out, $row($model));
             }
 
@@ -59,10 +72,16 @@ final class CsvDownload
     private static function write($out, array $cells): void
     {
         $safe = array_map(
-            fn (string|int|null $cell) => is_string($cell) && preg_match('/^[=+\-@\t\r]/', $cell) === 1 ? "\t".$cell : $cell,
+            fn (string|int|null $cell) => is_string($cell) && self::isUnsafe($cell) ? "\t".$cell : $cell,
             $cells,
         );
 
         fputcsv($out, $safe, escape: '');
+    }
+
+    /** A negative decimal (a credit balance) is left a number: it runs nothing and must still add up. */
+    private static function isUnsafe(string $cell): bool
+    {
+        return preg_match('/^[=+\-@\t\r]/', $cell) === 1 && preg_match('/^-\d+(\.\d+)?$/D', $cell) !== 1;
     }
 }

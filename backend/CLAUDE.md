@@ -157,7 +157,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   pending uploads never linked after 24 h and removed ones after 30 days (row by a re-checking delete, then the file).
 - `GET /api/users/export`, `GET /api/audit/export`, `GET /api/customers/export`: the list's permission, filters and
   reach. `CsvDownload`: UTF-8 BOM, headers in the user's locale (`lang/*/export.php`), Cairo times, at most 10,000
-  rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text). Exporting
+  rows (cut off silently), text starting `= + - @` led by a tab (formula injection; keeps `+20…` as text; a plain negative decimal stays a number). Exporting
   writes **no** audit event.
 
 ## Catalog
@@ -404,6 +404,32 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Timings: `tests/Perf/SupplierAccountPerfTest.php` (30,000 receipts, 30,000 payments, 10,000 returns): payments 35 ms,
   page 50 73 ms, `q` 25 ms, returns 14 ms, per supplier ≤ 4 ms, outstanding 6 ms, receipts unpaid+partial all branches
   65 ms (2026-12-29).
+
+## Statement, purchase history and last prices
+- `GET /api/suppliers/{id}/statement?from&to` (`suppliers.view`, every branch, paged, oldest first by `occurred_on,
+  created_at, id`): rows `{id, date, type (LedgerType), number (the document's; null for opening; a void shows its
+  document's), source {type, id}, branch|null, debit, credit, balance}`; `credit` = the shop came to owe more, `debit`
+  = less, the other one null. `meta.opening_balance` = owed before `from` (`0.00` without), `meta.closing_balance` = the
+  supplier's `balance` when `to` is open, else owed at the end of `to`; `from` after `to` lists nothing. The running
+  balance follows document dates, so it differs from `balance_after` (save order) once something is back-dated.
+  `Queries\SupplierStatement` sums the rows before the page (index-only) and runs the window over the page alone: never a
+  window over a whole account. `Queries\StatementNumbers` reads the numbers once per kind of document.
+- `GET …/statement/export?from&to`: CSV (`CsvDownload`, at most 10,000 rows, oldest first so a longer range loses its
+  newest; no audit), the reader's language (`lang/*/export.php` `statement.*`), a first "brought forward" line when
+  `from` is given. `CsvDownload` leaves a plain negative decimal a number (no formula tab).
+- `GET …/purchases?from&to&group=month|item` (`suppliers.view`, paged, every branch, by `received_on`): the lines of
+  **posted** receipts. Drafts and voided receipts are out; **returns are not taken off** (the statement shows them).
+  `value` = what the lines cost after the header discount, before tax (their `net_unit_cost`, the odd unit at
+  `net_odd_unit_cost`): exactly what came into stock, 2 places. `month` (default, newest first): `{month (Y-m), receipts,
+  quantity, value}`. `item` (last bought first): `{variant, product, quantity, value, last_unit_cost (invoiced, newest
+  line in the range), last_received_on}`. `value` and `last_unit_cost` absent without `purchases.manage`/`costs.view`.
+- `GET …/prices?q` (`suppliers.view` and `purchases.manage`|`costs.view`, paged, last bought first): `{variant_id,
+  variant, product, last_unit_cost, last_received_on}` from `supplier_variant_prices`; `q` as the stock list's (SKU or
+  barcode exactly, product code prefix, name). With `?variant_ids=` it is the receipt form's unpaged read (the cost right
+  alone). `variant` + `product` are shaped as a receipt line's (`Resources\VariantSummary`).
+- Timings: `tests/Perf/SupplierStatementPerfTest.php` (2,000 suppliers, 200,000 entries, 100,000 receipt lines; one
+  supplier with 20,000 entries and 10,000 lines): statement typical 4 ms, heavy 8 ms (last page 65 ms), purchases ≤ 68 ms,
+  prices ≤ 19 ms, export of 10,000 rows 0.76 s (2026-12-29).
 
 ## Dashboard
 - One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and

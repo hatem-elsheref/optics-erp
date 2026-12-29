@@ -123,5 +123,4 @@ it('gives the last prices of the asked variants to purchases.manage or costs.vie
 
     $this->actingAs(receiptClerk(['suppliers.view', 'costs.view']), 'sanctum');
     $this->getJson($this->tenantUrl($path))->assertOk();
-    expectCode($this->getJson($this->tenantUrl("/api/suppliers/{$this->supplier->id}/prices")), 'variant_ids', 'required');
 });
