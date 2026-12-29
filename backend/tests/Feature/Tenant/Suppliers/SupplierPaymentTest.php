@@ -192,6 +192,9 @@ it('lists payments shop-wide and shows one with its allocations', function () {
     $list = test()->getJson(test()->tenantUrl("/api/supplier-payments?supplier_id={$this->supplier->id}"))->assertOk();
     expect($list->json('meta.total'))->toBe(2)->and($list->json('data.0.id'))->toBe($id)
         ->and(test()->getJson(test()->tenantUrl('/api/supplier-payments?q=REF-9'))->json('meta.total'))->toBe(1);
+    // An id is found whatever its case.
+    $upper = strtoupper($this->supplier->id);
+    expect(test()->getJson(test()->tenantUrl("/api/supplier-payments?supplier_id={$upper}"))->json('meta.total'))->toBe(2);
 
     test()->getJson(test()->tenantUrl("/api/supplier-payments/{$id}"))->assertOk()
         ->assertJsonPath('data.allocations.0.receipt.id', $first)

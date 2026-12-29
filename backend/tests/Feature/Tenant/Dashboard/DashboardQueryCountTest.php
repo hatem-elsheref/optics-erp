@@ -41,6 +41,6 @@ it('reads the whole dashboard of a full-permission reader in no more queries tha
 
     expect(array_keys($data))->toBe([
         'tenant', 'staff', 'branches', 'activity', 'today', 'password_requests', 'branches_today', 'unassigned_users',
-        'low_stock_by_branch', 'low_stock', 'transfers_incoming_by_branch', 'transfers_incoming', 'attention',
+        'low_stock_by_branch', 'low_stock', 'transfers_incoming_by_branch', 'attention',
     ])->and(count($queries))->toBeLessThanOrEqual(26);
 });

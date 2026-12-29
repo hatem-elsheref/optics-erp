@@ -44,9 +44,8 @@ it('counts the transfers still on their way to each branch the reader may work i
     ksort($expected);
     $counts = $data['transfers_incoming_by_branch'];
     ksort($counts);
-    expect($counts)->toBe($expected)->and($data['transfers_incoming'])->toBe(2)->and($reads)->toHaveCount(1)
-        ->and(dashboardIn($this->branch)['transfers_incoming'])->toBe(1)
-        ->and(dashboardIn($this->third)['transfers_incoming'])->toBe(0);
+    // One map for every branch: no single count for the current branch beside it.
+    expect($counts)->toBe($expected)->and($reads)->toHaveCount(1)->and($data)->not->toHaveKey('transfers_incoming');
 });
 
 it('counts only the branches the reader may work in, and needs no branch header', function () {
@@ -54,14 +53,12 @@ it('counts only the branches the reader may work in, and needs no branch header'
     $this->actingAs(stockClerk(['stock.transfer'], [$this->other]), 'sanctum');
 
     $data = dashboardIn(null);
-    expect($data['transfers_incoming_by_branch'])->toBe([$this->other->id => 1])
-        ->and($data)->not->toHaveKey('transfers_incoming');
+    expect($data['transfers_incoming_by_branch'])->toBe([$this->other->id => 1]);
 });
 
 it('is left out without stock.transfer', function () {
     sentTransfer([[$this->a, 1]]);
     $this->actingAs(stockClerk(['products.view'], [$this->branch, $this->other]), 'sanctum');
 
-    expect(dashboardIn($this->other))->not->toHaveKey('transfers_incoming')
-        ->not->toHaveKey('transfers_incoming_by_branch');
+    expect(dashboardIn($this->other))->not->toHaveKey('transfers_incoming_by_branch');
 });

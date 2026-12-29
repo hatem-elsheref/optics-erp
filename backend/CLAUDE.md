@@ -484,9 +484,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `activity {today, failed_logins_24h, latest[6]}` (`audit.view`), `low_stock` (`products.view` and a current branch:
   how many rows `GET /api/stock?status=low` lists there), `low_stock_by_branch {branch_id: n}` (`products.view`, header
   or not: that count for every branch the reader may work in, zeros included, one grouped read),
-  `transfers_incoming_by_branch {branch_id: n}` and, with a current branch, `transfers_incoming` (`stock.transfer`:
-  transfers still `sent` to each branch the reader may work in, zeros included, one grouped read,
-  `TransfersIncomingBlock`; the allowed branches are read once for both stock blocks). Without `branches.all` counts cover the reader's reach.
+  `transfers_incoming_by_branch {branch_id: n}` (`stock.transfer`, header or not: transfers still `sent` to each branch
+  the reader may work in, zeros included, one grouped read, `TransfersIncomingBlock`; the SPA picks the active branch's;
+  the allowed branches are read once for both stock blocks). Without `branches.all` counts cover the reader's reach.
   `X-Branch-Id` narrows `activity`, `today` and `failed_logins` only; limits are the tenant's. "Today" and hours are
   Cairo; 24h is rolling. Home-page blocks (contract `../.superpowers/home-layouts-contract.md`):
   - `today {first_event_at, events[≤300] {id, event, occurred_at, actor {id, name}|null, subject_label, subject_type,

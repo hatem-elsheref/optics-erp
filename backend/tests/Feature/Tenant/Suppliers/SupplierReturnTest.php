@@ -266,6 +266,10 @@ it('shows a return with its lines; costs only to whoever may see them', function
     $list = test()->withHeader('X-Branch-Id', test()->branch->id)
         ->getJson(test()->tenantUrl("/api/supplier-returns?supplier_id={$this->supplier->id}"))->assertOk();
     expect($list->json('meta.total'))->toBe(1)->and($list->json('data.0.number'))->toBe('SR-MAADI-2027-000001');
+    // Ids are found whatever their case.
+    [$supplier, $receipt] = [strtoupper($this->supplier->id), strtoupper($id)];
+    expect(test()->getJson(test()->tenantUrl("/api/supplier-returns?supplier_id={$supplier}&goods_receipt_id={$receipt}"))
+        ->json('meta.total'))->toBe(1);
 });
 
 it('reads the returns list in a fixed number of queries, and names a return as a movement\'s source', function () {
