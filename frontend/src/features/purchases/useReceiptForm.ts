@@ -7,7 +7,6 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { receiptPath } from '@/lib/suppliers'
-import { useActiveBranch } from '@/lib/useActiveBranch'
 import type { VariantLookup } from '@/lib/variants'
 
 import type { Receipt } from './api'
@@ -25,12 +24,12 @@ import { useLastPrices } from './useLastPrices'
 
 /**
  * The receipt form: lines (one per scan, a repeat scan one more), the supplier's last prices, and Save draft / Post in
- * the branch active when pressed. After a save whose post failed, the draft exists: a retry replaces it.
+ * the branch it was opened in (`branchId`, frozen). After a save whose post failed, the draft exists: a retry replaces
+ * it, in the same branch.
  */
-export function useReceiptForm(draft: Receipt | null) {
+export function useReceiptForm(draft: Receipt | null, branchId: string) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const branchId = useActiveBranch()
   const [defaults] = useState(() => (draft ? valuesOf(draft) : blankReceipt()))
   const form = useForm<ReceiptValues>({ resolver: zodResolver(receiptSchema(t)), defaultValues: defaults })
   const lines = useFieldArray({ control: form.control, name: 'lines' })
@@ -67,7 +66,7 @@ export function useReceiptForm(draft: Receipt | null) {
     posting.current = false
     if (scanning) return
     void form.handleSubmit((values) => {
-      if (inFlight.current || branchId === null) return
+      if (inFlight.current) return
       inFlight.current = true
       submit.mutate(
         { id: savedId, body: toReceiptBody(values), post, branchId },

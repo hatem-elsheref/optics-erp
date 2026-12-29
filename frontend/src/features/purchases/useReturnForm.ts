@@ -7,7 +7,6 @@ import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
 import { returnPath } from '@/lib/suppliers'
-import { useActiveBranch } from '@/lib/useActiveBranch'
 import type { VariantLookup } from '@/lib/variants'
 
 import type { Receipt } from './api'
@@ -17,12 +16,12 @@ import { fromReceipt, onReturnRows, returnLineOf, returnSchema, toReturnBody, ty
 
 /**
  * A return to the supplier: from a posted receipt (its lines, how many to send back of each; costs and tax come from
- * the receipt) or blank (scanned lines, the branch's average cost unless one is typed). Recorded in the active branch.
+ * the receipt) or blank (scanned lines, the branch's average cost unless one is typed). Recorded in `branchId`, the
+ * branch it was opened in (a linked one: its receipt's), whatever the switcher shows later.
  */
-export function useReturnForm(receipt: Receipt | null) {
+export function useReturnForm(receipt: Receipt | null, branchId: string) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const branchId = useActiveBranch()
   const [defaults] = useState(() => fromReceipt(receipt))
   const form = useForm<ReturnValues>({
     resolver: zodResolver(returnSchema(t, receipt?.received_on ?? null)),
@@ -48,7 +47,7 @@ export function useReturnForm(receipt: Receipt | null) {
   }
 
   const send = (values: ReturnValues) => {
-    if (scanning || inFlight.current || branchId === null) return
+    if (scanning || inFlight.current) return
     inFlight.current = true
     const { body, rows } = toReturnBody(values)
     record.mutate(

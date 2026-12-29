@@ -10,17 +10,23 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
 import { receiptPath } from '@/lib/suppliers'
 import { useActiveBranch } from '@/lib/useActiveBranch'
+import { useOpenedBranch } from '@/lib/useOpenedBranch'
 
 import type { Receipt } from './api'
 import { useReceipt } from './hooks'
 import { ReceiptForm } from './ReceiptForm'
 
-/** `/purchases/new`. The route asks for `purchases.manage`. */
+/** `/purchases/new`. The route asks for `purchases.manage`. Saved in the branch it was opened in. */
 export function NewReceiptPage() {
-  return <ReceiptForm draft={null} />
+  const { opened, restart } = useOpenedBranch()
+  if (opened === null) return null
+  return <ReceiptForm key={opened} draft={null} branchId={opened} onRestart={restart} />
 }
 
-/** `/purchases/:id/edit`: a draft of the active branch. The form starts from it as first read. */
+/**
+ * `/purchases/:id/edit`: a draft of the branch active when it opened. The form starts from it as first read and keeps
+ * that branch after a switch (the server finds the draft only there).
+ */
 export function EditReceiptPage() {
   const { id = '' } = useParams()
   return <Edit key={id} id={id} />
@@ -30,22 +36,24 @@ function Edit({ id }: { id: string }) {
   const { t } = useTranslation()
   const branchId = useActiveBranch()
   const query = useReceipt(id)
-  const [first, setFirst] = useState<Receipt | null>(null)
-  if (query.data && !first) setFirst(query.data)
+  // Read once, with whether it was this branch's draft then: a later switch neither unmounts nor discards the form.
+  const [first, setFirst] = useState<{ receipt: Receipt; editable: boolean } | null>(null)
+  if (query.data && !first) {
+    setFirst({ receipt: query.data, editable: query.data.status === 'draft' && query.data.branch.id === branchId })
+  }
 
-  // Only a draft of this branch can be changed (the server finds no other).
-  if (first && first.status === 'draft' && first.branch.id === branchId) return <ReceiptForm draft={first} />
+  if (first?.editable) return <ReceiptForm draft={first.receipt} branchId={first.receipt.branch.id} />
 
   if (first) {
     return (
       <EmptyState
         icon={FileXIcon}
-        title={t(first.status === 'draft' ? 'purchases.view.otherBranch' : 'purchases.form.notDraft', {
-          branch: first.branch.name,
+        title={t(first.receipt.status === 'draft' ? 'purchases.view.otherBranch' : 'purchases.form.notDraft', {
+          branch: first.receipt.branch.name,
         })}
         action={
           <Button asChild variant="outline">
-            <Link to={receiptPath(first)}>{t('purchases.form.openReceipt')}</Link>
+            <Link to={receiptPath(first.receipt)}>{t('purchases.form.openReceipt')}</Link>
           </Button>
         }
       />

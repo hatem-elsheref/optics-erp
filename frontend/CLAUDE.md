@@ -331,6 +331,14 @@ After `/auth/me`: `branchStore.load(user.id, me.branches.map((b) => b.id))`, the
 react-hook-form + zod + `<Field>` + `applyServerErrors`. The working example is `src/test/formPattern.test.tsx`.
 
 - Give **every** field a `defaultValues` entry: server errors are matched to fields through them.
+- A form that writes to a branch freezes it (lessons: never half live, half frozen). New documents (adjustment, receipt,
+  blank supplier return, transfer) take `useOpenedBranch()` (`@/lib/useOpenedBranch`): the page renders
+  `<Form key={opened} branchId={opened} onRestart={restart} />`, and that id goes to the write's `X-Branch-Id`,
+  `ScanLineEntry`'s `branchId`, its keys and the branch named in the header. A form of an existing document (a draft
+  being edited, a return from a receipt) freezes on the document's branch, decided once when its first read arrives,
+  so a switch neither unmounts nor discards it. `OpenedInBanner` (`@/components`) shows once the switcher differs, with
+  the form's own sentence and, for new documents, "Start over in <live>" (asks first when dirty; waits while a save is
+  in flight: `busy`). The prescription form does the same through its own page.
 - Name form fields as the API does (`branch_ids`, `role_id`).
 - zod messages are translations (`t('errors.required')`); build the schema inside the component or a `(t) => schema`.
 - On error: `const rest = applyServerErrors(form, error); if (rest) toast.error(rest)`.

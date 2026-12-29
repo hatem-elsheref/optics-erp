@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
+import { OpenedInBanner } from '@/components/OpenedInBanner'
 import { ScanLineEntry } from '@/components/ScanLineEntry'
 import { Button } from '@/components/ui/button'
 import { Combobox } from '@/components/ui/combobox'
@@ -21,15 +22,24 @@ import { useReturnForm } from './useReturnForm'
 
 const card = 'flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5'
 
+type Props = {
+  receipt: Receipt | null
+  /** Where it is recorded: the branch opened in (blank) or the receipt's. */
+  branchId: string
+  /** Blank only: Start over in the live branch. */
+  onRestart?: () => void
+}
+
 /** A return to a supplier, from a receipt (`receipt`) or blank. */
-export function ReturnForm({ receipt }: { receipt: Receipt | null }) {
+export function ReturnForm({ receipt, branchId, onRestart }: Props) {
   const { t } = useTranslation()
   const { can } = useAuth()
-  const { form, lines, add, submit, setScanning, busy, saved } = useReturnForm(receipt)
+  const { form, lines, add, submit, setScanning, busy, saved } = useReturnForm(receipt, branchId)
   const suppliers = useAllSuppliers()
   const errors = form.formState.errors
   const linked = receipt !== null
   const linesMessage = errors.lines?.message ?? errors.lines?.root?.message
+  const dirty = form.formState.isDirty || (!linked && lines.fields.length > 0)
 
   return (
     <FormProvider {...form}>
@@ -49,6 +59,13 @@ export function ReturnForm({ receipt }: { receipt: Receipt | null }) {
               t('purchases.returns.blankHint')
             )
           }
+        />
+        <OpenedInBanner
+          branchId={branchId}
+          message={(branch) => t('purchases.returns.openedIn', { branch })}
+          dirty={dirty}
+          busy={busy}
+          onRestart={onRestart}
         />
         <section className={card} aria-label={t('purchases.form.details')}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -118,7 +135,14 @@ export function ReturnForm({ receipt }: { receipt: Receipt | null }) {
         <section className={card} aria-label={t('purchases.form.lines')}>
           <h2 className="text-base font-bold">{t('purchases.form.lines')}</h2>
           {linked && <p className="text-sm text-muted-foreground">{t('purchases.returns.linkedHint')}</p>}
-          {!linked && <ScanLineEntry onAdd={add} onPending={setScanning} placeholder={t('placeholders.scan')} />}
+          {!linked && (
+            <ScanLineEntry
+              onAdd={add}
+              onPending={setScanning}
+              placeholder={t('placeholders.scan')}
+              branchId={branchId}
+            />
+          )}
           {lines.fields.length > 0 && (
             <ul className="divide-y">
               {lines.fields.map((field, index) => (
@@ -149,7 +173,7 @@ export function ReturnForm({ receipt }: { receipt: Receipt | null }) {
           </Button>
         </footer>
       </form>
-      <LeaveGuard when={form.formState.isDirty || (!linked && lines.fields.length > 0)} saved={saved} />
+      <LeaveGuard when={dirty} saved={saved} />
     </FormProvider>
   )
 }

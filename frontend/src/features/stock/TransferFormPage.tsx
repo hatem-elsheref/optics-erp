@@ -1,20 +1,19 @@
-import { useState } from 'react'
 import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { LeaveGuard } from '@/components/LeaveGuard'
+import { OpenedInBanner } from '@/components/OpenedInBanner'
 import { ScanLineEntry } from '@/components/ScanLineEntry'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/lib/session'
-import { useActiveBranch } from '@/lib/useActiveBranch'
+import { useOpenedBranch } from '@/lib/useOpenedBranch'
 
 import { TransferDestinationField } from './TransferDestinationField'
 import { TransferLineRow } from './TransferLineRow'
-import { TransferOpenedIn } from './TransferOpenedIn'
 import { useTransferForm } from './useTransferForm'
 
 const card = 'flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5'
@@ -24,16 +23,14 @@ const card = 'flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5'
  * the one active when the form opened (lessons: never half live, half frozen); Start over reopens it for the live one.
  */
 export function TransferFormPage() {
-  const live = useActiveBranch()
-  const [opened, setOpened] = useState(live)
-  if (opened === null && live !== null) setOpened(live)
+  const { opened, restart } = useOpenedBranch()
   if (opened === null) return null
-  return <TransferForm key={opened} branchId={opened} onRestart={() => setOpened(live)} />
+  return <TransferForm key={opened} branchId={opened} onRestart={restart} />
 }
 
 function TransferForm({ branchId, onRestart }: { branchId: string; onRestart: () => void }) {
   const { t } = useTranslation()
-  const { me, activeBranch } = useAuth()
+  const { me } = useAuth()
   const { form, lines, add, submit, setScanning, busy, saved } = useTransferForm(branchId)
   const errors = form.formState.errors
   const linesMessage = errors.lines?.message ?? errors.lines?.root?.message
@@ -44,9 +41,13 @@ function TransferForm({ branchId, onRestart }: { branchId: string; onRestart: ()
     <FormProvider {...form}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <PageHeader title={t('transfers.form.title')} description={t('transfers.form.from', { branch: name })} />
-        {activeBranch && activeBranch.id !== branchId && (
-          <TransferOpenedIn opened={name} live={activeBranch.name} dirty={dirty} onRestart={onRestart} />
-        )}
+        <OpenedInBanner
+          branchId={branchId}
+          message={(branch) => t('transfers.form.openedIn', { branch })}
+          dirty={dirty}
+          busy={busy}
+          onRestart={onRestart}
+        />
         <section className={card} aria-label={t('transfers.form.details')}>
           <div className="grid gap-4 sm:grid-cols-2">
             <TransferDestinationField branchId={branchId} />

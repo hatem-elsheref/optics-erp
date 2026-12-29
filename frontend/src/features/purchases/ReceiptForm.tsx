@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
+import { OpenedInBanner } from '@/components/OpenedInBanner'
 import { ScanLineEntry } from '@/components/ScanLineEntry'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -26,23 +27,40 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
 )
 
 /** A receipt on one page: the supplier's invoice, the lines scanned one after another, the sums; sticky footer. */
-export function ReceiptForm({ draft }: { draft: Receipt | null }) {
+type Props = {
+  draft: Receipt | null
+  /** The branch it is saved in: the one opened in, or the draft's. */
+  branchId: string
+  /** A new receipt: Start over in the live branch. */
+  onRestart?: () => void
+}
+
+export function ReceiptForm({ draft, branchId, onRestart }: Props) {
   const { t } = useTranslation()
-  const { can, activeBranch } = useAuth()
-  const receipt = useReceiptForm(draft)
+  const { can, me } = useAuth()
+  const receipt = useReceiptForm(draft, branchId)
   const { form, lines } = receipt
   const supplierId = useWatch({ control: form.control, name: 'supplier_id' })
   const [unknown, setUnknown] = useState<string | null>(null)
   const linesError = form.formState.errors.lines
   const message = linesError?.message ?? linesError?.root?.message
   const scanFirst = supplierId === ''
+  const dirty = lines.fields.length > 0 || form.formState.isDirty
+  const branchName = me.branches.find((branch) => branch.id === branchId)?.name ?? ''
 
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={receipt.submit} className="flex flex-col gap-5">
         <PageHeader
           title={t(draft ? 'purchases.form.editTitle' : 'purchases.form.newTitle')}
-          description={t('purchases.form.hint', { branch: activeBranch?.name ?? '' })}
+          description={t('purchases.form.hint', { branch: branchName })}
+        />
+        <OpenedInBanner
+          branchId={branchId}
+          message={(branch) => t('purchases.form.openedIn', { branch })}
+          dirty={dirty}
+          busy={receipt.busy}
+          onRestart={onRestart}
         />
         <Card title={t('purchases.form.details')}>
           <ReceiptFields draft={draft} onSupplier={receipt.onSupplier} />
@@ -56,6 +74,7 @@ export function ReceiptForm({ draft }: { draft: Receipt | null }) {
             onPending={receipt.setScanning}
             onUnknown={setUnknown}
             placeholder={t('placeholders.scan')}
+            branchId={branchId}
           />
           {/* Without products.manage: who can add the item; the draft stays as it is. */}
           {unknown !== null && !can('products.manage') && (
@@ -105,7 +124,7 @@ export function ReceiptForm({ draft }: { draft: Receipt | null }) {
           </Button>
         </footer>
       </form>
-      <LeaveGuard when={lines.fields.length > 0 || form.formState.isDirty} saved={receipt.saved} />
+      <LeaveGuard when={dirty} saved={receipt.saved} />
       {unknown !== null && can('products.manage') && (
         <UnknownBarcodeDialog barcode={unknown} onClose={() => setUnknown(null)} />
       )}

@@ -79,7 +79,7 @@ describe('the branch a transfer is sent from', () => {
 
     await switchTo('b2')
     const again = await screen.findByRole('button', {
-      name: words.startOver.replace('{{branch}}', isolated(nasrCity.name)),
+      name: ar.common.startOver.replace('{{branch}}', isolated(nasrCity.name)),
     })
     await user.click(again)
     const ask = await screen.findByRole('alertdialog')
@@ -90,6 +90,25 @@ describe('the branch a transfer is sent from', () => {
     expect(screen.getByText(words.from.replace('{{branch}}', nasrCity.name))).toBeTruthy()
     await user.type(await scanField(), '2000000000015{Enter}')
     await waitFor(() => expect(looked.at(-1)).toBe('b2'))
+  })
+
+  it('lets Start over wait while a send is on its way', async () => {
+    server.use(http.post(url('/api/stock/transfers'), () => new Promise(() => {})))
+    const { user } = open()
+    await user.type(await scanField(), '2000000000015{Enter}')
+    await waitFor(() => expect(quantity().value).toBe('1'))
+    await pick(user, words.to, warehouse.name)
+    await switchTo('b2')
+    const again = await screen.findByRole('button', {
+      name: ar.common.startOver.replace('{{branch}}', isolated(nasrCity.name)),
+    })
+
+    await user.click(send())
+    await waitFor(() => expect(again.getAttribute('aria-disabled')).toBe('true'))
+    await user.click(again)
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByRole('listitem', { name: /راي بان RB5154/ })).toBeTruthy()
   })
 
   it('says when the branches could not come, and tries again', async () => {

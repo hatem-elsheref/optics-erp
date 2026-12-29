@@ -20,7 +20,8 @@
     "shown": "Showing {{count}}",
     "undo": "Undo",
     "undone": "Undone",
-    "empty": "empty"
+    "empty": "empty",
+    "startOver": "Start over in {{branch}}"
   },
   "home": {
     "greeting": {
@@ -2044,6 +2045,7 @@
   "adjustment": {
     "title": "Stock adjustment",
     "newHint": "Recorded in {{branch}}; stock changes as soon as it is saved.",
+    "openedIn": "This adjustment is recorded in {{branch}}, the branch you opened the form in.",
     "details": "Details",
     "reason": "Reason",
     "date": "Date",

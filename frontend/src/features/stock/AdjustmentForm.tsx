@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
+import { OpenedInBanner } from '@/components/OpenedInBanner'
 import { ScanLineEntry } from '@/components/ScanLineEntry'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -32,10 +33,11 @@ const totalOf = (reason: Reason, lines: AdjustmentLine[], seesCosts: boolean) =>
   }, null)
 
 /** A new adjustment on one page: why and when, then the lines, scanned one after the other; sticky footer. */
-export function AdjustmentForm() {
+export function AdjustmentForm({ branchId, onRestart }: { branchId: string; onRestart: () => void }) {
   const { t, i18n } = useTranslation()
-  const { activeBranch } = useAuth()
-  const { form, lines, add, submit, setScanning, busy, saved, seesCosts } = useAdjustmentForm()
+  const { me } = useAuth()
+  const { form, lines, add, submit, setScanning, busy, saved, seesCosts } = useAdjustmentForm(branchId)
+  const dirty = lines.fields.length > 0 || form.formState.isDirty
   const [reason, values] = useWatch({ control: form.control, name: ['reason', 'lines'] })
   const total = totalOf(reason, values, seesCosts)
   const linesError = form.formState.errors.lines
@@ -46,13 +48,20 @@ export function AdjustmentForm() {
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <PageHeader
           title={t('adjustment.title')}
-          description={t('adjustment.newHint', { branch: activeBranch?.name ?? '' })}
+          description={t('adjustment.newHint', { branch: me.branches.find((b) => b.id === branchId)?.name ?? '' })}
+        />
+        <OpenedInBanner
+          branchId={branchId}
+          message={(branch) => t('adjustment.openedIn', { branch })}
+          dirty={dirty}
+          busy={busy}
+          onRestart={onRestart}
         />
         <Card title={t('adjustment.details')}>
           <AdjustmentFields seesCosts={seesCosts} />
         </Card>
         <Card title={t('adjustment.lines')}>
-          <ScanLineEntry onAdd={add} onPending={setScanning} placeholder={t('placeholders.scan')} />
+          <ScanLineEntry onAdd={add} onPending={setScanning} placeholder={t('placeholders.scan')} branchId={branchId} />
           {lines.fields.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('adjustment.empty')}</p>
           ) : (
@@ -89,7 +98,7 @@ export function AdjustmentForm() {
           </Button>
         </footer>
       </form>
-      <LeaveGuard when={lines.fields.length > 0 || form.formState.isDirty} saved={saved} />
+      <LeaveGuard when={dirty} saved={saved} />
     </FormProvider>
   )
 }

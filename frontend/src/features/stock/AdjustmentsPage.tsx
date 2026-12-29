@@ -9,13 +9,13 @@ import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { adjustmentPath } from '@/lib/documentPaths'
 import { useAuth } from '@/lib/session'
 import { useListParams } from '@/lib/useListParams'
 
 import { useAdjustmentColumns } from './AdjustmentsTable'
 import type { AdjustmentRow } from './api'
 import { useAdjustments } from './hooks'
-import { adjustmentPath } from './useAdjustmentForm'
 
 const rowId = (row: AdjustmentRow) => row.id
 

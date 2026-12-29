@@ -6,21 +6,18 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
+import { adjustmentPath } from '@/lib/documentPaths'
 import { useAuth } from '@/lib/session'
-import { useActiveBranch } from '@/lib/useActiveBranch'
 import type { VariantLookup } from '@/lib/variants'
 
 import { useRecordAdjustment } from './hooks'
 import { adjustmentSchema, blankValues, lineOf, oneMore, toBody, type AdjustmentValues } from './schema'
 
-export const adjustmentPath = (id: string) => `/stock/adjustments/${id}`
-
-/** The adjustment form: its lines (one per variant), and the save in the branch chosen when it is pressed. */
-export function useAdjustmentForm() {
+/** The adjustment form: its lines (one per variant), and the save in the branch it was opened in. */
+export function useAdjustmentForm(branchId: string) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const navigate = useNavigate()
-  const branchId = useActiveBranch()
   const seesCosts = can('costs.view')
   const form = useForm<AdjustmentValues>({
     resolver: zodResolver(adjustmentSchema(t, seesCosts)),
@@ -47,7 +44,7 @@ export function useAdjustmentForm() {
   const submit = (event: FormEvent) => {
     if (scanning) return event.preventDefault()
     void form.handleSubmit((values) => {
-      if (save.isPending || branchId === null) return
+      if (save.isPending) return
       save.mutate(
         { body: toBody(values, seesCosts), branchId },
         {
