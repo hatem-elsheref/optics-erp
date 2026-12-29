@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 
-import { formatMoney } from '@/lib/money'
+import { compareMoney, formatMoney } from '@/lib/money'
 import { useAuth } from '@/lib/session'
-import { compareMoney, type Supplier } from '@/lib/suppliers'
+import type { Supplier } from '@/lib/suppliers'
 
 export const supplierPath = (supplier: { id: string }) => `/suppliers/${supplier.id}`
 
@@ -12,7 +12,9 @@ export const isolatedMoney = (value: string) => `\u2066${formatMoney(value)}\u20
 /** Archiving is confirmed by name; a balance still owed is said, since archiving does not settle it. */
 export function archiveBody(t: TFunction, supplier: Supplier) {
   const body = t('suppliers.archiveBody')
-  if (compareMoney(supplier.balance, '0') === 0) return body
+  // Only a balance known to be non-zero is said.
+  const sign = compareMoney(supplier.balance, '0')
+  if (sign === 0 || sign === null) return body
   return `${t('suppliers.archiveOwed', { amount: isolatedMoney(supplier.balance) })} ${body}`
 }
 

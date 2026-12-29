@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addMoney, formatMoney, mulMoney } from './money'
+import { addMoney, compareMoney, formatMoney, mulMoney } from './money'
 
 describe('money', () => {
   it('writes two places with grouped Latin digits in both languages', () => {
@@ -30,5 +30,28 @@ describe('money', () => {
     expect(mulMoney('-0.0050', 1)).toBe('-0.01')
     expect(mulMoney('0.0040', 1)).toBe('0.00')
     expect(mulMoney('12.3456', -3)).toBe('-37.04')
+  })
+
+  it('compares on whole piasters, a third place rounded half up', () => {
+    expect(compareMoney('10', '10.00')).toBe(0)
+    expect(compareMoney('10.005', '10.01')).toBe(0)
+    expect(compareMoney('10.004', '10.00')).toBe(0)
+    expect(compareMoney('10.0049', '10.01')).toBe(-1)
+    expect(compareMoney('1250.00', '999.99')).toBe(1)
+    expect(compareMoney('0.10', '0.2')).toBe(-1)
+  })
+
+  it('compares negatives and zeros of any spelling', () => {
+    expect(compareMoney('-0.00', '0')).toBe(0)
+    expect(compareMoney('-5.50', '0')).toBe(-1)
+    expect(compareMoney('-5.50', '-10')).toBe(1)
+    expect(compareMoney('-0.005', '-0.01')).toBe(0)
+  })
+
+  it('answers null, not a guess, when either side is not decimal text', () => {
+    expect(compareMoney('abc', '0')).toBeNull()
+    expect(compareMoney('0', '')).toBeNull()
+    expect(compareMoney('1,250.00', '0')).toBeNull()
+    expect(compareMoney('٥', '0')).toBeNull()
   })
 })

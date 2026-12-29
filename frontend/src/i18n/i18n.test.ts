@@ -54,6 +54,12 @@ describe('translations', () => {
     expect(keys(en).sort()).toEqual(keys(ar).sort())
   })
 
+  it('says picks over the payment in its own words, apart from a receipt overpaid', () => {
+    expect(ar.suppliers.payment.picksOverAmount).toBe('مجموع التوزيع أكبر من مبلغ الدفعة.')
+    expect(en.suppliers.payment.picksOverAmount).toBe('The picks add up to more than the payment.')
+    expect(ar.suppliers.payment.picksOverAmount).not.toBe(ar.errors.allocation_exceeds)
+  })
+
   it('has a sentence for every error code', () => {
     expect(Object.keys(ar.errors).sort()).toEqual([...CODES].sort())
   })

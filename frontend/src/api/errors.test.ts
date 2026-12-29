@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import i18n from '@/i18n'
 
-import { applyServerErrors, errorMessage } from './errors'
+import { applyServerErrors, errorMessage, errorText } from './errors'
 import { ApiError } from './http'
 
 type Values = { name: string; phone: string | undefined; branch_ids: string[]; lines: { code: string }[] }
@@ -91,5 +91,24 @@ describe('errorMessage', () => {
 
     expect(errorMessage(error)).not.toBe(arabic)
     expect(errorMessage(error)).toBe(i18n.t('errors.last_owner'))
+  })
+})
+
+describe('money in error sentences', () => {
+  const allocation = (left: unknown) => invalid({ amount: [{ code: 'allocation_exceeds', params: { left } }] })
+
+  it("writes the server's amount like every figure, kept whole inside Arabic", () => {
+    expect(errorMessage(allocation('1250.5'))).toBe(
+      i18n.t('errors.allocation_exceeds', { left: '\u20661,250.50\u2069' }),
+    )
+  })
+
+  it('gives the client the same sentence for the same code and amount', () => {
+    expect(errorText('allocation_exceeds', { left: '1250.5' })).toBe(errorMessage(allocation('1250.5')))
+    expect(errorText('allocation_exceeds', { left: '90' })).toContain('\u206690.00\u2069')
+  })
+
+  it('leaves other codes and params as sent', () => {
+    expect(errorText('max', { max: 255 })).toBe(i18n.t('errors.max', { max: 255 }))
   })
 })

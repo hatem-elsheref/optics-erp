@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { compareMoney } from '@/lib/money'
 import { cairoToday } from '@/lib/time'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 
@@ -43,7 +44,8 @@ export function OpeningBalanceDialog({ supplier, onClose, returnFocus }: Props) 
           .string()
           .min(1, t('errors.required'))
           .regex(SIGNED, t('errors.decimal', { decimal: 2 }))
-          .refine((amount) => Number(amount) !== 0, t('errors.not_zero')),
+          // After the regex, so the text is decimal; a zero in any spelling (0, -0.00) is refused.
+          .refine((amount) => compareMoney(amount, '0') !== 0, t('errors.not_zero')),
       ),
     occurred_on: z.string().min(1, t('errors.required')),
   })

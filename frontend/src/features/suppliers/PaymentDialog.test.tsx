@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { csrf, signedIn } from '@/test/me'
@@ -37,6 +38,9 @@ async function openSheet() {
   const sheet = await screen.findByRole('dialog')
   return { ...app, sheet }
 }
+
+/** The sentence for `allocation_exceeds`, the amount as every figure is written and kept whole in Arabic. */
+const exceeds = (left: string) => ar.errors.allocation_exceeds.replace('{{left}}', `\u2066${left}\u2069`)
 
 const save = (sheet: HTMLElement) => within(sheet).getByRole('button', { name: ar.suppliers.payment.save })
 const pickField = (sheet: HTMLElement, number: string) =>
@@ -94,13 +98,13 @@ describe('payment sheet', () => {
     expect(await within(sheet).findAllByText(ar.errors.cheque_fields_required)).toHaveLength(2)
   })
 
-  it('refuses a pick over what is left on its receipt, and a total of picks over the amount', async () => {
+  it('refuses a pick over what is left on its receipt, and picks that add up to more than the payment', async () => {
     const { user, sheet } = await openSheet()
 
     await user.click(within(sheet).getByRole('radio', { name: ar.suppliers.payment.modes.pick }))
     await user.type(pickField(sheet, SECOND), '300')
     await user.click(save(sheet))
-    expect(await within(sheet).findByText(ar.errors.allocation_exceeds.replace('{{left}}', '250.00'))).toBeTruthy()
+    expect(await within(sheet).findByText(exceeds('250.00'))).toBeTruthy()
 
     const amount = within(sheet).getByLabelText(ar.suppliers.payment.amount)
     await user.clear(amount)
@@ -108,7 +112,8 @@ describe('payment sheet', () => {
     await user.clear(pickField(sheet, SECOND))
     await user.type(pickField(sheet, SECOND), '200')
     await user.click(save(sheet))
-    expect(await within(sheet).findByText(ar.errors.allocation_exceeds.replace('{{left}}', '100.00'))).toBeTruthy()
+    expect(await within(sheet).findByText(ar.suppliers.payment.picksOverAmount)).toBeTruthy()
+    expect(within(sheet).queryByText(exceeds('100.00'))).toBeNull()
   })
 
   it("puts the server's allocation_exceeds on the row it was sent from, and refreshes the account after a payment", async () => {
@@ -133,15 +138,20 @@ describe('payment sheet', () => {
         )
       }),
     )
-    const { user, sheet } = await openSheet()
+    const { user, sheet, client } = await openSheet()
     const before = reads
+    // What a payment moves, read before it: the statement (shop-wide) and a branch's receipts list.
+    const statement = queryKeys.suppliers.account('s1', 'statement', {})
+    const receipts = queryKeys.branchDomain('receipts').list('b2', {})
+    client.setQueryData(statement, { data: [] })
+    client.setQueryData(receipts, { data: [] })
 
     await user.click(within(sheet).getByRole('radio', { name: ar.suppliers.payment.modes.pick }))
     await user.type(pickField(sheet, SECOND), '100')
     await user.click(save(sheet))
 
     const row = pickField(sheet, SECOND).closest('li')!
-    expect(await within(row).findByText(ar.errors.allocation_exceeds.replace('{{left}}', '90.00'))).toBeTruthy()
+    expect(await within(row).findByText(exceeds('90.00'))).toBeTruthy()
     expect(bodies[0]).toMatchObject({ allocations: [{ receipt_id: 'r2', amount: '100' }] })
 
     await user.click(
@@ -151,6 +161,8 @@ describe('payment sheet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(bodies[1]).toMatchObject({ allocations: [{ receipt_id: 'r2', amount: '250.00' }] })
     await waitFor(() => expect(reads).toBeGreaterThan(before))
+    expect(client.getQueryState(statement)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(receipts)?.isInvalidated).toBe(true)
   })
 
   it('records an advance with an empty allocation list', async () => {

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/session'
-import { compareMoney } from '@/lib/suppliers'
+import { compareMoney } from '@/lib/money'
 import { dayLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
@@ -34,7 +34,7 @@ function Item({ label, children, ltr }: { label: string; children: ReactNode; lt
 export function SupplierOverview({ supplier, act, onStatement }: Props) {
   const { t, i18n } = useTranslation()
   const { can } = useAuth()
-  const sign = compareMoney(supplier.balance, '0')
+  const sign = compareMoney(supplier.balance, '0') ?? 0
   const hint = sign > 0 ? 'owedHint' : sign < 0 ? 'creditHint' : 'settledHint'
 
   return (

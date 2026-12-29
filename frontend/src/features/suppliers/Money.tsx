@@ -3,8 +3,8 @@ import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { VariantLabel } from '@/components/VariantLabel'
-import { formatMoney } from '@/lib/money'
-import { compareMoney, receiptState, type ReceiptRow } from '@/lib/suppliers'
+import { compareMoney, formatMoney } from '@/lib/money'
+import { receiptState, type ReceiptRow } from '@/lib/suppliers'
 import { cn } from '@/lib/utils'
 import { productPath } from '@/lib/variants'
 
@@ -22,7 +22,8 @@ export function Money({ value, className }: { value: string; className?: string 
 /** A balance with its meaning: owed (the shop owes), in the shop's favour, or nothing. */
 export function Balance({ value, className }: { value: string; className?: string }) {
   const { t } = useTranslation()
-  const sign = compareMoney(value, '0')
+  // Not a number: no meaning is claimed (reads "settled" beside the text as sent).
+  const sign = compareMoney(value, '0') ?? 0
   return (
     <span className={cn('inline-flex flex-col items-end leading-tight', className)}>
       <Money value={value} className={cn('font-medium', sign < 0 && 'text-success')} />

@@ -29,6 +29,17 @@ export function formatMoney(value: string, _language?: string): string {
   return `${units < 0n ? MINUS : ''}${whole.replace(/\B(?=(\d{3})+$)/g, ',')}.${fraction}`
 }
 
+/**
+ * `a` against `b` on whole piasters (a third place rounded half up, as everywhere here): −1, 0 or 1. Null when either
+ * is not decimal text, so a caller decides what a broken figure means instead of getting a guess.
+ */
+export function compareMoney(a: string, b: string): -1 | 0 | 1 | null {
+  const left = toPiasters(a)
+  const right = toPiasters(b)
+  if (left === null || right === null) return null
+  return left === right ? 0 : left < right ? -1 : 1
+}
+
 /** `a + b` as fixed two-place text; null when either is not a number. */
 export function addMoney(a: string, b: string): string | null {
   const left = toPiasters(a)

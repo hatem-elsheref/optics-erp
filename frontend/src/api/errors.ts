@@ -1,11 +1,28 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 
 import i18n from '@/i18n'
+import { formatMoney } from '@/lib/money'
 
 import { ApiError, type FieldError } from './http'
 
-const translate = ({ code, params }: FieldError): string =>
-  i18n.t([`errors.${code}`, 'errors.invalid'] as never, { replace: params }) as string
+/** Parameters that are amounts of money, per code: written like every figure ("1,250.00"), kept whole in Arabic. */
+const MONEY_PARAMS: Partial<Record<string, readonly string[]>> = { allocation_exceeds: ['left'] }
+
+/**
+ * The sentence for an error code, the server's or one the client found itself (same code, same params), so both read
+ * alike: money params are formatted and isolated (U+2066/2069) so they stay left to right inside Arabic.
+ */
+export function errorText(code: string, params: FieldError['params'] = {}): string {
+  const replace: Record<string, unknown> = { ...params }
+  for (const name of MONEY_PARAMS[code] ?? []) {
+    const value = replace[name]
+    if (typeof value === 'string' || typeof value === 'number')
+      replace[name] = `\u2066${formatMoney(String(value))}\u2069`
+  }
+  return i18n.t([`errors.${code}`, 'errors.invalid'] as never, { replace }) as string
+}
+
+const translate = ({ code, params }: FieldError): string => errorText(code, params)
 
 const join = (messages: string[]): string => [...new Set(messages)].join(' ')
 

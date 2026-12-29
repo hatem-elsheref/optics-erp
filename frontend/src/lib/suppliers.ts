@@ -9,6 +9,7 @@ import { queryKeys } from '@/api/queryKeys'
 
 import { allPages } from './allPages'
 import { withQuery, type Paged } from './paging'
+import { compareMoney } from './money'
 
 /** Backend `SupplierResource`. `balance` is what the shop owes (negative: the supplier owes the shop). */
 export type Supplier = {
@@ -64,26 +65,15 @@ export type ReceiptRow = {
   created_at: string
 }
 
-/** Whole piasters of decimal text, for comparing amounts. */
-const piasters = (value: string) => {
-  const [whole = '0', fraction = ''] = value.replace('-', '').split('.')
-  const units = BigInt(whole) * 100n + BigInt(fraction.slice(0, 2).padEnd(2, '0'))
-  return value.startsWith('-') ? -units : units
-}
-
-/** `a` compared with `b` (decimal text): −1, 0 or 1. */
-export const compareMoney = (a: string, b: string) => {
-  const left = piasters(a)
-  const right = piasters(b)
-  return left === right ? 0 : left < right ? -1 : 1
-}
-
 /**
  * What a posted receipt's badge says. A receipt whose goods all went back reports `paid` (nothing left), which would
  * claim money was paid: it reads "returned" instead (owner ruling, review of Task 5).
  */
 export function receiptState(receipt: Pick<ReceiptRow, 'payment_status' | 'returned' | 'total'>) {
   if (receipt.payment_status === null) return null
-  if (compareMoney(receipt.returned, '0') > 0 && compareMoney(receipt.returned, receipt.total) >= 0) return 'returned'
+  // A figure that is not a number claims nothing: the server's status stands.
+  const returnedSome = compareMoney(receipt.returned, '0') === 1
+  const returnedAll = compareMoney(receipt.returned, receipt.total)
+  if (returnedSome && (returnedAll === 0 || returnedAll === 1)) return 'returned'
   return receipt.payment_status
 }

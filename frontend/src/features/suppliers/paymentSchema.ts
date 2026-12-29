@@ -1,10 +1,11 @@
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
+import { errorText } from '@/api/errors'
 import { ApiError } from '@/api/http'
 import { latinDigits } from '@/lib/barcode'
-import { addMoney, formatMoney } from '@/lib/money'
-import { compareMoney, PAYMENT_METHODS, type PaymentMethod, type ReceiptRow, type Supplier } from '@/lib/suppliers'
+import { addMoney, compareMoney } from '@/lib/money'
+import { PAYMENT_METHODS, type PaymentMethod, type ReceiptRow, type Supplier } from '@/lib/suppliers'
 import { cairoToday } from '@/lib/time'
 
 import type { PaymentBody } from './api'
@@ -15,7 +16,7 @@ export const typedMoney = (text: string) =>
 
 /** Positive, at most two places (`StorePaymentRequest` MONEY). */
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/
-const positive = (text: string) => MONEY.test(text) && compareMoney(text, '0') > 0
+const positive = (text: string) => MONEY.test(text) && compareMoney(text, '0') === 1
 
 export const MODES = ['auto', 'pick', 'advance'] as const
 export type Mode = (typeof MODES)[number]
@@ -37,7 +38,7 @@ export type PaymentValues = {
 
 /** The amount starts at what is owed (nothing when the supplier owes the shop). */
 export const paymentDefaults = (supplier: Supplier, receipts: ReceiptRow[]): PaymentValues => ({
-  amount: compareMoney(supplier.balance, '0') > 0 ? supplier.balance : '',
+  amount: compareMoney(supplier.balance, '0') === 1 ? supplier.balance : '',
   method: 'cash',
   paid_on: cairoToday(),
   reference: '',
@@ -72,14 +73,14 @@ export function paymentSchema(t: TFunction, receipts: ReceiptRow[]) {
       const path = ['allocations', index, 'amount']
       if (!positive(typed)) return refuse(path, t('errors.invalid'))
       const left = receipts[index]?.left ?? '0'
-      if (compareMoney(typed, left) > 0) refuse(path, t('errors.allocation_exceeds', { left: formatMoney(left) }))
+      // The same sentence as the server's: `errorText` formats `left` the same way on both paths.
+      if (compareMoney(typed, left) === 1) refuse(path, errorText('allocation_exceeds', { left }))
       sum = addMoney(sum, typed) ?? sum
       picked++
     })
     if (picked === 0) refuse(['picks'], t('suppliers.payment.pickNone'))
-    else if (positive(amount) && compareMoney(sum, amount) > 0) {
-      refuse(['picks'], t('errors.allocation_exceeds', { left: formatMoney(amount) }))
-    }
+    else if (positive(amount) && compareMoney(sum, amount) === 1)
+      refuse(['picks'], t('suppliers.payment.picksOverAmount'))
   })
 }
 

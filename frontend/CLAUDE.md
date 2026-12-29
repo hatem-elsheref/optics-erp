@@ -175,7 +175,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   a partial failure a retry PATCHes the saved product, and `variants.<i>` errors land on their row (`row` key). Existing
   variants are changed on the product page's Variants tab (⋮ → `VariantSheet`, `PATCH /api/variants/{id}`). Every
   product write calls `invalidateProducts` (catalog, and `stock` keys of every branch: `queryKeys.inEveryBranch`).
-- Money is text: `formatMoney` / `addMoney` / `mulMoney` (`@/lib/money`, whole piasters; `mulMoney` keeps every place
+- Money is text: `formatMoney` / `addMoney` / `mulMoney` / `compareMoney` (`@/lib/money`, whole piasters, a third
+  place half up; `compareMoney` → −1 | 0 | 1, or null for text that is not decimal: the caller decides); `mulMoney` keeps every place
   of a unit cost and rounds the product once). `normaliseScan`
   (`@/lib/barcode`) mirrors `Ean13::normalise`. `@/lib/optical` (`FIELDS`, `normalize`, `exact`, `formatDiopter`,
   `withMinus`, `signed`, units) is
@@ -228,6 +229,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   Cookies, CSRF, `Accept-Language` and errors are handled there.
 - Branch-scoped endpoints take `branchId` (sent as `X-Branch-Id`); see "Branch-scoped data".
 - `apiUpload` only POSTs (PHP does not read a multipart PUT/PATCH): for an update add `_method=PUT` to the form.
+- Error sentences come from `errorText(code, params)` (`@/api/errors`), for the server's errors and for the same code
+  found on the client: money params (`MONEY_PARAMS`, e.g. `allocation_exceeds.left`) are formatted and isolated.
 - Every failure is an `ApiError { status, message, errors, retryAfter? }`; status 0 means no answer. The exception is
   a request cancelled through its `signal` (AbortError). Never show `message` (server or browser English): use
   `errorMessage(error)` from `@/api/errors`.

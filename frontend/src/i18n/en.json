@@ -2278,6 +2278,7 @@
       "fillFor": "Pay all that is left on {{number}}",
       "picked": "{{picked}} of {{amount}} on receipts",
       "pickNone": "Type an amount for at least one receipt.",
+      "picksOverAmount": "The picks add up to more than the payment.",
       "noReceipts": "No receipt has anything left.",
       "save": "Record payment",
       "saved": "Payment recorded."

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { RowsSkeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { compareMoney } from '@/lib/suppliers'
+import { compareMoney } from '@/lib/money'
 import { dayLabel } from '@/lib/time'
 
 import { useOutstanding } from './accountHooks'
@@ -29,7 +29,7 @@ export function OutstandingReceipts({ supplierId }: { supplierId: string }) {
         <h2 id="outstanding" className="text-base font-bold">
           {t('suppliers.overview.outstanding')}
         </h2>
-        {list.data && compareMoney(list.data.meta.left, '0') > 0 && (
+        {list.data && compareMoney(list.data.meta.left, '0') === 1 && (
           <p className="text-sm text-muted-foreground">
             {t('suppliers.overview.leftTotal')}{' '}
             <Money value={list.data.meta.left} className="font-bold text-foreground" />
