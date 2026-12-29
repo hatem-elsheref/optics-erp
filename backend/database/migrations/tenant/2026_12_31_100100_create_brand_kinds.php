@@ -15,7 +15,9 @@ return new class extends Migration
 
     public function up(): void
     {
-        // The product kinds a brand is for: its picker on a frame lists frame brands only.
+        // The product kinds a brand is for: its picker on a frame lists frame brands only. MySQL commits the CREATE at
+        // once, so a run that failed in the backfill left the table without its migration row: start again from none.
+        Schema::dropIfExists('brand_kinds');
         Schema::create('brand_kinds', function (Blueprint $table): void {
             $table->foreignUlid('brand_id')->constrained()->cascadeOnDelete();
             $table->string('kind', 16);
@@ -28,17 +30,18 @@ return new class extends Migration
 
     /**
      * Each brand gets the kinds of the products already using it (archived ones too), so every product's brand still
-     * applies; a brand no product uses gets every kind, so nothing disappears from a picker. In batches of brands.
+     * applies; a brand no product uses gets every kind, so nothing disappears from a picker. In batches of brands, each
+     * safe to repeat (rows already there are kept, never doubled).
      */
     public function backfill(int $batch = 500): void
     {
         DB::table('brands')->select('id')->orderBy('id')->chunkById($batch, function (Collection $brands): void {
             $ids = $brands->pluck('id')->all();
-            DB::table('brand_kinds')->insertUsing(
+            DB::table('brand_kinds')->insertOrIgnoreUsing(
                 ['brand_id', 'kind'],
                 DB::table('products')->select('brand_id', 'kind')->distinct()->whereIn('brand_id', $ids),
             );
-            $used = DB::table('brand_kinds')->whereIn('brand_id', $ids)->distinct()->pluck('brand_id')->all();
+            $used = DB::table('products')->whereIn('brand_id', $ids)->distinct()->pluck('brand_id')->all();
             $rows = [];
 
             foreach (array_diff($ids, $used) as $id) {
@@ -48,7 +51,7 @@ return new class extends Migration
             }
 
             if ($rows !== []) {
-                DB::table('brand_kinds')->insert($rows);
+                DB::table('brand_kinds')->insertOrIgnore($rows);
             }
         });
     }

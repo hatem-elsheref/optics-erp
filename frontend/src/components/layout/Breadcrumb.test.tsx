@@ -16,9 +16,11 @@ function Titled({ title, parents }: { title?: string; parents?: Crumb[] }) {
   return null
 }
 
-const show = (route: string, page = <Titled />) =>
+const everything = () => true
+
+const show = (route: string, page = <Titled />, can: (permission: string) => boolean = everything) =>
   renderApp(
-    <AuthContext.Provider value={{ me: makeMe() } as unknown as Auth}>
+    <AuthContext.Provider value={{ me: makeMe(), can } as unknown as Auth}>
       <Breadcrumb />
       <Routes>
         <Route path="*" element={page} />
@@ -81,6 +83,23 @@ describe('breadcrumb', () => {
     expect(current().textContent).toBe(ar.nav.transfers)
   })
 
+  it('leaves out an outer screen the person may not open', () => {
+    show('/stock/transfers', <Titled />, (permission) => permission === 'stock.transfer')
+
+    expect(trail().queryByRole('link', { name: ar.nav.stock })).toBeNull()
+    expect(current().textContent).toBe(ar.nav.transfers)
+  })
+
+  it('on a phone gives the way back a finger-sized link with an arrow pointing back', async () => {
+    show('/suppliers/s1', <Titled title="مؤسسة النور" />)
+    const back = trail().getByRole('link', { name: ar.nav.suppliers })
+    expect(back.className.split(' ')).toEqual(expect.arrayContaining(['max-lg:min-h-10', 'max-lg:px-2']))
+    expect(back.querySelector('.lucide-chevron-right')).not.toBeNull()
+
+    await act(() => i18n.changeLanguage('en'))
+    expect(back.querySelector('.lucide-chevron-left')).not.toBeNull()
+  })
+
   it('links the screen even before the record has loaded its name', () => {
     show('/suppliers/s1', <Titled title={undefined} />)
 
@@ -90,7 +109,7 @@ describe('breadcrumb', () => {
 
   it('never shows a title given on another path', async () => {
     const { router } = renderApp(
-      <AuthContext.Provider value={{ me: makeMe() } as unknown as Auth}>
+      <AuthContext.Provider value={{ me: makeMe(), can: everything } as unknown as Auth}>
         <Breadcrumb />
         <Routes>
           <Route path="/suppliers/:id" element={<Titled title="مؤسسة النور" />} />
@@ -109,12 +128,14 @@ describe('breadcrumb', () => {
   it('points its separators the reading way', async () => {
     show('/suppliers/s1', <Titled title="مؤسسة النور" />)
     const nav = screen.getByRole('navigation', { name: ar.shell.breadcrumb })
-    expect(nav.querySelector('.lucide-chevron-left')).not.toBeNull()
-    expect(nav.querySelector('.lucide-chevron-right')).toBeNull()
+    // The separators only: the way back on a phone points the other way.
+    const separator = (name: string) => nav.querySelector(`li[aria-hidden] .lucide-chevron-${name}`)
+    expect(separator('left')).not.toBeNull()
+    expect(separator('right')).toBeNull()
 
     await act(() => i18n.changeLanguage('en'))
-    expect(nav.querySelector('.lucide-chevron-right')).not.toBeNull()
-    expect(nav.querySelector('.lucide-chevron-left')).toBeNull()
+    expect(separator('right')).not.toBeNull()
+    expect(separator('left')).toBeNull()
   })
 
   it('on a phone keeps only the last link and the page: the shop and outer steps hide below lg', () => {

@@ -180,7 +180,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `products.view`; one query: `Brand::withKinds()` reads them as a subquery, pinned in `BrandKindsTest`),
   `POST /api/brands {name, kinds[]}` (`products.manage`; the same name after Arabic folding is `unique`; `kinds`
   `required` ≥1, each a ProductKind, `distinct`), `PATCH /api/brands/{id} {kinds[]}` (`products.manage`, replaces them,
-  ≥1; same kinds records nothing). A brand is for one or more product kinds (`brand_kinds`, PK `brand_id, kind`;
+  ≥1; same kinds records nothing; an archived brand's kinds may change too: archiving hides it from pickers, its
+  products keep it; 7 queries, pinned). A brand is for one or more product kinds (`brand_kinds`, PK `brand_id, kind`;
   written only by `CreateBrand`/`UpdateBrandKinds`). Saving a product with a new brand or a new kind refuses a brand not
   for that kind: `brand_kind_mismatch` on `brand_id` (`Support\RequireBrandForKind`, under a shared lock on the brand
   row, which `UpdateBrandKinds` holds for update); other changes leave the brand alone, so removing a kind from a brand

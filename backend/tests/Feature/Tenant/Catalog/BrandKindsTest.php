@@ -11,6 +11,9 @@ use App\Modules\Catalog\Models\Product;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
+/** PATCH /api/brands/{id}: the branch twice, the bound brand, its locked read with kinds, delete, insert, audit. */
+const QUERIES_PATCH_BRAND = 7;
+
 const ALL_KINDS = ['frame', 'sunglasses', 'spectacle_lens', 'contact_lens', 'solution', 'accessory'];
 
 beforeEach(function () {
@@ -77,6 +80,28 @@ describe('the backfill', function () {
         expect(kindsOf($frames))->toBe(['frame', 'sunglasses'])
             ->and(kindsOf($lenses))->toBe(['contact_lens'])
             ->and(kindsOf($unused))->toBe(collect(ALL_KINDS)->sort()->values()->all());
+    });
+
+    it('ends with the same rows when run again, or after a run that stopped halfway', function () {
+        $frames = Brand::query()->create(['name' => 'Ray-Ban']);
+        $unused = Brand::query()->create(['name' => 'Nobody']);
+        backfillProduct(['kind' => 'frame', 'brand_id' => $frames->id]);
+        backfillProduct(['kind' => 'sunglasses', 'brand_id' => $frames->id]);
+        DB::table('brand_kinds')->delete();
+        $migration = require database_path('migrations/tenant/2026_12_31_100100_create_brand_kinds.php');
+        $rows = fn () => DB::table('brand_kinds')->orderBy('brand_id')->orderBy('kind')->get()
+            ->map(fn (object $row) => "{$row->brand_id}:{$row->kind}")->all();
+
+        $migration->backfill();
+        $once = $rows();
+        $migration->backfill();
+        expect($rows())->toBe($once);
+
+        // Halfway: some of each brand's rows written, the rest not.
+        DB::table('brand_kinds')->where('brand_id', $frames->id)->where('kind', 'sunglasses')->delete();
+        DB::table('brand_kinds')->where('brand_id', $unused->id)->whereIn('kind', ['solution', 'accessory'])->delete();
+        $migration->backfill(batch: 1);
+        expect($rows())->toBe($once)->and($once)->toHaveCount(2 + count(ALL_KINDS));
     });
 });
 
@@ -162,6 +187,20 @@ describe('changing kinds', function () {
             ->and($event->subject_id)->toBe($brand->id)
             ->and($event->data['before'])->toBe(['kinds' => ['frame']])
             ->and($event->data['after'])->toBe(['kinds' => ['frame', 'sunglasses']]);
+    });
+
+    it('changes them in a fixed number of queries', function () {
+        $this->actingAs(brandClerk(), 'sanctum');
+        $brand = brandOf('Ray-Ban', ['frame']);
+        brandWrite('PATCH', "/brands/{$brand->id}", ['kinds' => ['frame', 'sunglasses']])->assertOk();
+
+        DB::connection('tenant')->enableQueryLog();
+        DB::connection('tenant')->flushQueryLog();
+        brandWrite('PATCH', "/brands/{$brand->id}", ['kinds' => ALL_KINDS])->assertOk();
+        $queries = count(DB::connection('tenant')->getQueryLog());
+        DB::connection('tenant')->disableQueryLog();
+
+        expect($queries)->toBe(QUERIES_PATCH_BRAND);
     });
 
     it('records nothing when the kinds are the same', function () {

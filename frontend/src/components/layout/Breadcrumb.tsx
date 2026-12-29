@@ -3,7 +3,7 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 
-import { useAuth } from '@/lib/session'
+import { canAny, useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 import { usePageTitleOf, type Crumb } from './pageTitle'
@@ -12,22 +12,28 @@ import { screenOf } from './useScreens'
 
 const link =
   '-mx-1 block min-w-0 truncate rounded-md px-1 py-0.5 font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground'
+/** Below `lg` the last link is the only way back: a finger-sized target with an arrow pointing back. */
+const backLink = 'max-lg:-mx-2 max-lg:flex max-lg:min-h-10 max-lg:items-center max-lg:gap-1 max-lg:px-2'
 
 /**
  * Where you are, as a trail: the shop (home), any screen this one sits in, the screen, the steps a page named, then the
  * page itself (`usePageTitle`). Every step but the last links. Below `lg` (no sidebar) only the last link and the page show.
+ * An outer screen the person may not open is left out (it would only lead to "forbidden").
  */
 export function Breadcrumb() {
   const { t, i18n } = useTranslation()
   const { pathname } = useLocation()
-  const { me } = useAuth()
+  const { me, can } = useAuth()
   const page = usePageTitleOf(pathname)
   const screen = screenOf(pathname)
-  const Separator = i18n.dir() === 'rtl' ? ChevronLeftIcon : ChevronRightIcon
+  const rtl = i18n.dir() === 'rtl'
+  const Separator = rtl ? ChevronLeftIcon : ChevronRightIcon
+  const Back = rtl ? ChevronRightIcon : ChevronLeftIcon
 
   const outer = screen
     ? Object.values(screens)
         .filter(({ path }) => path !== '/' && path !== screen.path && screen.path.startsWith(`${path}/`))
+        .filter(({ permission }) => permission === null || canAny(can, permission))
         .sort((a, b) => a.path.length - b.path.length)
     : []
   const steps: Crumb[] = [
@@ -52,7 +58,7 @@ export function Breadcrumb() {
           )}
         </li>
         {steps.map((step, at) => (
-          <Fragment key={step.to}>
+          <Fragment key={`${at}:${step.to}`}>
             <Chevron icon={Separator} className="max-lg:hidden" />
             <li
               className={cn(
@@ -61,7 +67,8 @@ export function Breadcrumb() {
                 at === shown && 'max-w-[45%] shrink-0',
               )}
             >
-              <Link to={step.to} className={link}>
+              <Link to={step.to} className={cn(link, at === shown && backLink)}>
+                {at === shown && <Back aria-hidden className="size-4 shrink-0 lg:hidden" />}
                 <span dir="auto" className="block truncate">
                   {step.label}
                 </span>

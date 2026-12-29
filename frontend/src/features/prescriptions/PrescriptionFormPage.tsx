@@ -51,7 +51,7 @@ function Waiting({ queries }: { queries: { error: unknown; isError: boolean; ref
 
 /** The trail's step back to the customer, once their name is here. */
 const toCustomer = (customer: CustomerBrief | undefined) =>
-  customer ? [{ label: customer.name, to: `${screens.customers.path}/${customer.id}` }] : []
+  customer ? [{ label: customer.name, to: `${screens.customers.path}/${customer.id}?tab=prescriptions` }] : []
 
 /**
  * The form, once there is a shop to record it in. While the active branch is a warehouse it says so and follows the
