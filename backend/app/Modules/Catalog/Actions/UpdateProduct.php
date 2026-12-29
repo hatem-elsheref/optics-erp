@@ -11,6 +11,7 @@ use App\Modules\Catalog\Enums\ProductKind;
 use App\Modules\Catalog\Enums\StockMode;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Support\ProductAudit;
+use App\Modules\Catalog\Support\RequireBrandForKind;
 use App\Shared\Http\ApiError;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,7 @@ final class UpdateProduct
 
             $this->refuseOtherKinds($product, $data);
             $product->clearOtherKinds();
+            RequireBrandForKind::check($product);
             $product->save();
             $after = ProductAudit::values($product);
             $changed = array_values(array_filter(ProductData::FIELDS, fn (string $field) => $before[$field] !== $after[$field]));

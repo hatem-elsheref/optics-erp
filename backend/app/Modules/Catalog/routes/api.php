@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 | Middleware:  api, tenant (see Catalog\Provider), staff
 | Branch:      the catalog is shop-wide. X-Branch-Id is optional on reads (it is whose stock a row shows) and needed
 |              on writes (the audit trail's)
-| Path IDs:    ULID ({product}, {variant})
+| Path IDs:    ULID ({brand}, {product}, {variant})
 |
 | Spec:        docs/superpowers/specs/2026-12-28-phase-2-catalog-stock-suppliers-design.md §7, §10, §15, §16
 |
@@ -28,7 +28,7 @@ Route::middleware('staff')->group(function (): void {
     /*
     |----- Reads — START ----------------------------------------------------
     |
-    | GET /brands?q=            Every brand (products.view)
+    | GET /brands?q=&kind=      Every brand with its kinds; with kind, those for it (products.view)
     | GET /products             Paged list and search (q, kind, brand_id, stock, archived, page, per_page) (products.view)
     | GET /products/{product}   Show, with the variants (products.view)
     | GET /variants?ids=a,b     These variants (at most 200), each with its product, for labels (products.view)
@@ -49,7 +49,8 @@ Route::middleware('staff')->group(function (): void {
     /*
     |----- Writes — START (products.manage) ---------------------------------
     |
-    | POST  /brands                       Add a brand
+    | POST  /brands                       Add a brand {name, kinds[]}
+    | PATCH /brands/{brand}               Replace its kinds {kinds[]}
     | POST  /products                     Add a product
     | PATCH /products/{product}           Change the fields sent
     | POST  /products/{product}/archive   Hide from the list
@@ -61,6 +62,7 @@ Route::middleware('staff')->group(function (): void {
     */
     Route::middleware('branch')->group(function (): void {
         Route::post('brands', [BrandController::class, 'store'])->name('brands.store');
+        Route::patch('brands/{brand}', [BrandController::class, 'update'])->name('brands.update');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');
         Route::patch('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('products/{product}/archive', [ProductArchiveController::class, 'archive'])->name('products.archive');

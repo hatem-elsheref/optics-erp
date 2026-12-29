@@ -9,6 +9,7 @@ use App\Modules\Audit\Data\AuditEntry;
 use App\Modules\Catalog\Data\ProductData;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Support\ProductAudit;
+use App\Modules\Catalog\Support\RequireBrandForKind;
 use App\Shared\Documents\AllocateDocumentNumber;
 use App\Shared\Documents\DocumentNumber;
 use Carbon\CarbonImmutable;
@@ -30,6 +31,7 @@ final class CreateProduct
             // Built inside: a retried attempt must insert afresh.
             $product = new Product($data->values);
             $product->clearOtherKinds();
+            RequireBrandForKind::check($product);
             $product->code = DocumentNumber::product($today->year, $this->numbers->handle('product', $today, shopWide: true));
             $product->save();
 

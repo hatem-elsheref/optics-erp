@@ -10,6 +10,7 @@ use App\Modules\Catalog\Models\Brand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -46,8 +47,9 @@ describe('brands', function () {
     it('adds and lists brands, searching however Arabic is written', function () {
         $this->actingAs(catalogClerk(), 'sanctum');
 
-        catalogWrite('POST', '/brands', ['name' => 'أوبتيكا'])->assertCreated()->assertJsonPath('data.name', 'أوبتيكا');
-        catalogWrite('POST', '/brands', ['name' => 'Ray-Ban'])->assertCreated();
+        catalogWrite('POST', '/brands', ['name' => 'أوبتيكا', 'kinds' => ['frame']])->assertCreated()
+            ->assertJsonPath('data.name', 'أوبتيكا');
+        catalogWrite('POST', '/brands', ['name' => 'Ray-Ban', 'kinds' => ['frame']])->assertCreated();
 
         $this->getJson($this->tenantUrl('/api/brands'))->assertOk()->assertJsonCount(2, 'data');
         $this->getJson($this->tenantUrl('/api/brands?q=اوبتيكا'))->assertOk()
@@ -59,28 +61,31 @@ describe('brands', function () {
 
     it('refuses a name that only differs in how it is written', function (string $second) {
         $this->actingAs(catalogClerk(), 'sanctum');
-        catalogWrite('POST', '/brands', ['name' => 'أوبتيكا'])->assertCreated();
+        catalogWrite('POST', '/brands', ['name' => 'أوبتيكا', 'kinds' => ['frame']])->assertCreated();
 
-        catalogWrite('POST', '/brands', ['name' => $second])->assertUnprocessable()->assertJsonPath('errors.name.0.code', 'unique');
+        catalogWrite('POST', '/brands', ['name' => $second, 'kinds' => ['frame']])->assertUnprocessable()
+            ->assertJsonPath('errors.name.0.code', 'unique');
     })->with(['أوبتيكا', 'اوبتيكا', 'أُوبتيكا']);
 
     it('needs a name with letters in it', function (string $name) {
         $this->actingAs(catalogClerk(), 'sanctum');
 
-        catalogWrite('POST', '/brands', ['name' => $name])->assertUnprocessable()->assertJsonPath('errors.name.0.code', 'required');
+        catalogWrite('POST', '/brands', ['name' => $name, 'kinds' => ['frame']])->assertUnprocessable()
+            ->assertJsonPath('errors.name.0.code', 'required');
     })->with(['', 'ــــ']);
 
     it('lets a viewer list but not add', function () {
         $this->actingAs(catalogClerk(['products.view']), 'sanctum');
 
         $this->getJson($this->tenantUrl('/api/brands'))->assertOk();
-        catalogWrite('POST', '/brands', ['name' => 'X'])->assertForbidden();
+        catalogWrite('POST', '/brands', ['name' => 'X', 'kinds' => ['frame']])->assertForbidden();
     });
 });
 
 it('creates a frame numbered in the Cairo year and records it', function () {
     $this->actingAs(catalogClerk(), 'sanctum');
     $brand = Brand::query()->create(['name' => 'Ray-Ban']);
+    DB::table('brand_kinds')->insert(['brand_id' => $brand->id, 'kind' => 'frame']);
 
     $response = createProduct([
         'brand_id' => $brand->id, 'material' => 'tr90', 'rim' => 'full', 'gender' => 'unisex', 'reorder_point' => 2,
@@ -280,6 +285,6 @@ it('needs the active branch for writes', function () {
 
     $this->postJson($this->tenantUrl('/api/products'), ['kind' => 'frame', 'name' => 'X', 'price' => '1'])
         ->assertUnprocessable()->assertJsonPath('errors.branch.0.code', 'branch_required');
-    $this->postJson($this->tenantUrl('/api/brands'), ['name' => 'X'])
+    $this->postJson($this->tenantUrl('/api/brands'), ['name' => 'X', 'kinds' => ['frame']])
         ->assertUnprocessable()->assertJsonPath('errors.branch.0.code', 'branch_required');
 });

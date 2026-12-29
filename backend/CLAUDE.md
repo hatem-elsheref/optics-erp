@@ -45,7 +45,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `cheque_fields_required` (`cheque_no` / `cheque_due_on`), `return_before_receipt` (`params.date` = the receipt's
   date; a linked return dated before it, field `returned_on`), `same_branch` and `branch_inactive` (field
   `to_branch_id`), `not_in_transit` (field `transfer`), `cost_exceeds_stock_value` (`params.max`, `lines.<i>.unit_cost`:
-  an unlinked return's typed cost would take out more than the level is worth).
+  an unlinked return's typed cost would take out more than the level is worth), `brand_kind_mismatch` (field `brand_id`:
+  the brand is not for the product's kind).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -175,8 +176,16 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   resets: allocate on a fixed date), `adjustment` `ADJ-<BRANCH>-2027-000001`.
 - Optical ranges, steps and places: `App\Shared\Optics\OpticalRanges` (prescriptions' `OpticalRules` uses it).
 - API (`staff`; `X-Branch-Id` optional on reads — it is whose stock is shown — and required on writes):
-  `GET /api/brands?q=` (all, by name; `products.view`), `POST /api/brands {name}` (`products.manage`; the same name
-  after Arabic folding is `unique`). `GET /api/products` (`q, kind, brand_id, stock=in|low|out, archived, page,
+  `GET /api/brands?q=&kind=` (all, by name, each with `kinds[]` in ProductKind order; with `kind` only those for it;
+  `products.view`; one query: `Brand::withKinds()` reads them as a subquery, pinned in `BrandKindsTest`),
+  `POST /api/brands {name, kinds[]}` (`products.manage`; the same name after Arabic folding is `unique`; `kinds`
+  `required` ≥1, each a ProductKind, `distinct`), `PATCH /api/brands/{id} {kinds[]}` (`products.manage`, replaces them,
+  ≥1; same kinds records nothing). A brand is for one or more product kinds (`brand_kinds`, PK `brand_id, kind`;
+  written only by `CreateBrand`/`UpdateBrandKinds`). Saving a product with a new brand or a new kind refuses a brand not
+  for that kind: `brand_kind_mismatch` on `brand_id` (`Support\RequireBrandForKind`, under a shared lock on the brand
+  row, which `UpdateBrandKinds` holds for update); other changes leave the brand alone, so removing a kind from a brand
+  never blocks editing a product that carries it. The migration gave each existing brand the kinds of the products
+  using it, and an unused brand every kind. `GET /api/products` (`q, kind, brand_id, stock=in|low|out, archived, page,
   per_page`): `q` = barcode (digits only as typed; `Ean13::normalise`) or SKU exactly, product code prefix, folded
   name; ranked in that order, then newest. `POST /api/products`, `GET|PATCH /api/products/{id}`,
   `POST /api/products/{id}/archive|restore` (`products.manage`); show and writes answer with `variants[]`
@@ -208,7 +217,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   value. With `X-Branch-Id`, each of the product's `variants[]` (show and writes) also has `quantity_here`,
   `stock_status` (as `GET /api/stock` counts them) and `location_here` (its shelf there, or null); without it the keys
   are absent. Lookup and show stay at 5 queries (`ShelfLocationTest`).
-- Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
+- Audit: `brand.created {kinds}`, `brand.updated {before: {kinds}, after: {kinds}}`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
   `variants.generated {count}` (subject the product), `barcodes.generated {count}`.
 
 ## Stock
