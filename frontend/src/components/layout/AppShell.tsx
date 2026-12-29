@@ -3,24 +3,30 @@ import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 
+import { Deferred } from '@/components/Deferred'
+import { lazyNamed } from '@/lib/lazyNamed'
+
 import { useDocumentTitle } from '@/lib/documentTitle'
 import { useThemedFavicon } from '@/lib/favicon'
 import { pageEnter } from '@/lib/motion'
 import { useAuth } from '@/lib/session'
 import { useDesktop } from '@/lib/useMediaQuery'
+import { useOpenedOnce } from '@/lib/useOpenedOnce'
 
 import { BottomNav } from './BottomNav'
-import { CommandPalette } from './CommandPalette'
 import { DesktopSidebar } from './DesktopSidebar'
 import { Header } from './Header'
-import { MoreSheet } from './MoreSheet'
 import { OfflineBanner } from './OfflineBanner'
 import { ScreenBoundary } from './ScreenBoundary'
-import { ShortcutsDialog } from './ShortcutsDialog'
 import { ScreenLoading, TopProgress } from './TopProgress'
 import { SuspendedBanner } from './SuspendedBanner'
 import { screenOf } from './useScreens'
 import { useShortcuts } from './useShortcuts'
+
+// Opened on demand: not in what the first screen downloads.
+const CommandPalette = lazyNamed(() => import('./CommandPalette'), 'CommandPalette')
+const MoreSheet = lazyNamed(() => import('./MoreSheet'), 'MoreSheet')
+const ShortcutsDialog = lazyNamed(() => import('./ShortcutsDialog'), 'ShortcutsDialog')
 
 /**
  * Layout route around every signed-in screen. Desktop: the sidebar beside the page. Phone and tablet (< lg): one way
@@ -35,6 +41,9 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const { me } = useAuth()
+  const palette = useOpenedOnce(paletteOpen)
+  const more = useOpenedOnce(moreOpen)
+  const help = useOpenedOnce(helpOpen)
   const screen = screenOf(pathname)
   useDocumentTitle(screen ? t(screen.label) : null, me.tenant.name)
   useThemedFavicon()
@@ -74,14 +83,23 @@ export function AppShell() {
         </main>
       </div>
 
-      {!desktop && (
-        <>
-          <BottomNav onMore={() => setMoreOpen(true)} />
+      {!desktop && <BottomNav onMore={() => setMoreOpen(true)} />}
+      {/* Each in its own boundary: the first opening of one does not blank another. */}
+      {!desktop && more && (
+        <Deferred>
           <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
-        </>
+        </Deferred>
       )}
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onShortcuts={() => setHelpOpen(true)} />
-      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      {palette && (
+        <Deferred>
+          <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onShortcuts={() => setHelpOpen(true)} />
+        </Deferred>
+      )}
+      {help && (
+        <Deferred>
+          <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+        </Deferred>
+      )}
     </div>
   )
 }

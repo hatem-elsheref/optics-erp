@@ -5,10 +5,16 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { resetHttpState } from '@/api/http'
 import i18n from '@/i18n'
+import ar from '@/i18n/ar.json'
+import en from '@/i18n/en.json'
 import { syncAppearance } from '@/lib/appearance'
 import { branchStore } from '@/lib/branchStore'
 
 import { server } from './server'
+
+// Both languages at once, so that a test never waits for a translations file.
+i18n.addResourceBundle('ar', 'translation', ar)
+i18n.addResourceBundle('en', 'translation', en)
 
 // Motion is checked by its own test (reduced motion); elsewhere it would only make the tests wait.
 MotionGlobalConfig.skipAnimations = true

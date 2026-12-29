@@ -3,19 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { errorMessage } from '@/api/errors'
-import { ApiError } from '@/api/http'
 import { latinDigits, normaliseScan } from '@/lib/barcode'
 import { useActiveBranch } from '@/lib/useActiveBranch'
-import {
-  lookupBarcode,
-  useProductSearch,
-  variantName,
-  variantsOf,
-  type FoundProduct,
-  type VariantLookup,
-} from '@/lib/variants'
+import { useProductSearch, variantName, variantsOf, type FoundProduct, type VariantLookup } from '@/lib/variants'
 
 import type { ScanRow } from './ScanResults'
+import { useScanQueue } from './useScanQueue'
 
 /** How long typing pauses before products are searched. */
 const DELAY = 300
@@ -33,31 +26,17 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   const [variants, setVariants] = useState<VariantLookup[] | null>(null)
   const [active, setActive] = useState(0)
   const [problem, setProblem] = useState('')
-  const [pending, setPending] = useState(0)
   // A pick by name still waiting for its variants, and still wanted.
   const [choosing, setChoosing] = useState(false)
   const found = useProductSearch(query, branchId)
 
-  // Scans keep coming while earlier ones are looked up: each is added, in the order scanned, by the parent's latest.
-  const add = useRef(onAdd)
-  const queue = useRef(Promise.resolve())
-  const mounted = useRef(true)
+  const { add, mounted, pending, lookUp } = useScanQueue(onAdd, branchId, setProblem)
   // A pick waits for the product's variants. Its answer counts only if nothing was typed, scanned or closed meanwhile
   // (`turn` moved on), and no second pick is taken while it is on its way.
   const turn = useRef(0)
   const picking = useRef<number | null>(null)
-  useEffect(() => {
-    add.current = onAdd
-  })
   // The field takes the focus as the screen opens: the scanner types into whatever has it.
   useEffect(() => input.current?.focus({ preventScroll: true }), [])
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
   useEffect(() => {
     const words = text.trim()
     if (looksLikeCode(words)) return
@@ -84,25 +63,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
     setText('')
     close()
     setProblem('')
-    setPending((count) => count + 1)
-    // Handled from the start: an answer that waits its turn is never an unhandled rejection.
-    const answer = lookupBarcode(barcode, branchId).then(
-      ({ data }) =>
-        () =>
-          add.current(data),
-      (error: unknown) => () => {
-        if (error instanceof ApiError && error.status === 404) setProblem(`${t('scan.notFound')}: ${barcode}`)
-        else toast.error(errorMessage(error))
-      },
-    )
-    queue.current = queue.current
-      .then(() => answer)
-      .then((apply) => {
-        if (mounted.current) apply()
-      })
-      // A parent that throws must not stop the scans after it.
-      .catch((error: unknown) => void toast.error(errorMessage(error)))
-      .finally(() => setPending((count) => count - 1))
+    lookUp(barcode)
   }
 
   const choose = async (product: FoundProduct) => {

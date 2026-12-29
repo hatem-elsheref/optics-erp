@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { CloudOffIcon } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { onPasswordChangeRequired, onTenantSuspended, onUnauthorized } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
+import { Deferred } from '@/components/Deferred'
+import { lazyNamed } from '@/lib/lazyNamed'
 import { Loader } from '@/components/Loader'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -17,9 +19,7 @@ import { AuthProvider } from './AuthProvider'
 import { CHANGE_PASSWORD_PATH, localPath } from './localPath'
 
 // With the dialog library: wanted only once a session has ended.
-const SessionExpiredDialog = lazy(async () => ({
-  default: (await import('./SessionExpiredDialog')).SessionExpiredDialog,
-}))
+const SessionExpiredDialog = lazyNamed(() => import('./SessionExpiredDialog'), 'SessionExpiredDialog')
 
 /**
  * Layout route of everything behind sign-in. The one place that listens for 401, 402 and 403
@@ -68,9 +68,9 @@ export function RequireAuth() {
       <AuthProvider me={me.data} writeRefused={writeRefused}>
         <Outlet />
         {expired && (
-          <Suspense fallback={null}>
+          <Deferred>
             <SessionExpiredDialog onSignIn={() => endSession(pathname + search + hash)} />
-          </Suspense>
+          </Deferred>
         )}
       </AuthProvider>
     )

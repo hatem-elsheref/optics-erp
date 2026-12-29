@@ -1,75 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftIcon, BellIcon, ShieldAlertIcon } from 'lucide-react'
+import { ArrowLeftIcon, BellIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { errorMessage } from '@/api/errors'
-import { queryKeys } from '@/api/queryKeys'
+import { Deferred } from '@/components/Deferred'
+import { lazyNamed } from '@/lib/lazyNamed'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { RowsSkeleton } from '@/components/ui/skeleton'
 import { Hint } from '@/components/ui/tooltip'
-import { eventName, listAuditEvents, type AuditEvent } from '@/lib/audit'
 import { useAuth } from '@/lib/session'
-import { RelativeTime } from '@/components/RelativeTime'
-import { cn } from '@/lib/utils'
 
 import { screens } from './screens'
 
-const SHOWN = 6
-
-function EventRow({ event }: { event: AuditEvent }) {
-  const { t } = useTranslation()
-  const failed = event.event === 'auth.login_failed'
-  return (
-    <li className="flex items-start gap-3 px-4 py-3">
-      <span
-        className={cn(
-          'mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg',
-          failed ? 'bg-warning/12 text-warning' : 'bg-muted text-muted-foreground',
-        )}
-      >
-        {failed ? (
-          <ShieldAlertIcon aria-hidden className="size-4" />
-        ) : (
-          <span aria-hidden className="size-1.5 rounded-full bg-current" />
-        )}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{eventName(t, event.event)}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {[event.actor_name, event.subject_label].filter(Boolean).join(' · ') || '—'}
-        </p>
-      </div>
-      <RelativeTime at={event.occurred_at} className="shrink-0 text-xs text-muted-foreground" />
-    </li>
-  )
-}
-
-function Latest() {
-  const { t } = useTranslation()
-  // Fetched when the panel opens, and fresh each time: every write anywhere adds to the trail.
-  const latest = useQuery({
-    queryKey: queryKeys.auditEvents.list({ latest: true }),
-    queryFn: ({ signal }) => listAuditEvents({ per_page: 10 }, signal),
-    select: (page) => page.data.slice(0, SHOWN),
-    refetchOnMount: 'always',
-  })
-
-  if (latest.isPending) return <RowsSkeleton rows={4} rowClass="h-10" />
-  if (latest.isError) return <EmptyState bare tone="danger" title={errorMessage(latest.error)} />
-  if (latest.data.length === 0)
-    return <EmptyState bare icon={BellIcon} title={t('alerts.none')} description={t('alerts.noneHint')} />
-  return (
-    <ul className="-mx-4 -my-3 divide-y">
-      {latest.data.map((event) => (
-        <EventRow key={event.id} event={event} />
-      ))}
-    </ul>
-  )
-}
+// The panel's content, fetched when the bell is first opened.
+const Latest = lazyNamed(() => import('./AlertsLatest'), 'Latest')
 
 /**
  * The bell: the shop's latest activity for whoever may read the trail, else a calm empty panel. No counts are
@@ -96,7 +42,13 @@ export function AlertsBell() {
           <p className="text-xs text-muted-foreground">{t('alerts.sub')}</p>
         </div>
         <div className="max-h-[min(24rem,60dvh)] overflow-y-auto px-4 py-3">
-          {allowed ? <Latest /> : <EmptyState bare icon={BellIcon} title={t('alerts.noAccess')} />}
+          {allowed ? (
+            <Deferred fallback={<RowsSkeleton rows={4} rowClass="h-10" />}>
+              <Latest />
+            </Deferred>
+          ) : (
+            <EmptyState bare icon={BellIcon} title={t('alerts.noAccess')} />
+          )}
         </div>
         {allowed && (
           <div className="border-t p-2">

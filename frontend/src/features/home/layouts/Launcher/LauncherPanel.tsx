@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { useScreens } from '@/components/layout/useScreens'
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandList, Kbd } from '@/components/ui/command'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandList } from '@/components/ui/command'
+import { Kbd } from '@/components/ui/kbd'
 import { useDesktop } from '@/lib/useMediaQuery'
 
 import type { Dashboard } from '../../api'

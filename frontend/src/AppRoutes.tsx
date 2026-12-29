@@ -7,10 +7,13 @@ import { ScreenBoundary } from '@/components/layout/ScreenBoundary'
 import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
 import { CHANGE_PASSWORD_PATH } from '@/features/auth/localPath'
-import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 
-// Signing in is all the first file carries: the shell, the home page and every other screen load on first visit.
+// No screen is in the first file: each loads on first visit. Arriving at the sign-in page, its file is asked for at
+// once, beside the first one's, so that it does not wait for the app to start.
+const loginPage = () => import('@/features/auth/LoginPage')
+if (window.location.pathname === '/login') void loginPage()
+const LoginPage = lazy(async () => ({ default: (await loginPage()).LoginPage }))
 const AppShell = lazy(async () => ({ default: (await import('@/components/layout/AppShell')).AppShell }))
 const HomePage = lazy(async () => ({ default: (await import('@/features/home/HomePage')).HomePage }))
 const ForgotPasswordPage = lazy(async () => ({
@@ -82,7 +85,7 @@ const alone = (screen: ReactNode) => (
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
+      <Route path="/login" element={alone(<LoginPage />)} />
       <Route path="/forgot-password" element={alone(<ForgotPasswordPage />)} />
       <Route element={<RequireAuth />}>
         {/* Outside the shell: nothing else is reachable until a temporary password is replaced. */}

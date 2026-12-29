@@ -65,16 +65,3 @@ export function CommandItem({ className, ...props }: ComponentProps<typeof Comma
 export function CommandSeparator({ className, ...props }: ComponentProps<typeof CommandPrimitive.Separator>) {
   return <CommandPrimitive.Separator className={cn('-mx-2 my-1 h-px bg-border', className)} {...props} />
 }
-
-export function Kbd({ className, ...props }: ComponentProps<'kbd'>) {
-  return (
-    <kbd
-      dir="ltr"
-      className={cn(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-b-2 bg-muted px-1 font-sans text-[0.6875rem] font-medium text-muted-foreground',
-        className,
-      )}
-      {...props}
-    />
-  )
-}

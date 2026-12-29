@@ -1,24 +1,31 @@
 import { motion } from 'motion/react'
 import type { ComponentType } from 'react'
 
+import { Deferred } from '@/components/Deferred'
+import { lazyNamed } from '@/lib/lazyNamed'
+import { Loader } from '@/components/Loader'
+
 import { useAppearance, type HomeLayout } from '@/lib/appearance'
 import { appear } from '@/lib/motion'
 
 import type { Dashboard } from './api'
 import { useDashboard } from './hooks'
-import { BranchesLayout, BranchesSkeleton } from './layouts/Branches/BranchesLayout'
-import { BriefLayout, BriefSkeleton } from './layouts/Brief/BriefLayout'
-import { ClassicLayout } from './layouts/Classic/ClassicLayout'
-import { LauncherLayout, LauncherSkeleton } from './layouts/Launcher/LauncherLayout'
-import { TimelineLayout, TimelineSkeleton } from './layouts/Timeline/TimelineLayout'
 import { HomeError } from './shared/HomeError'
 
+// Only the layout this device chose is downloaded, its skeleton with it.
+const branches = () => import('./layouts/Branches/BranchesLayout')
+const brief = () => import('./layouts/Brief/BriefLayout')
+const classic = () => import('./layouts/Classic/ClassicLayout')
+const launcher = () => import('./layouts/Launcher/LauncherLayout')
+const timeline = () => import('./layouts/Timeline/TimelineLayout')
+// One component for both, so its header (and the add-staff link in it) is not replaced when the data comes.
+const ClassicLayout = lazyNamed(classic, 'ClassicLayout')
+
 const LAYOUTS: Record<HomeLayout, { View: ComponentType<{ data: Dashboard }>; Skeleton: ComponentType }> = {
-  brief: { View: BriefLayout, Skeleton: BriefSkeleton },
-  timeline: { View: TimelineLayout, Skeleton: TimelineSkeleton },
-  launcher: { View: LauncherLayout, Skeleton: LauncherSkeleton },
-  branches: { View: BranchesLayout, Skeleton: BranchesSkeleton },
-  // One component for both, so its header (and the add-staff link in it) is not replaced when the data comes.
+  brief: { View: lazyNamed(brief, 'BriefLayout'), Skeleton: lazyNamed(brief, 'BriefSkeleton') },
+  timeline: { View: lazyNamed(timeline, 'TimelineLayout'), Skeleton: lazyNamed(timeline, 'TimelineSkeleton') },
+  launcher: { View: lazyNamed(launcher, 'LauncherLayout'), Skeleton: lazyNamed(launcher, 'LauncherSkeleton') },
+  branches: { View: lazyNamed(branches, 'BranchesLayout'), Skeleton: lazyNamed(branches, 'BranchesSkeleton') },
   classic: { View: ClassicLayout, Skeleton: ClassicLayout },
 }
 
@@ -35,7 +42,9 @@ export function HomePage() {
   if (dashboard.isError && !dashboard.data) return <HomeError dashboard={dashboard} />
   return (
     <motion.div key={homeLayout} {...appear}>
-      {dashboard.data ? <View data={dashboard.data} /> : <Skeleton />}
+      <Deferred fallback={<Loader size="sm" />}>
+        {dashboard.data ? <View data={dashboard.data} /> : <Skeleton />}
+      </Deferred>
     </motion.div>
   )
 }

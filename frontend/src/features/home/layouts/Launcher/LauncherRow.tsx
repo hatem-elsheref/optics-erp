@@ -1,4 +1,5 @@
-import { CommandItem, Kbd } from '@/components/ui/command'
+import { CommandItem } from '@/components/ui/command'
+import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
 
 import type { LauncherItem } from './useLauncherItems'

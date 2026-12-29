@@ -62,11 +62,14 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   page of its domain with `patchPages` (`@/lib/patchPages`).
 - `ScreenBoundary` in `AppShell` catches a screen that throws or fails to load; screens need no boundary of their own.
 - A paged list adds `{ paged: true, ...request }` to its key.
-- Bundle: only signing in is loaded up front. `AppShell`, the home page and every other screen are `lazy()`; outside
-  the shell wrap one in `alone()` (its wait and its failure page). Keep the login path free of the shell, motion
-  animations and dialogs. `vite.config.ts` splits the first load's libraries into vendor chunks (`codeSplitting`,
-  `$initial` only). Login downloads 815 kB raw (258 kB gzip), the entry itself 101 kB; most of the rest is React, the
-  router, zod + react-hook-form, i18next and `ar.json`.
+- Bundle: the first file carries no screen. Every screen is `lazy()` (the sign-in page's file is asked for at once on
+  `/login`); outside the shell wrap one in `alone()` (its wait and its failure page). What is not on the first paint (a
+  dialog, a sheet, a panel, a home layout not chosen) is `lazyNamed()` (`@/lib/lazyNamed`) inside `<Deferred>`, and a
+  dialog that animates closed is drawn from `useOpenedOnce(open)`. Keep shared bits out of heavy files (`Kbd` is not in
+  `ui/command`, which is cmdk). Only the language in use is downloaded (`src/i18n`; no fallback language; tests add
+  both in `setup.ts`). `vite.config.ts` splits the first load's libraries into vendor chunks (`$initial` only).
+  JS downloaded, raw / gzip, translations included: login 819 / 263 kB, home 920 / 310 kB (from 1,182 / 368). React,
+  router, query, i18next and `ar.json` are 485 kB of it.
 - Admin screens are `lazy()` in `src/AppRoutes.tsx` (`AppShell` holds the `Suspense`). Permissions: `useAuth().can()`
   from `@/lib/session`, `<RequirePermission>` from `@/components/RequirePermission`
   (a list of permissions means any one of them).

@@ -13,16 +13,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  Kbd,
-} from '@/components/ui/command'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { DialogOverlay } from '@/components/ui/dialog'
+import { Kbd } from '@/components/ui/kbd'
 import { useAuth } from '@/lib/session'
 import { toggleTheme, useTheme } from '@/lib/theme'
 import { useLanguageSwitch } from '@/lib/useLanguageSwitch'

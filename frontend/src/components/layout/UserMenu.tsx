@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/lib/session'
-import { Kbd } from '@/components/ui/command'
+import { Kbd } from '@/components/ui/kbd'
 import { setAppearance, useAppearance, type Mode } from '@/lib/appearance'
 import { useLogout } from '@/lib/useSignOut'
 import { roleLabel } from '@/lib/roles'

@@ -1,8 +1,6 @@
 import i18n, { type BackendModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-import ar from './ar.json'
-
 export type Language = 'ar' | 'en'
 
 const STORAGE_KEY = 'optics.lang'
@@ -17,41 +15,41 @@ function initialLanguage(): Language {
   }
 }
 
-/** Keeps <html lang dir> (so Tailwind's logical utilities and Radix flip together) and the tab title in step. */
+/** Keeps <html lang dir> (so Tailwind's logical utilities and Radix flip together) in step. */
 function applyDocument(language: string) {
   document.documentElement.lang = language
   document.documentElement.dir = directionOf(language)
-  document.title = i18n.t('app.name')
+  document.title = i18n.exists('app.name') ? i18n.t('app.name') : document.title
 }
 
-/** Arabic is in the first file the browser loads; English comes when somebody picks it. */
+/** Only the language in use is downloaded; the other comes when somebody picks it. */
 const loadLanguage: BackendModule = {
   type: 'backend',
   init: () => {},
   read: (language, _namespace, done) => {
-    if (language !== 'en') return done(null, {})
-    import('./en.json').then(
-      (file) => done(null, file.default),
+    const file = language === 'en' ? import('./en.json') : import('./ar.json')
+    file.then(
+      ({ default: words }) => done(null, words),
       (error: Error) => done(error, false),
     )
   },
 }
 
-/** Ready to draw: at once in Arabic, after its file has come in English. */
+/** Ready to draw once the language's file has come. */
 export const languageReady = i18n
   .use(loadLanguage)
   .use(initReactI18next)
   .init({
-    resources: { ar: { translation: ar } },
-    partialBundledLanguages: true,
     initAsync: false,
     lng: initialLanguage(),
     supportedLngs: ['ar', 'en'],
-    fallbackLng: 'ar',
+    // A fallback would download the other language too; `i18n.test.ts` holds both to the same keys.
+    fallbackLng: false,
     interpolation: { escapeValue: false },
   })
+  .then(() => applyDocument(i18n.language))
 
-applyDocument(i18n.language)
+applyDocument(initialLanguage())
 
 i18n.on('languageChanged', (language) => {
   applyDocument(language)
