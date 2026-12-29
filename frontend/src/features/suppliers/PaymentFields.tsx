@@ -48,7 +48,7 @@ export function PaymentFields({ form }: Props) {
                   onChange={field.onChange}
                   options={PAYMENT_METHODS.map((value) => ({
                     value,
-                    label: t(`suppliers.payments.methods.${value}`),
+                    label: t(`paymentMethods.${value}`),
                   }))}
                 />
               )}

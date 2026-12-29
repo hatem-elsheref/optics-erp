@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import { toast } from 'sonner'
 
 import ar from './ar.json'
+import { featureWordsIn } from './features'
 
 export type Language = 'ar' | 'en'
 
@@ -46,12 +47,16 @@ i18n.on('languageChanged', (language) => {
   }
 })
 
+/** Languages whose first-load words are here (a feature's words may come into a bundle before them). */
+const ready = new Set<Language>(['ar'])
+
 /** Whether the language's words are here, fetching them if need be. */
 async function loadWords(language: Language) {
-  if (i18n.hasResourceBundle(language, 'translation')) return true
+  if (ready.has(language)) return true
   try {
     const { default: words } = await import('./en.json')
-    i18n.addResourceBundle(language, 'translation', words)
+    i18n.addResourceBundle(language, 'translation', words, true, true)
+    ready.add(language)
     return true
   } catch {
     return false
@@ -63,7 +68,8 @@ async function loadWords(language: Language) {
  * saved choice included. False says nothing changed, so nothing is to be saved on the account either.
  */
 export async function switchLanguage(language: Language) {
-  if (!(await loadWords(language))) {
+  // The words of the screens already opened (suppliers, purchases…) too, so none is left in keys.
+  if (!(await loadWords(language)) || !(await featureWordsIn(language))) {
     toast.error(i18n.t('errors.network'))
     return false
   }

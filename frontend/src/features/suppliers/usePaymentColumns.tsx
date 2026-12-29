@@ -49,7 +49,7 @@ export function usePaymentColumns(onVoid: (payment: Payment, opener: HTMLElement
       header: t('suppliers.payments.method'),
       cell: (payment) => (
         <span className="flex flex-col leading-tight">
-          {t(`suppliers.payments.methods.${payment.method}`)}
+          {t(`paymentMethods.${payment.method}`)}
           {payment.cheque_no && payment.cheque_due_on && (
             <span className="text-xs text-muted-foreground">
               {t('suppliers.payments.cheque', {

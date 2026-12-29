@@ -297,6 +297,14 @@ react-hook-form + zod + `<Field>` + `applyServerErrors`. The working example is 
 - `<html lang dir>` follows the language. Use logical classes only: `ms-` `me-` `ps-` `pe-` `start-` `end-`
   `text-start` `text-end`, never `ml-` `mr-` `pl-` `pr-` `left-` `right-`. Mirror directional icons with `rtl:rotate-180`.
 - Digits/Latin text inside Arabic (phones, codes): `dir="ltr"` on the element.
+- Feature words (`src/i18n/features/<feature>.<ar|en>.json`: `suppliers`, `purchases`, `transfers`) are not in the
+  first load. They merge into the one `translation` bundle under their top key, so keys read as before
+  (`t('suppliers.add')`), and `types.d.ts` types them. A screen's route loads them with its code
+  (`withWords(import(…), 'suppliers')` in `AppRoutes`, `featureWords` from `@/i18n/features`), so it never draws raw
+  keys; a file that cannot come fails the screen (its failure page). `switchLanguage()` also fetches every feature
+  already asked for, and stays put if one cannot come. Shell, `errors.*`, audit words (`paymentMethods`), screen names
+  and placeholders stay in `ar.json`/`en.json`. Tests of feature screens read expected text from `@/test/words` (`ar`
+  with the feature files merged); `i18n.test.ts` checks each feature file has the same keys in both languages.
 
 ## Tests
 

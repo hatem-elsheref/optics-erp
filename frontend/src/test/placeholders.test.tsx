@@ -3,7 +3,7 @@ import { http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
-import ar from '@/i18n/ar.json'
+import { ar } from './words'
 import { setAppearance } from '@/lib/appearance'
 
 import { listBrandsAnswer, productOf, showProduct, stockMe } from './catalog'

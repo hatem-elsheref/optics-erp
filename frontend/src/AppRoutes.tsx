@@ -8,6 +8,7 @@ import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
 import { CHANGE_PASSWORD_PATH } from '@/features/auth/localPath'
 import { RequireAuth } from '@/features/auth/RequireAuth'
+import { featureWords, type Feature } from '@/i18n/features'
 
 // No screen is in the first file: each loads on first visit. Arriving at the sign-in page, its file is asked for at
 // once, beside the first one's, so that it does not wait for the app to start.
@@ -49,10 +50,17 @@ const AdjustmentPage = lazy(async () => ({
 const AdjustmentsPage = lazy(async () => ({
   default: (await import('@/features/stock/AdjustmentsPage')).AdjustmentsPage,
 }))
+/** A screen whose words are not in the first load: its code and its feature's words come together. */
+async function withWords<Module>(load: Promise<Module>, ...features: Feature[]) {
+  const [module] = await Promise.all([load, featureWords(...features)])
+  return module
+}
 const SuppliersPage = lazy(async () => ({
-  default: (await import('@/features/suppliers/SuppliersPage')).SuppliersPage,
+  default: (await withWords(import('@/features/suppliers/SuppliersPage'), 'suppliers')).SuppliersPage,
 }))
-const SupplierPage = lazy(async () => ({ default: (await import('@/features/suppliers/SupplierPage')).SupplierPage }))
+const SupplierPage = lazy(async () => ({
+  default: (await withWords(import('@/features/suppliers/SupplierPage'), 'suppliers')).SupplierPage,
+}))
 // The customer page shows the prescriptions feature's timeline in its tab: put together here.
 const CustomerPage = lazy(async () => {
   const [{ CustomerPage: Page }, { PrescriptionTimeline }] = await Promise.all([

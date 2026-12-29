@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/AppRoutes'
-import ar from '@/i18n/ar.json'
+import { ar } from '@/test/words'
 import { csrf, signedIn } from '@/test/me'
 import { pick } from '@/test/pick'
 import { renderApp } from '@/test/render'
@@ -91,7 +91,7 @@ describe('payment sheet', () => {
   it('asks a cheque for its number and due date', async () => {
     const { user, sheet } = await openSheet()
 
-    await pick(user, ar.suppliers.payment.method, ar.suppliers.payments.methods.cheque, sheet)
+    await pick(user, ar.suppliers.payment.method, ar.paymentMethods.cheque, sheet)
     expect(bare(sheet)).toEqual([])
     await user.click(save(sheet))
 

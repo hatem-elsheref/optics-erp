@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest'
 import i18n from '.'
 import ar from './ar.json'
 import en from './en.json'
+import purchasesAr from './features/purchases.ar.json'
+import purchasesEn from './features/purchases.en.json'
+import suppliersAr from './features/suppliers.ar.json'
+import suppliersEn from './features/suppliers.en.json'
+import transfersAr from './features/transfers.ar.json'
+import transfersEn from './features/transfers.en.json'
 
 const keys = (node: object, prefix = ''): string[] =>
   Object.entries(node).flatMap(([key, value]) =>
@@ -49,15 +55,31 @@ const CODES = [
   ...['unknown', 'network'],
 ]
 
+/** Each feature's words (loaded with its screens), Arabic and English. */
+const FEATURES = {
+  suppliers: [suppliersAr, suppliersEn],
+  purchases: [purchasesAr, purchasesEn],
+  transfers: [transfersAr, transfersEn],
+} as const
+
 describe('translations', () => {
   it('has the same keys in Arabic and English', () => {
     expect(keys(en).sort()).toEqual(keys(ar).sort())
   })
 
+  it.each(Object.entries(FEATURES))(
+    'has the same %s keys in Arabic and English, none in the first load',
+    (name, pair) => {
+      const [arabic, english] = pair
+      expect(keys(english).sort()).toEqual(keys(arabic).sort())
+      expect(Object.hasOwn(ar, name)).toBe(false)
+    },
+  )
+
   it('says picks over the payment in its own words, apart from a receipt overpaid', () => {
-    expect(ar.suppliers.payment.picksOverAmount).toBe('مجموع التوزيع أكبر من مبلغ الدفعة.')
-    expect(en.suppliers.payment.picksOverAmount).toBe('The picks add up to more than the payment.')
-    expect(ar.suppliers.payment.picksOverAmount).not.toBe(ar.errors.allocation_exceeds)
+    expect(suppliersAr.payment.picksOverAmount).toBe('مجموع التوزيع أكبر من مبلغ الدفعة.')
+    expect(suppliersEn.payment.picksOverAmount).toBe('The picks add up to more than the payment.')
+    expect(suppliersAr.payment.picksOverAmount).not.toBe(ar.errors.allocation_exceeds)
   })
 
   it('has a sentence for every error code', () => {

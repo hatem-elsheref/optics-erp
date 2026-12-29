@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AppRoutes } from '@/AppRoutes'
-import ar from '@/i18n/ar.json'
+import { ar } from '@/test/words'
 import { csrf, makeMe, signedIn } from '@/test/me'
 import { listQuery, paged } from '@/test/paged'
 import { Path } from '@/test/Path'
