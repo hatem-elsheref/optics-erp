@@ -43,7 +43,7 @@ export function EventTicker({ today }: { today: Today }) {
       </span>
       <Link
         to={`/audit?from=${date}&to=${date}`}
-        className="inline-flex shrink-0 items-center gap-1 rounded font-bold text-primary outline-none hover:underline"
+        className="inline-flex shrink-0 items-center gap-1 -mx-1 rounded px-1 font-bold text-primary outline-none transition-colors hover:bg-primary/10"
       >
         {t('home.launcher.log')}
         <ArrowLeftIcon aria-hidden className="size-3.5 ltr:rotate-180" />

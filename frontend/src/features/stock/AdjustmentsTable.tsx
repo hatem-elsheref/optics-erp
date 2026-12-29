@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import type { Column } from '@/components/data/columns'
+import { adjustmentPath } from '@/lib/documentPaths'
 import { dayLabel } from '@/lib/time'
 
 import type { AdjustmentRow } from './api'
-import { adjustmentPath } from './useAdjustmentForm'
 
 /** A saved adjustment: its number (opens it), why, the day, who, and how many lines. */
 export function useAdjustmentColumns(): Column<AdjustmentRow>[] {
@@ -20,7 +20,7 @@ export function useAdjustmentColumns(): Column<AdjustmentRow>[] {
         <Link
           to={adjustmentPath(row.id)}
           dir="ltr"
-          className="font-mono text-xs whitespace-nowrap underline-offset-4 hover:text-primary hover:underline"
+          className="font-mono text-xs whitespace-nowrap transition-colors hover:text-primary"
         >
           {row.number}
         </Link>

@@ -264,6 +264,9 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   trail links its subject through `subjectPath(event, can)` (`@/lib/audit`: product, supplier, receipt, return, payment →
   its supplier's payments tab, transfer, adjustment; each behind the permission its page needs) and shows recorded
   branch ids (`branch_ids`, `to_branch_id`, `from_branch_id`) by name.
+- No underlines in the app UI (owner rule): no `underline`, `hover:underline`, `underline-offset-*` or `decoration-*`
+  class anywhere in `src` (`src/test/noUnderline.test.ts` fails on one). Links show intent by colour/weight and a
+  subtle hover (`hover:text-primary`, or `hover:bg-primary/10` with `-mx-1 px-1` on primary-coloured ones).
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,

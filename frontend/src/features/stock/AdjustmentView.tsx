@@ -75,7 +75,7 @@ export function AdjustmentView({ id }: { id: string }) {
               {adjustment.lines.map((line) => (
                 <TableRow key={line.id}>
                   <TableCell>
-                    <Link to={productPath(line.product)} className="font-medium underline-offset-4 hover:underline">
+                    <Link to={productPath(line.product)} className="font-medium transition-colors hover:text-primary">
                       <bdi>{line.product.name}</bdi>
                     </Link>
                     <span className="block text-xs text-muted-foreground">

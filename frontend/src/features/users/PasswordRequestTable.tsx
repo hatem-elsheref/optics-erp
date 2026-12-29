@@ -30,10 +30,7 @@ export function useRequestColumns({ setTemporary, askDismiss }: Actions): Column
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={user.name} tone="neutral" />
           <div className="min-w-0 leading-tight">
-            <Link
-              to={`/users/${user.id}`}
-              className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
-            >
+            <Link to={`/users/${user.id}`} className="block truncate font-medium transition-colors hover:text-primary">
               {user.name}
             </Link>
             <span className="block truncate text-xs text-muted-foreground" dir="ltr">

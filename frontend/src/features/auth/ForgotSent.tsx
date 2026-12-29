@@ -82,7 +82,7 @@ export function ForgotSent({ login, resendIn, resending, onResend, onOther }: Pr
         <button
           type="button"
           onClick={onOther}
-          className="mt-1 self-center rounded text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          className="mt-1 self-center rounded px-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {t('forgot.other')}
         </button>

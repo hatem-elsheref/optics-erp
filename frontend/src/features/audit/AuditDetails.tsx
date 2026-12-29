@@ -82,9 +82,7 @@ export function AuditDetails({ event, branches }: Props) {
                           key={index}
                           className={cn(
                             'px-3 py-2 break-words',
-                            lit &&
-                              index === 0 &&
-                              'bg-destructive/8 text-destructive line-through decoration-destructive/40',
+                            lit && index === 0 && 'bg-destructive/8 text-destructive line-through',
                             lit && index === 1 && 'bg-success/10 font-medium text-success',
                           )}
                         >

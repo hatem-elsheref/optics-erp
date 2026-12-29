@@ -19,7 +19,7 @@ export function LatestEvents({ events }: { events: DayEvent[] }) {
         </h2>
         <Link
           to={`/audit?from=${today}&to=${today}`}
-          className="inline-flex items-center gap-1 rounded text-sm font-bold text-primary outline-none hover:underline"
+          className="inline-flex items-center gap-1 -mx-1 rounded px-1 text-sm font-bold text-primary outline-none transition-colors hover:bg-primary/10"
         >
           {t('home.timeline.fullLog')}
           <ArrowLeftIcon aria-hidden className="size-3.5 ltr:rotate-180" />

@@ -46,11 +46,7 @@ function Callout({ cluster }: { cluster: Cluster }) {
           }}
         />
       </p>
-      <SayLink
-        to="/audit?event=auth.login_failed"
-        label="home.say.reviewFailed"
-        className="mt-2 text-xs no-underline"
-      />
+      <SayLink to="/audit?event=auth.login_failed" label="home.say.reviewFailed" className="mt-2 text-xs" />
     </div>
   )
 }

@@ -34,7 +34,7 @@ function Item({ item }: { item: KnownAttention }) {
         {kind.fix && can(kind.fix.permission) && (
           <Link
             to={kind.fix.to}
-            className="mt-2 inline-flex items-center gap-1 rounded text-xs font-medium text-primary underline-offset-4 outline-none hover:underline"
+            className="mt-2 inline-flex items-center gap-1 -mx-1 rounded px-1 text-xs font-medium text-primary outline-none transition-colors hover:bg-primary/10"
           >
             {t(`home.attention.${item.code as Exclude<AttentionCode, 'trial_ending'>}Action`)}
             <ArrowLeftIcon aria-hidden className="size-3.5 ltr:rotate-180" />

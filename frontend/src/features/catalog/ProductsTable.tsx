@@ -35,10 +35,7 @@ export function useProductColumns(): Column<ProductRow>[] {
       cell: (product) => (
         <div className="flex min-w-0 items-center gap-2">
           <div className="min-w-0 leading-tight">
-            <Link
-              to={productPath(product)}
-              className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
-            >
+            <Link to={productPath(product)} className="block truncate font-medium transition-colors hover:text-primary">
               <bdi>{product.name}</bdi>
             </Link>
             {product.brand && <bdi className="block text-xs text-muted-foreground">{product.brand.name}</bdi>}

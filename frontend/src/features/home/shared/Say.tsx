@@ -35,7 +35,7 @@ export function SayLink({ to, label, className }: { to: string; label: string; c
     <Link
       to={to}
       className={cn(
-        'inline-flex items-center gap-1 rounded font-bold text-primary underline decoration-primary/40 decoration-2 underline-offset-[6px] outline-none hover:decoration-primary',
+        '-mx-1 inline-flex items-center gap-1 rounded px-1 font-bold text-primary outline-none transition-colors hover:bg-primary/10',
         className,
       )}
     >

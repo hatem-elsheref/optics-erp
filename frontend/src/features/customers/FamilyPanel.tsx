@@ -44,7 +44,7 @@ function MemberRow({ member, family, self, actions }: RowProps) {
               <bdi>{member.name}</bdi>
             </span>
           ) : (
-            <Link to={customerPath(member)} className="truncate font-medium hover:underline">
+            <Link to={customerPath(member)} className="truncate font-medium transition-colors hover:text-primary">
               <bdi>{member.name}</bdi>
             </Link>
           )}

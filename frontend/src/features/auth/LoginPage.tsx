@@ -136,7 +136,7 @@ export function LoginPage() {
           <Link
             to="/forgot-password"
             state={{ login: typed.trim() }}
-            className="rounded text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="-mx-1 rounded px-1 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
           >
             {t('auth.forgot')}
           </Link>

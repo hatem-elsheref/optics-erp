@@ -34,10 +34,7 @@ export function useUserColumns(
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={user.name} tone={isSelf(user) ? 'primary' : 'neutral'} />
           <div className="min-w-0 leading-tight">
-            <Link
-              to={`/users/${user.id}`}
-              className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
-            >
+            <Link to={`/users/${user.id}`} className="block truncate font-medium transition-colors hover:text-primary">
               {user.name}
             </Link>
             <span aria-hidden className="block truncate text-xs text-muted-foreground" dir="ltr">

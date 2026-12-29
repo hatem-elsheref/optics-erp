@@ -43,7 +43,7 @@ export function EmptySlots({ count, max, className }: { count: number; max: numb
             {index === 0 && can('branches.manage') && (
               <Link
                 to="/branches"
-                className="mt-1 inline-flex items-center gap-1 rounded text-sm font-bold text-primary outline-none hover:underline"
+                className="mt-1 inline-flex items-center gap-1 -mx-1 rounded px-1 text-sm font-bold text-primary outline-none transition-colors hover:bg-primary/10"
               >
                 {t('home.branches.addBranch')}
                 <ArrowLeftIcon aria-hidden className="size-3.5 ltr:rotate-180" />

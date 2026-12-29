@@ -33,7 +33,10 @@ function Variants({ product }: { product: Product | null }) {
       {existing > 0 && (
         <p className="text-sm text-muted-foreground">
           {t('catalog.form.existing', { n: existing })}{' '}
-          <Link to={`${productPath(product!)}?tab=variants`} className="text-primary underline underline-offset-4">
+          <Link
+            to={`${productPath(product!)}?tab=variants`}
+            className="font-medium text-primary transition-colors hover:text-primary/80"
+          >
             {t('catalog.form.editExisting')}
           </Link>
         </p>

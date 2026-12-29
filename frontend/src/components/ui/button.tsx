@@ -23,7 +23,7 @@ const buttonVariants = cva(
         ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground active:bg-accent',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80',
         'destructive-ghost': 'text-destructive hover:bg-destructive/10 active:bg-destructive/15',
-        link: 'h-auto px-0 text-primary underline-offset-4 hover:underline',
+        link: 'h-auto px-0 text-primary hover:text-primary/80',
       },
       size: {
         sm: 'h-8 px-3 text-xs',

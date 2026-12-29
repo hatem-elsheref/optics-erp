@@ -51,7 +51,7 @@ export function useCustomerColumns({ onArchive, busy }: Handlers): Column<Custom
           <div className="min-w-0 leading-tight">
             <Link
               to={customerPath(customer)}
-              className="block truncate font-medium underline-offset-4 hover:text-primary hover:underline"
+              className="block truncate font-medium transition-colors hover:text-primary"
             >
               {customer.name}
             </Link>
