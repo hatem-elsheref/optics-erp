@@ -34,8 +34,9 @@ function Item({ label, children, ltr }: { label: string; children: ReactNode; lt
 export function SupplierOverview({ supplier, act, onStatement }: Props) {
   const { t, i18n } = useTranslation()
   const { can } = useAuth()
-  const sign = compareMoney(supplier.balance, '0') ?? 0
-  const hint = sign > 0 ? 'owedHint' : sign < 0 ? 'creditHint' : 'settledHint'
+  // Not a number: no meaning is claimed ("—", never "settled").
+  const sign = compareMoney(supplier.balance, '0')
+  const hint = sign === null ? null : sign > 0 ? 'owedHint' : sign < 0 ? 'creditHint' : 'settledHint'
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -47,11 +48,11 @@ export function SupplierOverview({ supplier, act, onStatement }: Props) {
               value={supplier.balance}
               className={cn(
                 'text-3xl font-extrabold tracking-tight',
-                sign > 0 && 'text-primary',
-                sign < 0 && 'text-success',
+                sign === 1 && 'text-primary',
+                sign === -1 && 'text-success',
               )}
             />
-            <p className="text-sm text-muted-foreground">{t(`suppliers.overview.${hint}`)}</p>
+            <p className="text-sm text-muted-foreground">{hint ? t(`suppliers.overview.${hint}`) : '—'}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {can('supplier_payments.create') && (

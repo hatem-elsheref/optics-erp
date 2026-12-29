@@ -40,6 +40,15 @@ afterEach(() => {
 })
 
 describe('supplier page', () => {
+  it('claims no meaning for a balance that is not a number: "—", never "settled"', async () => {
+    showSupplier(supplierOf({ balance: 'n/a' }))
+    outstandingAre([], '0.00')
+    open()
+
+    expect(await screen.findByText(ar.suppliers.overview.details)).toBeTruthy()
+    expect(screen.queryByText(ar.suppliers.overview.settledHint)).toBeNull()
+  })
+
   it('shows the balance and the receipts still open; a fully returned one reads "returned"', async () => {
     outstandingAre(
       [

@@ -22,13 +22,13 @@ export function Money({ value, className }: { value: string; className?: string 
 /** A balance with its meaning: owed (the shop owes), in the shop's favour, or nothing. */
 export function Balance({ value, className }: { value: string; className?: string }) {
   const { t } = useTranslation()
-  // Not a number: no meaning is claimed (reads "settled" beside the text as sent).
-  const sign = compareMoney(value, '0') ?? 0
+  // Not a number: no meaning is claimed, so "—" rather than "settled".
+  const sign = compareMoney(value, '0')
   return (
     <span className={cn('inline-flex flex-col items-end leading-tight', className)}>
-      <Money value={value} className={cn('font-medium', sign < 0 && 'text-success')} />
+      <Money value={value} className={cn('font-medium', sign === -1 && 'text-success')} />
       <span className="text-xs text-muted-foreground">
-        {t(sign > 0 ? 'suppliers.owed' : sign < 0 ? 'suppliers.credit' : 'suppliers.settled')}
+        {sign === null ? '—' : t(sign > 0 ? 'suppliers.owed' : sign < 0 ? 'suppliers.credit' : 'suppliers.settled')}
       </span>
     </span>
   )

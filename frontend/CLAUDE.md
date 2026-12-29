@@ -175,9 +175,10 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   a partial failure a retry PATCHes the saved product, and `variants.<i>` errors land on their row (`row` key). Existing
   variants are changed on the product page's Variants tab (⋮ → `VariantSheet`, `PATCH /api/variants/{id}`). Every
   product write calls `invalidateProducts` (catalog, and `stock` keys of every branch: `queryKeys.inEveryBranch`).
-- Money is text: `formatMoney` / `addMoney` / `mulMoney` / `compareMoney` (`@/lib/money`, whole piasters, a third
-  place half up; `compareMoney` → −1 | 0 | 1, or null for text that is not decimal: the caller decides); `mulMoney` keeps every place
-  of a unit cost and rounds the product once). `normaliseScan`
+- Money is text: `formatMoney` / `addMoney` / `mulMoney` / `compareMoney` (`@/lib/money`: whole piasters, a third
+  place half up). `compareMoney` gives −1 | 0 | 1, or null for text that is not decimal: the caller decides, and a
+  balance that is not a number reads "—", never "settled". `mulMoney` keeps every place of a unit cost and rounds the
+  product once. `normaliseScan`
   (`@/lib/barcode`) mirrors `Ean13::normalise`. `@/lib/optical` (`FIELDS`, `normalize`, `exact`, `formatDiopter`,
   `withMinus`, `signed`, units) is
   shared by prescriptions and the catalog. `ConfirmDialog` is in `src/components`.
@@ -212,7 +213,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   lands under the amount). `PaymentDialog` (FormSheet): amount starts at the balance, cheque asks number + due date,
   allocation `auto` (no key) / `pick` (one row per open receipt from `useAllOutstanding`; only filled rows are sent) /
   `advance` (`allocations: []`); the server's `allocations.<i>.*` count the sent picks and `onPaymentFields` maps
-  them back to the form row, `allocations` to `picks`. No idempotency key: the busy guard stops a second press. A
+  them back to the form row, `allocations` to `picks` (its `allocation_exceeds` reads `picksOverAmount`, as the
+  client's own check). No idempotency key: the busy guard stops a second press. A
   receipt with `returned ≥ total` shows "returned", never "paid" (`receiptState`, `@/lib/suppliers`). Payment void
   (⋮, reason) only for a posted payment of the active branch. A payment invalidates `suppliers`, `supplier-payments`
   and every branch's `receipts` keys. `@/lib/suppliers` has the types and `useAllSuppliers()` for pickers.

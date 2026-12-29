@@ -165,6 +165,25 @@ describe('payment sheet', () => {
     expect(client.getQueryState(receipts)?.isInvalidated).toBe(true)
   })
 
+  it("says the server's picks-over-payment in the payment's words, not as one receipt overpaid", async () => {
+    server.use(
+      http.post(url('/api/supplier-payments'), () =>
+        HttpResponse.json(
+          { message: 'x', errors: { allocations: [{ code: 'allocation_exceeds', params: { left: '100.00' } }] } },
+          { status: 422 },
+        ),
+      ),
+    )
+    const { user, sheet } = await openSheet()
+
+    await user.click(within(sheet).getByRole('radio', { name: ar.suppliers.payment.modes.pick }))
+    await user.type(pickField(sheet, SECOND), '50')
+    await user.click(save(sheet))
+
+    expect(await within(sheet).findByText(ar.suppliers.payment.picksOverAmount)).toBeTruthy()
+    expect(within(sheet).queryByText(exceeds('100.00'))).toBeNull()
+  })
+
   it('records an advance with an empty allocation list', async () => {
     const bodies: unknown[] = []
     server.use(

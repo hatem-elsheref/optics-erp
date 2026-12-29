@@ -14,7 +14,14 @@ import type { Supplier } from './api'
 import { isolatedMoney } from './format'
 import { PaymentFields } from './PaymentFields'
 import { PaymentPicks } from './PaymentPicks'
-import { onPaymentFields, paymentDefaults, paymentSchema, toPaymentBody, type PaymentValues } from './paymentSchema'
+import {
+  onPaymentFields,
+  paymentDefaults,
+  picksOverPayment,
+  paymentSchema,
+  toPaymentBody,
+  type PaymentValues,
+} from './paymentSchema'
 
 type Props = { supplier: Supplier; onClose: () => void; returnFocus: HTMLElement | null }
 
@@ -50,6 +57,9 @@ export function PaymentDialog({ supplier, onClose, returnFocus }: Props) {
         onSuccess: onClose,
         onError: (error) => {
           const rest = applyServerErrors(form, onPaymentFields(error, rows))
+          // Said as the client's own check says it, not as one receipt overpaid.
+          if (picksOverPayment(error))
+            form.setError('picks', { type: 'server', message: t('suppliers.payment.picksOverAmount') })
           if (rest) toast.error(rest)
         },
       },

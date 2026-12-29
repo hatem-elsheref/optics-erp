@@ -35,6 +35,15 @@ beforeEach(() => {
 })
 
 describe('suppliers list', () => {
+  it('claims no meaning for a balance that is not a number', async () => {
+    listSuppliers(supplierOf({ balance: 'n/a' }))
+    open()
+
+    const first = await row(nour.name)
+    expect(within(first).getByText('—')).toBeTruthy()
+    expect(within(first).queryByText(ar.suppliers.settled)).toBeNull()
+  })
+
   it('shows code, phone and balance left to right, with what the balance means', async () => {
     listSuppliers(nour, credit)
     open()

@@ -28,7 +28,7 @@ export function CustomerHeader({ customer, act, busy }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl border bg-card p-5 sm:p-6">
-      <div className="flex min-w-0 flex-1 items-center gap-4">
+      <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-4">
         <Avatar name={customer.name} tone="neutral" className="size-14 text-xl" />
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="truncate text-2xl font-extrabold tracking-tight">

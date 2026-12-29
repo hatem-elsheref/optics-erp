@@ -130,3 +130,7 @@ export function onPaymentFields(error: unknown, rows: number[]): unknown {
   }
   return new ApiError(error.status, error.message, errors, error.retryAfter)
 }
+
+/** The server found the picks add up to more than the payment (`allocation_exceeds` on `allocations` itself). */
+export const picksOverPayment = (error: unknown) =>
+  error instanceof ApiError && (error.errors.allocations ?? []).some((entry) => entry.code === 'allocation_exceeds')
