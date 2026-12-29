@@ -154,3 +154,34 @@ it('reads a shelf search in a fixed number of queries', function () {
     $one = $count('درج 2');
     expect($count('درج'))->toBe($one)->and($one)->toBeLessThanOrEqual(12);
 });
+
+it('names the current branch\'s shelf wherever a document picks a variant, in the same number of queries', function () {
+    $this->zed->update(['barcode' => '12345678']);
+    setShelf($this->zed->id, ['location' => 'درج 3'])->assertOk();
+    $count = function (string $path, ?Branch $branch = null): array {
+        DB::connection('tenant')->flushQueryLog();
+        DB::connection('tenant')->enableQueryLog();
+        $response = stockGet($path, $branch)->assertOk();
+
+        return [$response, count(DB::connection('tenant')->getQueryLog())];
+    };
+
+    [$lookup, $lookupQueries] = $count('/variants/lookup?barcode=12345678');
+    $lookup->assertJsonPath('data.location_here', 'درج 3')->assertJsonPath('data.quantity_here', 2);
+    [$elsewhere] = $count('/variants/lookup?barcode=12345678', $this->other);
+    $elsewhere->assertJsonPath('data.location_here', null)->assertJsonPath('data.quantity_here', 9);
+
+    [$product, $productQueries] = $count("/products/{$this->zed->product_id}");
+    $product->assertJsonPath('data.variants.0.location_here', 'درج 3')->assertJsonPath('data.variants.0.quantity_here', 2);
+
+    // Pinned as before the shelf was added (5 each): it rides on the read that already brings the quantity.
+    expect($lookupQueries)->toBe(5)->and($productQueries)->toBe(5);
+});
+
+it('shows each branch\'s shelf on a variant\'s stock by branch', function () {
+    setShelf($this->zed->id, ['location' => 'رف A'])->assertOk();
+
+    stockGet("/variants/{$this->zed->id}/stock")->assertOk()
+        ->assertJsonPath('data.0.branch.code', 'A')->assertJsonPath('data.0.location', 'رف A')
+        ->assertJsonPath('data.1.branch.code', 'B')->assertJsonPath('data.1.location', null);
+});

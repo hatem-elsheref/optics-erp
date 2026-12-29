@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * One variant. Needs its `product` relation. `price` is what it sells for, `price_override` its own if it has one.
- * Never a cost: that is on stock levels. `quantity_here` and `stock_status` only when ShowProduct set them.
+ * Never a cost: that is on stock levels. `quantity_here`, `stock_status` and `location_here` only when ShowProduct set them.
  *
  * @property-read ProductVariant $resource
  */
@@ -45,7 +45,7 @@ final class VariantResource extends JsonResource
             'price_override' => $variant->price,
             'reorder_point' => $variant->reorder_point,
             'archived_at' => $variant->archived_at?->toIso8601String(),
-            ...array_intersect_key($variant->getAttributes(), ['quantity_here' => true, 'stock_status' => true]),
+            ...array_intersect_key($variant->getAttributes(), ['quantity_here' => true, 'stock_status' => true, 'location_here' => true]),
         ];
     }
 }

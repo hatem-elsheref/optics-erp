@@ -13,8 +13,11 @@ use App\Modules\Stock\Models\StockLevel;
 final class VariantStock
 {
     /**
-     * @return list<array{branch: Branch, quantity: int, avg_cost: string, reorder_point: int|null, archived: bool}> by
-     *                                                                                                               branch code
+     * One row per branch, by branch code.
+     *
+     * @return list<array{
+     *     branch: Branch, quantity: int, avg_cost: string, reorder_point: int|null, location: string|null, archived: bool
+     * }>
      */
     public function handle(ProductVariant $variant, User $viewer): array
     {
@@ -36,6 +39,7 @@ final class VariantStock
                     'quantity' => $level === null ? 0 : $level->quantity,
                     'avg_cost' => $level === null ? '0.0000' : $level->avg_cost,
                     'reorder_point' => $level->reorder_point ?? $variant->effectiveReorderPoint(),
+                    'location' => $level?->location,
                     'archived' => $archived,
                 ];
             })->all());

@@ -193,7 +193,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   on an archived product only a body of just `archived: true`, else `product_archived` field `product`). Both lock the product row first.
   `POST /api/variants/barcodes {product_id?}` → `meta.generated` (archived variants and products skipped).
 - `GET /api/variants/lookup?barcode=` (`products.view`): exact after `Ean13::normalise`, archived too (`archived_at`);
-  `VariantResource` plus `product {id, name, kind, archived_at, brand}` and `quantity_here`; else 404 `not_found`.
+  `VariantResource` plus `product {id, name, kind, archived_at, brand}`, `quantity_here` and `location_here` (the
+  current branch's shelf, null without one; the same one read); else 404 `not_found`.
 - `GET /api/variants?ids=a,b,c` (`products.view`, at most 200, no branch): `VariantResource` plus `product {id, name,
   kind, archived_at, brand}` (as the lookup, `VariantWithProductResource`), in the order asked, archived ones too, unknown ids
   skipped. For printing labels.
@@ -203,8 +204,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Stock on the list (`quantity_here`, `stock_status`, `stock`) reads the current branch's `stock_levels`; without a
   branch everything is `out`. `stock_status`: `out` when `quantity_here` is 0, else `low` when an active variant (of an
   active product) has some at or under its reorder point, else `in`; null for `ordered` products, which match no `stock`
-  value. With `X-Branch-Id`, each of the product's `variants[]` (show and writes) also has `quantity_here` and
-  `stock_status` (as `GET /api/stock` counts them); without it both keys are absent.
+  value. With `X-Branch-Id`, each of the product's `variants[]` (show and writes) also has `quantity_here`,
+  `stock_status` (as `GET /api/stock` counts them) and `location_here` (its shelf there, or null); without it the keys
+  are absent. Lookup and show stay at 5 queries (`ShelfLocationTest`).
 - Audit: `brand.created`, `product.created|updated|archived|restored`, `variant.created|updated|archived`,
   `variants.generated {count}` (subject the product), `barcodes.generated {count}`.
 
@@ -279,7 +281,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   and hands them to `paginate()` as the total. Reads that only list what has a level drive from `stock_levels`
   (`straightJoin`: MySQL would start from the catalog); `status=out` adds what never moved by subtraction, sorts ids
   alone, and by name only up to where the page ends (`endingByName`). `GET /api/variants/{id}/stock`: one row per branch the person may
-  work in, zeros included. `GET /api/variants/{id}/movements?branch_id=` (default the current branch; not allowed: 403
+  work in, zeros included, each with its `location` (null without a shelf). `GET /api/variants/{id}/movements?branch_id=` (default the current branch; not allowed: 403
   `branch_forbidden`; paged, newest first): `source {type, id, number, date}`, read once per type. `GET
   /api/stock/valuation` (`costs.view`): `data[] {branch, quantity, value}` per allowed branch, `meta.totals`.
 

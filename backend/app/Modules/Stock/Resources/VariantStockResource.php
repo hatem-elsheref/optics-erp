@@ -10,9 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * One branch's holding of a variant.
+ * One branch's holding of a variant, with its shelf there (null without one).
  *
- * @property-read array{branch: Branch, quantity: int, avg_cost: string, reorder_point: int|null, archived: bool} $resource
+ * @property-read array{
+ *     branch: Branch, quantity: int, avg_cost: string, reorder_point: int|null, location: string|null, archived: bool
+ * } $resource
  */
 final class VariantStockResource extends JsonResource
 {
@@ -28,6 +30,7 @@ final class VariantStockResource extends JsonResource
             'branch' => ['id' => $branch->id, 'name' => $branch->name, 'code' => $branch->code],
             'quantity' => $quantity,
             'reorder_point' => $reorderPoint,
+            'location' => $this->resource['location'],
             'status' => StockStatus::of($quantity, $reorderPoint, $this->resource['archived'])->value,
             ...$this->costs($request, ['avg_cost' => $average, 'value' => self::value($quantity, $average)]),
         ];
