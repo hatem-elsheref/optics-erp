@@ -5,7 +5,7 @@ _Kept by the project-quality skill. Update at the end of every working session._
 ## Stage
 **B — Building**, MVP phase 2b (suppliers, purchases, transfers). Confirmed by the owner's plan (MVP phases 0–6,
 hardening before the first real customer).
-Evidence: phases 0, 1, 2a merged into local `main`; phase 2b in progress on `phase-2b-suppliers` (tasks 1–3 of 10
+Evidence: phases 0, 1, 2a merged into local `main`; phase 2b in progress on `phase-2b-suppliers` (tasks 1–9 of 10
 done); no production deploy; `origin` holds only an old branch.
 
 ## Stack
@@ -16,14 +16,14 @@ Query/Table, rhf + zod, i18next (ar default, en lazy), motion, Vitest + MSW. Nod
 ## Quality gate
 | Level | Command | Last result |
 |---|---|---|
-| 1 all | `scripts/gate` (or `scripts/gate backend` / `frontend`) | 2026-12-29, 7be18d8: green — Pest 1183, Vitest 699, PHPStan 0, lint 0 warnings |
+| 1 all | `scripts/gate` (or `scripts/gate backend` / `frontend`) | 2026-12-29, ddee3ea: green — Pest 1326, Vitest 769, PHPStan 0, lint 0 warnings (implementer run; controller re-ran lint, typecheck, Pint, purchases tests) |
 | 1 hook | `.githooks/pre-commit` (`git config core.hooksPath .githooks`) | active in this clone |
 | 2 phase | whole-branch review, browser walk-through, large-seed timings, bundle | last: phase 2a (5d69348) |
 | 3 release | hardening + production simulation | not yet (planned after MVP phase 6) |
 
 ## Budgets
 - List/report/dashboard reads < 150 ms on the perf seed (`tests/Perf`, group `perf`; 50k variants, 100k ledger rows).
-- First-load JS: login ≤ 850 KB raw (828 / 266 gzip now), home ≤ 1,000 KB raw (948 / 320 now).
+- First-load JS: login ≤ 850 KB raw (841 / 270 gzip now — 9 KB headroom; feature strings already load per route), home ≤ 1,000 KB raw (961 / 324 now).
 
 ## Standards gap list (ranked)
 | ID | Severity | Area | Gap | Plan |
@@ -37,14 +37,18 @@ Query/Table, rhf + zod, i18next (ar default, en lazy), motion, Vitest + MSW. Nod
 
 ## Open risks and decisions waiting for the owner
 - Existing shops do not get new permissions on their roles automatically (by design); owner ticks them.
-- Nothing pushed: `main` exists only on this machine.
+- Nothing pushed: `main` and `phase-2b-suppliers` exist only on this machine.
+- Unlinked supplier return is valued at the cost typed, even above the stock value — cap it or not?
+- Receipts filter "paid" also lists fully returned receipts (the badge says "returned").
+- Demo tenant holds test supplier S-000001, GRN-CCC-2026-000001, SR-CCC-2026-000001 and payments (one voided).
 
 ## Next actions
-1. Phase 2b task 4: goods receipts (draft, post, void, discount spread) — ledger
+1. Phase 2b task 10: transfer screens, incoming chip on home, Task 9 review minors — ledger
    `.superpowers/sdd/2026-12-29-phase-2b-suppliers-purchases-transfers/progress.md`.
-2. Tasks 5–10, final whole-branch review, owner merge decision.
+2. Final whole-branch review (strongest model), one fix wave, level-2 phase gate (browser walk-through incl. statement
+   print, receipt void, English at 375px; large-seed timings; bundle), rulings ledger, owner merge decision.
 3. MVP phases 3 (job orders), 4 (invoices), 5 (WhatsApp), 6 (reports), then hardening (level 3).
 
 ## Last verified checkpoint
-Commit 7be18d8 on `phase-2b-suppliers`, 2026-12-29: `scripts/gate` green (implementer run), controller re-ran lint,
-typecheck, Pint and PHPStan: clean.
+Commit ddee3ea on `phase-2b-suppliers`, 2026-12-29: `scripts/gate` green (implementer run), controller re-ran lint,
+typecheck, Pint and the purchases tests: clean. Paused by the owner after task 9.
