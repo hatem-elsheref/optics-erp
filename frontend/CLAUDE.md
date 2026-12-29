@@ -240,7 +240,7 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   receipt with nothing left offers no return. Both forms keep an in-flight ref (one request per press). Sends only filled lines (`onReturnRows` maps the server's
   `lines.<i>` back); costs and tax come from the receipt. "Print labels" sends a label per unit received. Receipt
   states: `ReceiptStateBadge` (`components/ReceiptStateBadge`, words in bundled `receiptStates`); `receiptPath` / `returnPath`
-  (`@/lib/suppliers`) link numbers from the supplier screens. Unit costs show with `costText` (4 places only when
+  (`@/lib/suppliers`, defined in `@/lib/documentPaths`) link numbers from the supplier screens. Unit costs show with `costText` (4 places only when
   used). A linked return's form is seeded from a read made on opening (`useReceipt(id, { fresh: true })`), never a
   cached copy whose `returned_quantity` may be stale.
 - Transfers (`src/features/stock`, `transfer*` files; read with `products.view` or `stock.transfer`, send with
@@ -258,6 +258,12 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   confirmed, one request per press: confirming closes the dialog and the opener is busy, no ref needed); a refusal (`not_in_transit`) toasts and the transfer is read again; at another of
   the person's branches it says which branch to switch to. `/stock` has an "on the way" column (`in_transit`). Menus
   light only the innermost screen (`useNavEnd`), so `/stock/transfers` lights Transfers, not Stock.
+- Document pages: `@/lib/documentPaths` (`supplierPath`, `receiptPath`, `returnPath`, `adjustmentPath`, `transferPath`,
+  `documentPath(morphKey, id)`). A movement's `source` shows its number for every kind, linked through `documentPath`
+  (`SourceNumber`); `Movement.type` is the union `MOVEMENT_TYPES`, each with `catalog.movements.types.<type>`. The audit
+  trail links its subject through `subjectPath(event, can)` (`@/lib/audit`: product, supplier, receipt, return, payment →
+  its supplier's payments tab, transfer, adjustment; each behind the permission its page needs) and shows recorded
+  branch ids (`branch_ids`, `to_branch_id`, `from_branch_id`) by name.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,

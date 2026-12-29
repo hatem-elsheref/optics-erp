@@ -6,15 +6,15 @@ import { useAuth } from '@/lib/session'
 import type { AuditEvent } from './api'
 import { subjectPath, subjectText } from './format'
 
-/** What an event is about; a product's name opens its page for whoever may see products. */
+/** What an event is about; its name opens its page (a product, a supplier, a document) for whoever may see it. */
 export function SubjectName({ event }: { event: AuditEvent }) {
   const { t } = useTranslation()
   const { can } = useAuth()
   const name = <bdi>{subjectText(event, t) ?? '—'}</bdi>
-  const path = subjectPath(event)
+  const path = subjectPath(event, can)
 
-  return path && can('products.view') ? (
-    <Link to={path} className="underline-offset-4 hover:text-primary hover:underline">
+  return path ? (
+    <Link to={path} className="rounded-sm transition-colors hover:text-primary">
       {name}
     </Link>
   ) : (

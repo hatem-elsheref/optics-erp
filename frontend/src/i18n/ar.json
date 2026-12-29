@@ -778,7 +778,10 @@
       },
       "stock": {
         "adjusted": "تسوية مخزون",
-        "level_updated": "تعديل الرف وحد الطلب"
+        "level_updated": "تعديل الرف وحد الطلب",
+        "transfer_sent": "إرسال تحويل مخزون",
+        "transfer_received": "استلام تحويل مخزون",
+        "transfer_cancelled": "إلغاء تحويل مخزون"
       },
       "supplier": {
         "created": "إضافة مورد",
@@ -858,7 +861,13 @@
       "total": "الإجمالي",
       "method": "طريقة الدفع",
       "picked": "فواتير مختارة",
-      "released": "مبالغ فُكّت"
+      "released": "مبالغ فُكّت",
+      "to_branch_id": "إلى فرع",
+      "from_branch_id": "من فرع",
+      "quantity": "الكمية",
+      "variant": "الشكل",
+      "before": "قبل",
+      "after": "بعد"
     },
     "description": "كل ما يجري في المحل: من فعله، وأين، ومتى. لا يمكن تعديل أي شيء هنا.",
     "emptyHint": "تظهر الأحداث هنا بمجرد أن يعمل أحد في المحل.",
@@ -1958,7 +1967,10 @@
         "adjustment_in": "تسوية بالزيادة",
         "adjustment_out": "تسوية بالنقص",
         "damaged": "تالف",
-        "receipt_void": "إلغاء استلام"
+        "receipt_void": "إلغاء استلام",
+        "transfer_out": "تحويل صادر",
+        "transfer_in": "تحويل وارد",
+        "transfer_cancel": "إلغاء تحويل"
       }
     },
     "form": {

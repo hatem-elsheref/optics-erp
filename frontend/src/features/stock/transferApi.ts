@@ -84,5 +84,3 @@ export const sendTransfer = (body: TransferBody, branchId: string) =>
 /** Receive (at the destination) or cancel (at the source); anything but `sent` is `not_in_transit`. */
 export const stepTransfer = (id: string, step: 'receive' | 'cancel', branchId: string) =>
   apiJson<{ data: Transfer }>(`/api/stock/transfers/${id}/${step}`, { method: 'POST', branchId })
-
-export const transferPath = (id: string) => `/stock/transfers/${id}`

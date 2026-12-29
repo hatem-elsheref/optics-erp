@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next'
 
 import { apiJson } from '@/api/http'
 
+import { adjustmentPath, receiptPath, returnPath, supplierPath, transferPath } from './documentPaths'
 import { withQuery, type Paged } from './paging'
 import { roleLabel } from './roles'
 
@@ -55,12 +56,37 @@ export function subjectText(event: Pick<AuditEvent, 'event' | 'subject_label' | 
   return roleLabel({ slug: slugIn(event.data), name: event.subject_label }, t)
 }
 
-/** The page of what an event is about, where one exists (a product's, a supplier's). */
-const SUBJECT_PATHS: Record<string, string> = { product: '/products', supplier: '/suppliers' }
+type Subject = Pick<AuditEvent, 'subject_type' | 'subject_id'> & { data?: AuditEvent['data'] }
 
-export const subjectPath = (event: Pick<AuditEvent, 'subject_type' | 'subject_id'>) => {
-  const base = event.subject_type ? SUBJECT_PATHS[event.subject_type] : undefined
-  return base && event.subject_id ? `${base}/${event.subject_id}` : null
+/**
+ * The page of what an event is about, where one exists, and who may open it (any one of the permissions). A payment
+ * has no page of its own: it opens its supplier's payments.
+ */
+const SUBJECT_PAGES: Record<
+  string,
+  { path: (id: string, data: Record<string, unknown>) => string | null; can: string[] }
+> = {
+  product: { path: (id) => `/products/${id}`, can: ['products.view'] },
+  supplier: { path: (id) => supplierPath({ id }), can: ['suppliers.view'] },
+  goods_receipt: { path: (id) => receiptPath({ id }), can: ['suppliers.view', 'purchases.manage'] },
+  supplier_return: { path: (id) => returnPath({ id }), can: ['suppliers.view', 'purchases.manage'] },
+  supplier_payment: {
+    path: (_id, data) =>
+      typeof data.supplier_id === 'string' ? `${supplierPath({ id: data.supplier_id })}?tab=payments` : null,
+    can: ['suppliers.view'],
+  },
+  stock_transfer: { path: transferPath, can: ['products.view', 'stock.transfer'] },
+  stock_adjustment: { path: adjustmentPath, can: ['products.view'] },
+}
+
+/** The page of what an event is about, or null when it has none or the reader may not open it. */
+export const subjectPath = (event: Subject, can: (permission: string) => boolean = () => true) => {
+  const page =
+    event.subject_type && Object.hasOwn(SUBJECT_PAGES, event.subject_type)
+      ? SUBJECT_PAGES[event.subject_type]
+      : undefined
+  if (!page || !event.subject_id || !page.can.some(can)) return null
+  return page.path(event.subject_id, event.data ?? {})
 }
 
 /**

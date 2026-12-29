@@ -4,6 +4,7 @@
  */
 import { apiJson } from '@/api/http'
 import type { Brand } from '@/lib/brands'
+import type { SourceType } from '@/lib/documentPaths'
 import { withQuery, type Paged } from '@/lib/paging'
 import type { ProductKind, StockStatus, Variant } from '@/lib/variants'
 
@@ -67,14 +68,29 @@ export type BranchHolding = {
   value?: string
 }
 
+/** Backend `MovementType`: each has `catalog.movements.types.<type>`. */
+export const MOVEMENT_TYPES = [
+  'opening',
+  'receipt',
+  'supplier_return',
+  'adjustment_in',
+  'adjustment_out',
+  'damaged',
+  'receipt_void',
+  'transfer_out',
+  'transfer_in',
+  'transfer_cancel',
+] as const
+export type MovementType = (typeof MOVEMENT_TYPES)[number]
+
 export type Movement = {
   id: string
-  type: string
+  type: MovementType
   quantity: number
   quantity_after: number
   occurred_at: string
   user: { id: string; name: string } | null
-  source: { type: string; id: string; number: string | null; date: string | null }
+  source: { type: SourceType; id: string; number: string | null; date: string | null }
   note: string | null
   unit_cost?: string
   avg_cost_after?: string

@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import type { Column } from '@/components/data/columns'
+import { transferPath } from '@/lib/documentPaths'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 import { cairoToday, dayLabel } from '@/lib/time'
 
-import { transferPath, type TransferRow } from './transferApi'
+import { type TransferRow } from './transferApi'
 import { TransferStatusBadge } from './TransferStatusBadge'
 
 /** A transfer of the active branch: its number (opens it), which way and with whom, the day, units and status. */

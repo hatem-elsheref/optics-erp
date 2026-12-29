@@ -778,7 +778,10 @@
       },
       "stock": {
         "adjusted": "Stock adjusted",
-        "level_updated": "Shelf and reorder point changed"
+        "level_updated": "Shelf and reorder point changed",
+        "transfer_sent": "Stock transfer sent",
+        "transfer_received": "Stock transfer received",
+        "transfer_cancelled": "Stock transfer cancelled"
       },
       "supplier": {
         "created": "Supplier added",
@@ -858,7 +861,13 @@
       "total": "Total",
       "method": "Method",
       "picked": "Picked receipts",
-      "released": "Released"
+      "released": "Released",
+      "to_branch_id": "To branch",
+      "from_branch_id": "From branch",
+      "quantity": "Quantity",
+      "variant": "Variant",
+      "before": "Before",
+      "after": "After"
     },
     "description": "Every change in the shop: who made it, where and when. Nothing here can be edited.",
     "emptyHint": "Events appear here as soon as someone works in the shop.",
@@ -1958,7 +1967,10 @@
         "adjustment_in": "Adjustment in",
         "adjustment_out": "Adjustment out",
         "damaged": "Damaged",
-        "receipt_void": "Receipt voided"
+        "receipt_void": "Receipt voided",
+        "transfer_out": "Transfer out",
+        "transfer_in": "Transfer in",
+        "transfer_cancel": "Transfer cancelled"
       }
     },
     "form": {

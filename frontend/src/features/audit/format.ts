@@ -26,6 +26,9 @@ const CODED: Record<string, string> = {
   method: 'paymentMethods',
 }
 
+/** Recorded fields that hold a branch id, shown as the branch's name (the id when the reader does not know it). */
+const BRANCH_FIELDS = new Set(['branch_ids', 'to_branch_id', 'from_branch_id'])
+
 type Names = { t: TFunction; language: string; branches: Map<string, string> }
 
 /** A recorded value in words. */
@@ -40,7 +43,7 @@ export function valueText(field: string, value: unknown, names: Names): string {
   if (typeof value === 'object') return JSON.stringify(value)
 
   const text = String(value)
-  if (field === 'branch_ids') return branches.get(text) ?? text
+  if (BRANCH_FIELDS.has(field)) return branches.get(text) ?? text
   if (field.startsWith('permissions')) return label(t, `permissions.${text}`, text)
   // Catalog and stock codes, in the words the screens use. `kind` is a product's or a branch's.
   const group = CODED[field]

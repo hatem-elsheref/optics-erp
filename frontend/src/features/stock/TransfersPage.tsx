@@ -13,10 +13,11 @@ import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Segmented } from '@/components/ui/segmented'
+import { transferPath } from '@/lib/documentPaths'
 import { useAuth } from '@/lib/session'
 import { useListParams } from '@/lib/useListParams'
 
-import { TRANSFER_FILTERS, TRANSFER_STATUSES, transferPath, type TransferRow } from './transferApi'
+import { TRANSFER_FILTERS, TRANSFER_STATUSES, type TransferRow } from './transferApi'
 import { useTransfers } from './transferHooks'
 import { useTransferColumns } from './useTransferColumns'
 

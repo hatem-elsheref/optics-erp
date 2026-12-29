@@ -6,9 +6,9 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { applyServerErrors } from '@/api/errors'
+import { transferPath } from '@/lib/documentPaths'
 import type { VariantLookup } from '@/lib/variants'
 
-import { transferPath } from './transferApi'
 import { useSendTransfer } from './transferHooks'
 import {
   blankTransfer,

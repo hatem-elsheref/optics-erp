@@ -11,9 +11,7 @@ import { allPages } from './allPages'
 import { withQuery, type Paged } from './paging'
 import { compareMoney } from './money'
 
-export const supplierPath = (supplier: { id: string }) => `/suppliers/${supplier.id}`
-export const receiptPath = (receipt: { id: string }) => `/purchases/${receipt.id}`
-export const returnPath = (supplierReturn: { id: string }) => `/purchases/returns/${supplierReturn.id}`
+export { receiptPath, returnPath, supplierPath } from './documentPaths'
 
 /** Backend `SupplierResource`. `balance` is what the shop owes (negative: the supplier owes the shop). */
 export type Supplier = {
