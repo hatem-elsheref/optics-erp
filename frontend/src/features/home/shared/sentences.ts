@@ -9,8 +9,9 @@ import type { TFunction } from 'i18next'
 import { eventName } from '@/lib/audit'
 import { cairoClock, cairoToday } from '@/lib/time'
 
-import type { DayEvent } from '../api'
+import type { AttentionCode, DayEvent } from '../api'
 import type { DayPart } from '../greeting'
+import { attentionRank } from './attention'
 import type { Facts } from './facts'
 import { whoOf } from './facts'
 
@@ -37,8 +38,26 @@ export function namesOf(names: string[], total: number, { t, language }: Context
 
 const time = (iso: string, { language }: Context) => cairoClock(iso, language)
 
-/** What needs the person, most pressing first; a calm line when nothing does. */
+/** The attention code each need line words: the lines follow Home's one order (`attentionRank`). */
+const CODE_OF: Record<string, AttentionCode> = {
+  lowStock: 'low_stock',
+  transfersIn: 'transfers_incoming',
+  failed: 'failed_logins',
+  requests: 'password_reset_requests',
+  unassigned: 'users_without_branch',
+  trial: 'trial_ending',
+  usersNear: 'limit_users_near',
+  branchesFull: 'limit_branches_reached',
+}
+
+/** What needs the person, the day's work before admin and security (Home's one order). */
 export function needLines(facts: Facts, context: Context): Line[] {
+  return needLinesUnordered(facts, context).sort(
+    (a, b) => attentionRank(CODE_OF[a.id]!) - attentionRank(CODE_OF[b.id]!),
+  )
+}
+
+function needLinesUnordered(facts: Facts, context: Context): Line[] {
   const { can } = context
   const lines: Line[] = []
   if (facts.failed24h !== null && facts.failed24h > 0) {

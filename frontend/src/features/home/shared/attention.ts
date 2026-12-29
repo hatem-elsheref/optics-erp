@@ -19,8 +19,17 @@ export type AttentionKind = {
   fix?: { to: string; permission: string }
 }
 
-/** Every attention code the screen knows, in the order Home lists them: what needs a person before the plan. */
+/**
+ * Every attention code the screen knows, in the order every Home layout lists them: the day's work first (low stock,
+ * goods on their way in), then the admin and security items (failed sign-ins, password requests), then the plan.
+ */
 export const ATTENTION_KINDS: Record<AttentionCode, AttentionKind> = {
+  low_stock: { icon: PackageMinusIcon, warning: true, fix: { to: '/stock?status=low', permission: 'products.view' } },
+  transfers_incoming: {
+    icon: PackageCheckIcon,
+    warning: false,
+    fix: { to: '/stock/transfers?direction=in&status=sent', permission: 'stock.transfer' },
+  },
   failed_logins: {
     icon: ShieldAlertIcon,
     warning: true,
@@ -32,12 +41,6 @@ export const ATTENTION_KINDS: Record<AttentionCode, AttentionKind> = {
     fix: { to: '/users?view=requests', permission: 'users.manage' },
   },
   users_without_branch: { icon: UserXIcon, warning: false, fix: { to: '/users', permission: 'users.manage' } },
-  transfers_incoming: {
-    icon: PackageCheckIcon,
-    warning: false,
-    fix: { to: '/stock/transfers?direction=in&status=sent', permission: 'stock.transfer' },
-  },
-  low_stock: { icon: PackageMinusIcon, warning: true, fix: { to: '/stock?status=low', permission: 'products.view' } },
   trial_ending: { icon: HourglassIcon, warning: true },
   limit_users_near: { icon: UsersIcon, warning: true, fix: { to: '/users', permission: 'users.manage' } },
   limit_branches_reached: {
@@ -54,9 +57,12 @@ export type KnownAttention = Attention & { code: AttentionCode }
 /** A code added to the backend later still arrives; Home skips what it cannot word. */
 export const isKnown = (item: Attention): item is KnownAttention => item.code in ATTENTION_KINDS
 
-/** The items Home can word, most pressing first. */
+/** Where a code stands in Home's order (lower first). */
+export const attentionRank = (code: AttentionCode): number => ORDER.indexOf(code)
+
+/** The items Home can word, in Home's order. */
 export const knownAttention = (items: Attention[]): KnownAttention[] =>
-  items.filter(isKnown).sort((a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code))
+  items.filter(isKnown).sort((a, b) => attentionRank(a.code) - attentionRank(b.code))
 
 /** The item with this code, if the server sent it. */
 export const attentionOf = (items: Attention[], code: AttentionCode) => items.find((item) => item.code === code)

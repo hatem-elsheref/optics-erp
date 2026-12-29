@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 import type { Attention, AttentionCode } from '../../api'
-import { ATTENTION_KINDS, isKnown, type KnownAttention } from '../../shared/attention'
+import { ATTENTION_KINDS, knownAttention, type KnownAttention } from '../../shared/attention'
 
 function Item({ item }: { item: KnownAttention }) {
   const { t } = useTranslation()
@@ -49,7 +49,7 @@ function Item({ item }: { item: KnownAttention }) {
 export function NeedsAttention({ items, className }: { items: Attention[]; className?: string }) {
   const { t } = useTranslation()
   const titleId = useId()
-  const shown = items.filter(isKnown)
+  const shown = knownAttention(items)
 
   return (
     <section aria-labelledby={titleId} className={cn('flex flex-col rounded-2xl border bg-card', className)}>

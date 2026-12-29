@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -52,6 +52,36 @@ describe('low stock on Home', () => {
       }
       // One request, shop-wide: the branch's count comes with it.
       expect(branches).toEqual([null])
+    },
+  )
+
+  it.each<HomeLayout>(['classic', 'timeline', 'brief'])(
+    'puts the day’s work before the security alert on the %s layout',
+    async (homeLayout) => {
+      setAppearance({ homeLayout })
+      server.use(
+        http.get(url('/api/dashboard'), () =>
+          HttpResponse.json({
+            data: {
+              ...emptyDashboard(),
+              attention: [{ code: 'failed_logins', params: { count: 4 } }],
+              low_stock_by_branch: { b1: 3 },
+            },
+          }),
+        ),
+      )
+      open()
+
+      // The classic layout also has a failed sign-ins tile above: its attention list is what is ordered.
+      const scope = () =>
+        homeLayout === 'classic' ? within(screen.getByRole('list', { name: ar.home.attention.title })) : screen
+      const order = () =>
+        scope()
+          .queryAllByRole('link')
+          .map((link) => link.getAttribute('href'))
+          .filter((href) => href === '/stock?status=low' || href === '/audit?event=auth.login_failed')
+      await expect.poll(() => new Set(order()).size).toBe(2)
+      expect(order()[0]).toBe('/stock?status=low')
     },
   )
 
