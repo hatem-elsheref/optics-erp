@@ -54,7 +54,21 @@ export function useBranchColumns({ onEdit, onToggle, busy }: Handlers): Column<B
         </span>
       ),
     },
-    { id: 'name', header: t('branches.name'), sort: 'name', className: 'font-medium', cell: (branch) => branch.name },
+    {
+      id: 'name',
+      header: t('branches.name'),
+      sort: 'name',
+      className: 'font-medium',
+      cell: (branch) =>
+        branch.kind === 'warehouse' ? (
+          <span className="inline-flex items-center gap-2">
+            {branch.name}
+            <Badge tone="outline">{t('branches.kinds.warehouse')}</Badge>
+          </span>
+        ) : (
+          branch.name
+        ),
+    },
     {
       id: 'phone',
       header: t('branches.phone'),

@@ -50,10 +50,12 @@ Route::middleware('staff')->group(function (): void {
     |----- Writes — START (stock.adjust) ------------------------------------
     |
     | POST /stock/adjustments             Opening stock, count correction, damage; moves the stock at once
+    | PATCH /stock/levels/{variant}       The branch's shelf and reorder point {location?, reorder_point?}
     |
     */
     Route::middleware('branch')->group(function (): void {
         Route::post('stock/adjustments', [AdjustmentController::class, 'store'])->name('stock.adjustments.store');
+        Route::patch('stock/levels/{variant}', [StockController::class, 'updateLevel'])->name('stock.levels.update');
     });
     /*
     |----- Writes — END -----------------------------------------------------

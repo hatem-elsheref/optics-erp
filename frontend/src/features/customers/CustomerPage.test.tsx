@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { counterMe, customerOf, refuse, showCustomer } from '@/test/customers'
-import { csrf, signedIn } from '@/test/me'
+import { csrf, inWarehouse, signedIn } from '@/test/me'
 import { paged } from '@/test/paged'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
@@ -336,5 +336,26 @@ describe('attachments', () => {
 
     await waitFor(() => expect(button.querySelector('img')).toBeNull())
     expect(button.querySelector('svg')).toBeTruthy()
+  })
+})
+
+describe('with a warehouse as the active branch', () => {
+  const recorder = () => counterMe(['customers.view', 'customers.manage', 'prescriptions.create'])
+
+  it('offers no new prescription, and keeps the customer’s own actions', async () => {
+    signedIn(inWarehouse(recorder()))
+    open()
+    await header()
+
+    expect(screen.queryByRole('link', { name: ar.customers.page.newPrescription })).toBeNull()
+    expect(screen.getByRole('button', { name: ar.common.edit })).toBeTruthy()
+  })
+
+  it('offers it in a shop', async () => {
+    signedIn(recorder())
+    open()
+    await header()
+
+    expect(screen.getByRole('link', { name: ar.customers.page.newPrescription })).toBeTruthy()
   })
 })

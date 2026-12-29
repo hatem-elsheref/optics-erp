@@ -32,7 +32,7 @@ it('returns permissions, allowed branches and tenant status', function () {
         'must_change_password' => false,
         'role' => ['id' => $this->user->role_id, 'slug' => 'seller', 'name' => 'Seller'],
         'permissions' => ['users.manage'],
-        'branches' => [['id' => $this->mine->id, 'code' => 'MINE', 'name' => $this->mine->name]],
+        'branches' => [['id' => $this->mine->id, 'code' => 'MINE', 'name' => $this->mine->name, 'kind' => 'shop']],
         'tenant' => [
             'name' => $profile->name,
             'status' => $profile->status->value,
@@ -43,6 +43,13 @@ it('returns permissions, allowed branches and tenant status', function () {
     ]]);
 
     expect($login->json())->toBe($me->json());
+});
+
+it('says which of the branches is a warehouse', function () {
+    $this->mine->update(['kind' => 'warehouse']);
+    ($this->login)();
+
+    $this->browser->send('GET', '/api/auth/me')->assertOk()->assertJsonPath('data.branches.0.kind', 'warehouse');
 });
 
 it('returns 401 on the next request after the user is deactivated', function () {

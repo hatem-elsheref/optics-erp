@@ -37,7 +37,9 @@ final class MeResource extends JsonResource
                 ->whereKey($user->allowedBranchIds())
                 ->orderBy('code')
                 ->get()
-                ->map(fn (Branch $branch): array => ['id' => $branch->id, 'code' => $branch->code, 'name' => $branch->name])
+                ->map(fn (Branch $branch): array => [
+                    'id' => $branch->id, 'code' => $branch->code, 'name' => $branch->name, 'kind' => $branch->kind->value,
+                ])
                 ->all(),
             'tenant' => [
                 'name' => $tenant->name,

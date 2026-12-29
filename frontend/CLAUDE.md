@@ -183,8 +183,14 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   What both catalog and stock use is in `@/lib/variants` (kinds, `variantName`, `productPath`, `lookupBarcode`),
   `@/lib/brands` (`useAllBrands`) and `components/StockDot`.
 
-- Stock (`src/features/stock`, `products.view`): `/stock` (the active branch's levels; status `Segmented` with the list's
-  own `meta.counts`; value column and branch total with `costs.view`),
+- Warehouses: a branch's `kind` (`BRANCH_KINDS`, `@/lib/branches`) is in `/auth/me`'s branches;
+  `useActiveBranchKind()` (`@/lib/useActiveBranchKind`) is how a screen hides what a warehouse refuses
+  (`branch_not_shop`): new and correct prescription (the form's address says why, judged by the branch it was opened
+  in). Reads, customer edits and customer documents stay. `BranchIcon` (`BranchSwitcher`) marks a warehouse.
+- Stock (`src/features/stock`, `products.view`): `/stock` (the active branch's levels, with the shelf `location`; status
+  `Segmented` with the list's own `meta.counts`; value column and branch total with `costs.view`). ⋮ → `ShelfForm`
+  (`stock.adjust`) edits the shelf and the branch's reorder point (`PATCH /api/stock/levels/{variant}`), sending only
+  what changed; its field starts from `branch_reorder_point`, not the inherited one.
   `/stock/adjustments` (the branch's, paged;
   linked from `/stock`), `/stock/adjustments/new` (`stock.adjust`) and `/stock/adjustments/:id` (read only). `schema.ts` mirrors
   `StoreAdjustmentRequest` (which reasons are positive or signed; `asksCost`: a unit cost only on a line coming in and

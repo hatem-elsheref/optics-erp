@@ -29,7 +29,7 @@ final class CreateBranch
                 event: 'branch.created',
                 subject: $branch,
                 subjectLabel: $branch->name,
-                data: $branch->only(['code', 'name', 'phone', 'address']),
+                data: $branch->only(['code', 'name', 'phone', 'address', 'kind']),
             ));
 
             return $branch;

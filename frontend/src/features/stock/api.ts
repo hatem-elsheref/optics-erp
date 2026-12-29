@@ -23,7 +23,11 @@ export type StockRow = {
     brand: { id: string; name: string } | null
   }
   quantity: number
+  /** The one in force: the branch's own, else the item's. */
   reorder_point: number | null
+  /** The branch's own alone. */
+  branch_reorder_point: number | null
+  location: string | null
   status: StockStatus
   avg_cost?: string
   value?: string
@@ -64,6 +68,16 @@ export type Adjustment = {
 
 export const listStock = (query: StockQuery, branchId: string, signal: AbortSignal) =>
   apiJson<StockList>(withQuery('/api/stock', query), { branchId, signal })
+
+/** Backend `UpdateStockLevelRequest`: a key left out stays as it is, null clears it. */
+export type ShelfBody = { location?: string | null; reorder_point?: number | null }
+
+export const setShelf = (variantId: string, body: ShelfBody, branchId: string) =>
+  apiJson<{ data: { variant_id: string } & Required<ShelfBody> }>(`/api/stock/levels/${variantId}`, {
+    method: 'PATCH',
+    body,
+    branchId,
+  })
 
 /** Backend `AdjustmentListResource`. */
 export type AdjustmentRow = {

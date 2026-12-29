@@ -35,7 +35,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `different_customers`,
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
-  `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
+  `branch_not_shop` (422, field `branch`), `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
   `stock_insufficient` (`params.available`), `variant_archived`, `cost_required`, `date_in_future`, `invalid` (no rule name to give).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
@@ -60,6 +60,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Forced change: `users.must_change_password`, set when a manager creates the person (`SaveUser`), by a manager's reset
   and `platform:reset-password` (not for `platform:onboard`'s owner), cleared by an own change; in `MeResource` and `UserResource`. While set, `EnsurePasswordIsChosen` (in `staff`) answers every route but
   `auth.me`, `auth.logout`, `auth.password` with 403 `errors.auth[0].code = password_change_required`.
+- A branch is a `shop` or a `warehouse` (`branches.kind`, default `shop`): `POST|PUT /api/branches` take `kind` (left
+  out: a shop, or unchanged); it is in `BranchResource`, `/auth/me`'s branches and the `branch.created|updated` audit
+  data. A warehouse holds stock but records nothing about a patient: `App\Shared\Branches\RequireShop` refuses
+  prescription record and correct, and a prescription's photo upload (`pending` or `prescription_id`), with
+  `branch_not_shop`. Customer and family writes and customer documents are not guarded. Phase 4 sales call it too.
 - Active branch header: `X-Branch-Id`. Branch-scoped routes use `->middleware(['staff', 'branch'])`; tenant-wide ones omit `branch`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
   `reports.all_branches`,
@@ -196,7 +201,12 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 ## Stock
 - Module `Stock`: `stock_levels` (per branch and variant: `quantity` ≥ 0 by CHECK, `avg_cost`, `reorder_point`;
   key `(branch_id, variant_id)`) and `stock_movements` (signed, `Immutable`, never audited: they are the record). Both
-  `BelongsToBranch`. Only `Actions\MoveStock` writes `quantity`, `avg_cost` and movements.
+  `BelongsToBranch`. Only `Actions\MoveStock` writes `quantity`, `avg_cost` and movements; `Actions\UpdateStockLevel`
+  writes only `location` and `reorder_point` (same upsert-then-lock, so it can make a level at 0).
+- `PATCH /api/stock/levels/{variant}` (`stock.adjust`, `X-Branch-Id`) `{location? (≤ 40), reorder_point? (≥ 0)}` →
+  `{variant_id, location, reorder_point}`: the current branch's shelf and its reorder-point override; a key left out
+  stays, null (or "") clears, a variant never held there gets a level at quantity 0; an empty body writes nothing. Audit
+  `stock.level_updated {variant, before, after}` (subject the variant; only the fields that changed).
 - Callers check `variant_id` (`exists`) before calling `MoveStock`: an unknown one there is a programming error (500).
 - `MoveStock::handle(currentBranchId, list<Move>)` inside the document's transaction (`attempts: 3`), all of a
   document's moves in one call (rows are locked in variant id order). Inbound types (`MovementType::isInbound()`:
@@ -225,7 +235,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   sort=name|quantity` with `-`, paged): one row per variant that has moved in the branch, archived ones only while some
   is left (`status=out` also lists never-moved active variants of active stocked products that have a reorder point); `reorder_point` = branch's, else variant's, else product's; `status` as the catalog's `stock` filter (`low`:
   some, at or under it; `in` filter includes low). `meta.counts {in, low, out}`:
-  what each status lists under the same `q, kind, brand_id` (the asked `status` ignored). `BranchStock` reads them first
+  what each status lists under the same `q, kind, brand_id` (the asked `status` ignored). each row has `location`, `branch_reorder_point` (the override alone, what the edit form starts from)
+  and `q` also finds a shelf of this branch (contains). `BranchStock` reads them first
   and hands them to `paginate()` as the total. Reads that only list what has a level drive from `stock_levels`
   (`straightJoin`: MySQL would start from the catalog); `status=out` adds what never moved by subtraction, sorts ids
   alone, and by name only up to where the page ends (`endingByName`). `GET /api/variants/{id}/stock`: one row per branch the person may

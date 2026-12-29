@@ -391,3 +391,15 @@ it('takes at most 30 uploads a minute from one person', function () {
     $this->actingAs(attUser(), 'sanctum');
     attUpload(['file' => null])->assertUnprocessable();
 });
+
+it('takes no prescription photo in a warehouse, but still a customer document', function () {
+    $prescription = attPrescription();
+    $this->branch->update(['kind' => 'warehouse']);
+
+    expect(attCode(attUpload(['pending' => '1']), 'branch'))->toBe('branch_not_shop')
+        ->and(attCode(attUpload(['prescription_id' => $prescription->id]), 'branch'))->toBe('branch_not_shop')
+        ->and(PrescriptionAttachment::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+
+    attUpload()->assertCreated();
+});

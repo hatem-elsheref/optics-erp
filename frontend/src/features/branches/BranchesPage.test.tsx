@@ -23,8 +23,17 @@ const maadi: Branch = {
   phone: '0227501234',
   address: 'شارع 9',
   is_active: true,
+  kind: 'shop',
 }
-const closed: Branch = { id: 'b3', code: 'ZAM', name: 'الزمالك', phone: null, address: null, is_active: false }
+const closed: Branch = {
+  id: 'b3',
+  code: 'ZAM',
+  name: 'الزمالك',
+  phone: null,
+  address: null,
+  is_active: false,
+  kind: 'shop',
+}
 
 const page = (data: Branch[], options?: Parameters<typeof paged>[1]) => paged(data, options)
 
@@ -153,11 +162,34 @@ describe('adding and editing', () => {
     await user.click(screen.getByRole('button', { name: ar.common.save }))
 
     expect(await row(closed.name)).toBeTruthy()
-    expect(body).toEqual({ code: 'zam', name: closed.name, phone: null, address: null })
+    expect(body).toEqual({ code: 'zam', name: closed.name, phone: null, address: null, kind: 'shop' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(await screen.findByText(ar.common.saved)).toBeTruthy()
     await waitFor(() => expect(meReads).toBe(2))
     expect(client.getQueryState(queryKeys.users.list())?.isInvalidated).toBe(true)
+  })
+
+  it('saves a branch as a warehouse, and marks it in the list', async () => {
+    let saved: Branch = maadi
+    let body: unknown
+    server.use(
+      http.get(url('/api/branches'), () => page([saved])),
+      http.put(url('/api/branches/b1'), async ({ request }) => {
+        body = await request.json()
+        saved = { ...maadi, kind: 'warehouse' }
+        return HttpResponse.json({ data: saved })
+      }),
+    )
+    const { user } = open()
+    expect(within(await row(maadi.name)).queryByText(ar.branches.kinds.warehouse)).toBeNull()
+    await rowAction(user, await row(maadi.name), ar.common.edit)
+    expect(screen.getByRole('radio', { name: ar.branches.kinds.shop }).getAttribute('aria-checked')).toBe('true')
+
+    await user.click(screen.getByRole('radio', { name: ar.branches.kinds.warehouse }))
+    await user.click(screen.getByRole('button', { name: ar.common.save }))
+
+    expect(await screen.findByText(ar.branches.kinds.warehouse)).toBeTruthy()
+    expect(body).toMatchObject({ kind: 'warehouse' })
   })
 
   it('closes once saved, without waiting for the list to be read again', async () => {
@@ -304,7 +336,13 @@ describe('adding and editing', () => {
     await user.click(screen.getByRole('button', { name: ar.common.save }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(bodies[1]).toEqual({ code: 'MAA', name: maadi.name, phone: maadi.phone, address: maadi.address })
+    expect(bodies[1]).toEqual({
+      code: 'MAA',
+      name: maadi.name,
+      phone: maadi.phone,
+      address: maadi.address,
+      kind: 'shop',
+    })
   })
 })
 

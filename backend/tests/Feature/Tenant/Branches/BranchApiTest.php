@@ -55,6 +55,7 @@ it('lists only branches the user may reach', function () {
                 'phone' => null,
                 'address' => null,
                 'is_active' => true,
+                'kind' => 'shop',
             ]],
             'meta' => ['current_page' => 1, 'per_page' => 15, 'total' => 1, 'last_page' => 1, 'from' => 1, 'to' => 1],
         ]);
@@ -107,7 +108,9 @@ it('creates a branch only with both branches.manage and branches.all', function 
     expect($event->subject_id)->toBe($response->json('data.id'))
         ->and($event->branch_id)->toBe($response->json('data.id'))
         ->and($event->subject_label)->toBe('Maadi')
-        ->and($event->data)->toEqual(['code' => 'MAADI', 'name' => 'Maadi', 'phone' => '0223456789', 'address' => '9 Road 9']);
+        ->and($event->data)->toEqual([
+            'code' => 'MAADI', 'name' => 'Maadi', 'phone' => '0223456789', 'address' => '9 Road 9', 'kind' => 'shop',
+        ]);
 });
 
 it('validates branch input', function (array $data, string $field, string $code) {
@@ -121,7 +124,29 @@ it('validates branch input', function (array $data, string $field, string $code)
     'long code' => [['code' => str_repeat('A', 17)], 'code', 'max'],
     'spaces in code' => [['code' => 'A B'], 'code', 'alpha_dash'],
     'missing name' => [['name' => ''], 'name', 'required'],
+    'unknown kind' => [['kind' => 'kiosk'], 'kind', 'in'],
+    'empty kind' => [['kind' => ''], 'kind', 'required'],
 ]);
+
+it('creates a warehouse, and changes a branch\'s kind with it in the trail', function () {
+    $this->actingAs(staff(['branches.manage', 'branches.all']), 'sanctum');
+
+    $id = $this->postJson($this->tenantUrl('/api/branches'), ['code' => 'STORE', 'name' => 'Store', 'kind' => 'warehouse'])
+        ->assertCreated()->assertJsonPath('data.kind', 'warehouse')->json('data.id');
+
+    expect(Branch::query()->findOrFail($id)->isWarehouse())->toBeTrue()
+        ->and($this->mine->fresh()->isWarehouse())->toBeFalse()
+        ->and(AuditEvent::query()->where('event', 'branch.created')->sole()->data['kind'])->toBe('warehouse');
+
+    // A body without the kind keeps it.
+    $this->putJson($this->tenantUrl("/api/branches/{$id}"), ['code' => 'STORE', 'name' => 'Main store'])
+        ->assertOk()->assertJsonPath('data.kind', 'warehouse');
+    $this->putJson($this->tenantUrl("/api/branches/{$id}"), ['code' => 'STORE', 'name' => 'Main store', 'kind' => 'shop'])
+        ->assertOk()->assertJsonPath('data.kind', 'shop');
+
+    $last = AuditEvent::query()->where('event', 'branch.updated')->orderByDesc('id')->first();
+    expect($last->data)->toEqual(['before' => ['kind' => 'warehouse'], 'after' => ['kind' => 'shop']]);
+});
 
 it('stops at max_branches with limit_branches', function () {
     // Two active branches; an inactive one does not count.

@@ -10,6 +10,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Prescriptions\Data\PrescriptionData;
 use App\Modules\Prescriptions\Models\Prescription;
+use App\Shared\Branches\RequireShop;
 use App\Shared\Branching\CurrentBranch;
 use App\Shared\Documents\AllocateDocumentNumber;
 use App\Shared\Documents\DocumentNumber;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * (not the exam's), and moves the customer's next exam if it became their latest. An archived customer gets no new
  * prescription (`customer_archived`). With `$corrects` it replaces that prescription, which may be corrected only once
  * (`already_corrected`); that is allowed for an archived customer too. The form's pending uploads named in the data
- * are linked to it (LinkAttachments).
+ * are linked to it (LinkAttachments). A warehouse records none (RequireShop).
  *
  * Every write of a customer's prescriptions locks the customer row first, so the correction check and the recall read
  * what the others committed.
@@ -35,10 +36,13 @@ final class RecordPrescription
         private readonly RefreshCustomerRecall $recall,
         private readonly RecordAudit $audit,
         private readonly LinkAttachments $attachments,
+        private readonly RequireShop $shop,
     ) {}
 
     public function handle(Customer $customer, PrescriptionData $data, User $actor, ?Prescription $corrects = null): Prescription
     {
+        $this->shop->check();
+
         // Everything is built inside: a retried attempt must insert afresh, not update rows the failed one rolled back.
         return DB::transaction(function () use ($customer, $data, $actor, $corrects): Prescription {
             $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);

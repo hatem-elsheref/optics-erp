@@ -1,4 +1,5 @@
 import { BoxesIcon, HistoryIcon, PlusIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
@@ -15,6 +16,7 @@ import { productPath } from '@/lib/variants'
 
 import { STOCK_FILTERS, type StockRow } from './api'
 import { useStock, useStockValue } from './hooks'
+import { ShelfForm } from './ShelfForm'
 import { useStockColumns } from './StockTable'
 import { StockToolbar } from './StockToolbar'
 
@@ -29,7 +31,13 @@ export function StockPage() {
   const list = useStock(params.request)
   const total = useStockValue(can('costs.view'))
   const rows = list.data?.data
-  const columns = useColumns('stock', useStockColumns(), rows ?? [], rowId)
+  const [shelf, setShelf] = useState<{ row: StockRow; opener: HTMLElement } | null>(null)
+  const columns = useColumns(
+    'stock',
+    useStockColumns((row, opener) => setShelf({ row, opener })),
+    rows ?? [],
+    rowId,
+  )
 
   const adjust = can('stock.adjust') && (
     <Button asChild>
@@ -89,6 +97,7 @@ export function StockPage() {
         />
       )}
       <ListStatus list={list} paging={params} columns={5} pager={false} />
+      {shelf && <ShelfForm row={shelf.row} returnFocus={shelf.opener} onClose={() => setShelf(null)} />}
     </div>
   )
 }

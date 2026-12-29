@@ -28,6 +28,7 @@ final class StockLevelResource extends JsonResource
         $average = (string) $variant->getAttribute('avg_cost');
         $reorderPoint = $variant->getAttribute('effective_reorder_point');
         $reorderPoint = $reorderPoint === null ? null : (int) $reorderPoint;
+        $own = $variant->getAttribute('branch_reorder_point');
 
         return [
             'variant' => [
@@ -45,6 +46,9 @@ final class StockLevelResource extends JsonResource
             ],
             'quantity' => $quantity,
             'reorder_point' => $reorderPoint,
+            // The branch's own, which the one above falls back from: what editing it starts from.
+            'branch_reorder_point' => $own === null ? null : (int) $own,
+            'location' => $variant->getAttribute('location'),
             'status' => StockStatus::of($quantity, $reorderPoint, (bool) $variant->getAttribute('is_archived'))->value,
             ...$this->costs($request, ['avg_cost' => $average, 'value' => self::value($quantity, $average)]),
         ];

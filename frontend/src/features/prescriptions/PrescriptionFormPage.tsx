@@ -1,5 +1,12 @@
-import { ArrowRightIcon, ArchiveIcon, CloudOffIcon, FileQuestionIcon, FileCheck2Icon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import {
+  ArrowRightIcon,
+  ArchiveIcon,
+  CloudOffIcon,
+  FileQuestionIcon,
+  FileCheck2Icon,
+  WarehouseIcon,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
@@ -8,6 +15,7 @@ import { ApiError } from '@/api/http'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
+import { useActiveBranchKind } from '@/lib/useActiveBranchKind'
 
 import { useCustomerBrief, usePrescription } from './hooks'
 import { PrescriptionForm } from './PrescriptionForm'
@@ -67,11 +75,33 @@ function Waiting({
   )
 }
 
+/** Opened by its address with a warehouse as the active branch: nothing can be recorded there. */
+function InWarehouse({ customerId }: { customerId: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col gap-5">
+      <Back customerId={customerId} />
+      <EmptyState icon={WarehouseIcon} title={t('errors.branch_not_shop')} />
+    </div>
+  )
+}
+
+/**
+ * The kind of the branch the page was opened in, which is the one the form saves to: a later switch must not take away
+ * what was typed.
+ */
+function useOpenedInKind() {
+  const kind = useActiveBranchKind()
+  return useState(kind)[0]
+}
+
 /** `/customers/:id/prescriptions/new`. An archived customer gets none (`customer_archived`). */
 export function NewPrescriptionPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const customer = useCustomerBrief(id)
+  const kind = useOpenedInKind()
+  if (kind === 'warehouse') return <InWarehouse customerId={id} />
   if (!customer.data) return <Waiting queries={[customer]} customerId={id} />
   if (customer.data.archived_at) {
     return (
@@ -94,9 +124,11 @@ export function CorrectPrescriptionPage() {
   const { id = '' } = useParams()
   const original = usePrescription(id)
   const customer = useCustomerBrief(original.data?.customer_id)
+  const kind = useOpenedInKind()
   if (!original.data || !customer.data) {
     return <Waiting queries={[original, customer]} customerId={original.data?.customer_id} />
   }
+  if (kind === 'warehouse') return <InWarehouse customerId={original.data.customer_id} />
   const correction = original.data.corrected_by
   if (correction) {
     return (

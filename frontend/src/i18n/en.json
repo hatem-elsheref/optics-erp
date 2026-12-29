@@ -498,7 +498,13 @@
     "identity": "Branch details",
     "contact": "Contact",
     "codeHint": "Latin letters, digits, - and _. Printed on documents.",
-    "deactivated": "{{name}} was closed"
+    "deactivated": "{{name}} was closed",
+    "kind": "Branch type",
+    "kinds": {
+      "shop": "Shop",
+      "warehouse": "Warehouse"
+    },
+    "kindHint": "A warehouse only holds stock: no prescriptions or sales."
   },
   "roles": {
     "defaults": {
@@ -751,7 +757,8 @@
         "generated": "Barcodes generated"
       },
       "stock": {
-        "adjusted": "Stock adjusted"
+        "adjusted": "Stock adjusted",
+        "level_updated": "Shelf and reorder point changed"
       }
     },
     "fields": {
@@ -795,7 +802,8 @@
       "count": "Count",
       "number": "Number",
       "lines": "Lines",
-      "reason": "Reason"
+      "reason": "Reason",
+      "location": "Shelf"
     },
     "description": "Every change in the shop: who made it, where and when. Nothing here can be edited.",
     "emptyHint": "Events appear here as soon as someone works in the shop.",
@@ -965,7 +973,8 @@
     "list": "That value is not right.",
     "decimal": "Too many decimal places.",
     "regex": "The format is not right.",
-    "not_in": "That value is not allowed."
+    "not_in": "That value is not allowed.",
+    "branch_not_shop": "This branch is a warehouse: no prescriptions or sales are recorded in it. Switch to a shop."
   },
   "alerts": {
     "title": "Alerts",
@@ -1207,7 +1216,8 @@
     "dia": "14.2",
     "scan": "Scan a barcode or type a product name",
     "note": "e.g. end-of-month count",
-    "unitCost": "e.g. 350.00"
+    "unitCost": "e.g. 350.00",
+    "shelf": "e.g. drawer 3"
   },
   "select": {
     "clear": "Clear choice",
@@ -1913,7 +1923,11 @@
     "totalValue": "Stock value in this branch",
     "empty": "This branch has no stock yet.",
     "emptyHint": "Record opening stock or an adjustment and it shows here.",
-    "adjustments": "Adjustments"
+    "adjustments": "Adjustments",
+    "location": "Shelf",
+    "editShelf": "Edit shelf and reorder point",
+    "reorderHint": "Leave it empty to follow the item’s own.",
+    "actions": "Actions"
   },
   "adjustment": {
     "title": "Stock adjustment",

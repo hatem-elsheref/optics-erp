@@ -6,7 +6,7 @@ import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { cairoToday } from '@/lib/time'
 import { customerOf, showCustomer } from '@/test/customers'
-import { csrf, signedIn } from '@/test/me'
+import { csrf, inWarehouse, signedIn } from '@/test/me'
 import { option, picker } from '@/test/pick'
 import {
   examinersAre,
@@ -351,4 +351,18 @@ describe('correcting a prescription', () => {
     expect(await screen.findByText(ar.errors.already_corrected)).toBeTruthy()
     expect(screen.queryByRole('button', { name: f.save })).toBeNull()
   })
+})
+
+describe('with a warehouse as the active branch', () => {
+  it.each(['/customers/c1/prescriptions/new', '/prescriptions/p1/correct'])(
+    'shows no form at %s, and says why',
+    async (route) => {
+      signedIn(inWarehouse(recorderMe(true)))
+      showPrescription(rxFull({ id: 'p1' }))
+      renderApp(<AppRoutes />, { route })
+
+      expect(await screen.findByText(ar.errors.branch_not_shop)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: f.save })).toBeNull()
+    },
+  )
 })

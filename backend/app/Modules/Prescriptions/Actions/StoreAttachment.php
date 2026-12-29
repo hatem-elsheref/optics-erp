@@ -11,6 +11,7 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Prescriptions\Data\AttachmentData;
 use App\Modules\Prescriptions\Models\PrescriptionAttachment;
 use App\Modules\Prescriptions\Support\AttachmentFiles;
+use App\Shared\Branches\RequireShop;
 use App\Shared\Http\ApiError;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -32,10 +33,16 @@ final class StoreAttachment
     public function __construct(
         private readonly AttachmentFiles $files,
         private readonly RecordAudit $audit,
+        private readonly RequireShop $shop,
     ) {}
 
     public function handle(Customer $customer, AttachmentData $data, User $actor): PrescriptionAttachment
     {
+        // A warehouse examines nobody; a customer's own document is not a prescription's photo.
+        if ($data->pending || $data->prescriptionId !== null) {
+            $this->shop->check();
+        }
+
         $file = $this->files->prepare($data->file);
         $disk = Storage::disk(PrescriptionAttachment::DISK);
         $path = 'attachments/'.$customer->id.'/'.Str::ulid()->toBase32().'.'.$file->extension;

@@ -115,7 +115,7 @@ beforeEach(() => {
       page([
         shopBranch(maadi),
         shopBranch(nasrCity),
-        shopBranch({ id: 'b3', code: 'OLD', name: 'القديم' }, { is_active: false }),
+        shopBranch({ id: 'b3', code: 'OLD', name: 'القديم', kind: 'shop' }, { is_active: false }),
       ]),
     ),
   )

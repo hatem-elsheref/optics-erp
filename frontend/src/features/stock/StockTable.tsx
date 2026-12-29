@@ -1,7 +1,9 @@
+import { PencilIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import type { Column } from '@/components/data/columns'
+import { RowActions } from '@/components/data/RowActions'
 import { StockDot } from '@/components/StockDot'
 import { VariantLabel } from '@/components/VariantLabel'
 import { EmptyValue } from '@/components/ui/empty-value'
@@ -12,7 +14,7 @@ import { productPath } from '@/lib/variants'
 import type { StockRow } from './api'
 
 /** A variant in the branch: product (opens it), variant, quantity with its status, reorder point, value. */
-export function useStockColumns(): Column<StockRow>[] {
+export function useStockColumns(onShelf: (row: StockRow, opener: HTMLElement) => void): Column<StockRow>[] {
   const { t, i18n } = useTranslation()
   const { can } = useAuth()
 
@@ -22,6 +24,19 @@ export function useStockColumns(): Column<StockRow>[] {
     numeric: true,
     hideable: true,
     cell: (row) => (row.value === undefined ? <EmptyValue /> : formatMoney(row.value, i18n.language)),
+  }
+
+  const actions: Column<StockRow> = {
+    id: 'actions',
+    header: t('stock.actions'),
+    srHeader: true,
+    className: 'w-12 px-2 text-end',
+    cell: (row) => (
+      <RowActions
+        label={t('list.rowActions', { name: row.product.name })}
+        actions={[{ label: t('stock.editShelf'), icon: PencilIcon, onSelect: (opener) => onShelf(row, opener) }]}
+      />
+    ),
   }
 
   return [
@@ -71,6 +86,13 @@ export function useStockColumns(): Column<StockRow>[] {
         ),
     },
     {
+      id: 'location',
+      header: t('stock.location'),
+      hideBelow: 'md',
+      hideable: true,
+      cell: (row) => (row.location ? <bdi>{row.location}</bdi> : <EmptyValue />),
+    },
+    {
       id: 'quantity',
       header: t('catalog.quantity'),
       sort: 'quantity',
@@ -85,5 +107,6 @@ export function useStockColumns(): Column<StockRow>[] {
       cell: (row) => row.reorder_point ?? <EmptyValue />,
     },
     ...(can('costs.view') ? [value] : []),
+    ...(can('stock.adjust') ? [actions] : []),
   ]
 }

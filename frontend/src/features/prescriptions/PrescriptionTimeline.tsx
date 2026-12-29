@@ -8,6 +8,7 @@ import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useAuth } from '@/lib/session'
+import { useActiveBranchKind } from '@/lib/useActiveBranchKind'
 
 import type { PrescriptionItem } from './api'
 import { CompareView } from './CompareView'
@@ -22,6 +23,8 @@ const byAge = (a: PrescriptionItem, b: PrescriptionItem) =>
 export function PrescriptionTimeline({ customer }: { customer: { id: string } }) {
   const { t } = useTranslation()
   const { can } = useAuth()
+  // A warehouse records none (`branch_not_shop`); its history is still read.
+  const canWrite = useActiveBranchKind() === 'shop' && can('prescriptions.create')
   const [page, setPage] = useState(1)
   const [chosen, setChosen] = useState<PrescriptionItem[]>([])
   const [comparing, setComparing] = useState<{ pair: [string, string]; opener: HTMLElement } | null>(null)
@@ -64,7 +67,7 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
                 selected={selected}
                 full={!selected && chosen.length === 2}
                 onSelect={(on) => select(item, on)}
-                canCorrect={can('prescriptions.create')}
+                canCorrect={canWrite}
                 onCompare={(pair, opener) => setComparing({ pair, opener })}
               />
             )
@@ -82,7 +85,7 @@ export function PrescriptionTimeline({ customer }: { customer: { id: string } })
           title={t('prescriptions.timeline.empty')}
           description={t('prescriptions.timeline.emptyHint')}
           action={
-            can('prescriptions.create') && (
+            canWrite && (
               <Button asChild>
                 <Link to={`/customers/${customer.id}/prescriptions/new`}>
                   <PlusIcon aria-hidden />

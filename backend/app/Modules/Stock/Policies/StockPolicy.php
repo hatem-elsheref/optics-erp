@@ -23,6 +23,12 @@ final class StockPolicy
         return $user->hasPermission('stock.adjust');
     }
 
+    /** The shelf and the reorder point of the branch. */
+    public function update(User $user): bool
+    {
+        return $user->hasPermission('stock.adjust');
+    }
+
     public function viewCosts(User $user): bool
     {
         return $user->hasPermission('costs.view');

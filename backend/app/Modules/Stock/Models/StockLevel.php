@@ -13,13 +13,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * What a branch holds of a variant, at its average cost; one row per branch and variant, made by the first movement.
- * `quantity` and `avg_cost` are MoveStock's alone.
+ * `quantity` and `avg_cost` are MoveStock's alone; `location` and `reorder_point` are UpdateStockLevel's.
  *
  * @property string $branch_id
  * @property string $variant_id
  * @property int $quantity never below zero
  * @property string $avg_cost
  * @property int|null $reorder_point null: the variant's, else the product's
+ * @property string|null $location where it sits in this branch, in the shop's words
  * @property CarbonImmutable|null $updated_at
  * @property-read ProductVariant $variant
  */
@@ -35,7 +36,7 @@ final class StockLevel extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['quantity', 'avg_cost', 'reorder_point'];
+    protected $fillable = ['quantity', 'avg_cost', 'reorder_point', 'location'];
 
     /** @return BelongsTo<ProductVariant, $this> */
     public function variant(): BelongsTo

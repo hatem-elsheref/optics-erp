@@ -1,7 +1,7 @@
 import { MapPinIcon, PhoneIcon } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -11,6 +11,8 @@ import { FormSection, FormSheet, FormSheetCancel } from '@/components/FormSheet'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
+import { BRANCH_KINDS } from '@/lib/branches'
 
 import type { Branch } from './api'
 import { useSaveBranch } from './hooks'
@@ -33,6 +35,7 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
     defaultValues: {
       code: branch?.code ?? '',
       name: branch?.name ?? '',
+      kind: branch?.kind ?? 'shop',
       phone: branch?.phone ?? '',
       address: branch?.address ?? '',
     },
@@ -95,6 +98,24 @@ export function BranchForm({ branch, onClose, returnFocus }: Props) {
         </Field>
         <Field label={t('branches.name')} required error={errors.name?.message}>
           {(control) => <Input {...control} {...form.register('name')} placeholder={t('placeholders.branchName')} />}
+        </Field>
+        <Field label={t('branches.kind')} hint={t('branches.kindHint')} error={errors.kind?.message}>
+          {(control) => (
+            <Controller
+              control={form.control}
+              name="kind"
+              render={({ field }) => (
+                <div {...control}>
+                  <Segmented
+                    label={t('branches.kind')}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={BRANCH_KINDS.map((kind) => ({ value: kind, label: t(`branches.kinds.${kind}`) }))}
+                  />
+                </div>
+              )}
+            />
+          )}
         </Field>
       </FormSection>
       <FormSection title={t('branches.contact')}>

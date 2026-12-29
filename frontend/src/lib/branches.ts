@@ -7,6 +7,10 @@ import { queryKeys } from '@/api/queryKeys'
 import { allPages } from './allPages'
 import { withQuery, type Paged } from './paging'
 
+/** A warehouse holds stock only: no prescriptions or sales are recorded in it. */
+export const BRANCH_KINDS = ['shop', 'warehouse'] as const
+export type BranchKind = (typeof BRANCH_KINDS)[number]
+
 /** Backend `BranchResource`. */
 export type Branch = {
   id: string
@@ -15,6 +19,7 @@ export type Branch = {
   phone: string | null
   address: string | null
   is_active: boolean
+  kind: BranchKind
 }
 
 export type BranchPage = Paged<Branch>

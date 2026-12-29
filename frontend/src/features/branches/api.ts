@@ -6,7 +6,7 @@ import { withQuery } from '@/lib/paging'
 export type { Branch }
 
 /** What create takes and update replaces. */
-export type BranchInput = Pick<Branch, 'code' | 'name' | 'phone' | 'address'>
+export type BranchInput = Pick<Branch, 'code' | 'name' | 'phone' | 'address' | 'kind'>
 
 /** `GET /api/branches` filters. Empty means not set; `sort` is `code` (default) `-code` `name` `-name`. */
 export type BranchFilters = { q: string; status: string; sort: string }

@@ -544,3 +544,17 @@ it('needs prescriptions.create and a branch', function () {
 
     expect(Prescription::query()->count())->toBe(1);
 });
+
+it('records and corrects nothing in a warehouse, where customers are still read', function () {
+    $this->actingAs(rxUser(), 'sanctum');
+    $original = rxRecord()->assertCreated()->json('data.id');
+    $this->branch->update(['kind' => 'warehouse']);
+
+    expect(rxCode(rxRecord(), 'branch'))->toBe('branch_not_shop')
+        ->and(rxCode(rxCorrect($original), 'branch'))->toBe('branch_not_shop')
+        ->and(Prescription::query()->count())->toBe(1);
+
+    $this->withHeader('X-Branch-Id', $this->branch->id)->getJson($this->tenantUrl('/api/customers'))
+        ->assertOk()->assertJsonPath('meta.total', 1);
+    $this->getJson($this->tenantUrl("/api/prescriptions/{$original}"))->assertOk();
+});

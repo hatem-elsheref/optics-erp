@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -9,7 +9,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import ar from '@/i18n/ar.json'
 import { useActiveBranch } from '@/lib/useActiveBranch'
-import { maadi, makeMe, signedIn } from '@/test/me'
+import { maadi, makeMe, nasrCity, signedIn } from '@/test/me'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
 
@@ -68,6 +68,22 @@ describe('BranchSwitcher', () => {
     expect(shown()).toBe('')
     await waitFor(() => expect(shown()).toBe('stock of b2'))
     expect(localStorage.getItem('optics.branch.u1')).toBe('b2')
+  })
+
+  it('says which branch is a warehouse, on the card and in the list', async () => {
+    signedIn(makeMe({ branches: [maadi, { ...nasrCity, kind: 'warehouse' }] }))
+    server.use(http.get(url('/api/stock'), () => HttpResponse.json({ data: 'ok' })))
+    const { user } = screenWithSwitcher()
+
+    const trigger = await screen.findByRole('combobox', { name: ar.shell.branch })
+    expect(within(trigger).queryByText(ar.branches.kinds.warehouse)).toBeNull()
+    await user.click(trigger)
+    const [shop, warehouse] = await screen.findAllByRole('option')
+    expect(within(shop!).queryByText(ar.branches.kinds.warehouse)).toBeNull()
+    expect(within(warehouse!).getByText(ar.branches.kinds.warehouse)).toBeTruthy()
+    await user.click(warehouse!)
+
+    expect(within(trigger).getByText(ar.branches.kinds.warehouse)).toBeTruthy()
   })
 
   it('starts on the remembered branch', async () => {

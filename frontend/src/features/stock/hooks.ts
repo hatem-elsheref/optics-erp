@@ -9,7 +9,9 @@ import {
   listAdjustments,
   listStock,
   recordAdjustment,
+  setShelf,
   type AdjustmentBody,
+  type ShelfBody,
   type StockQuery,
   variantsByIds,
 } from './api'
@@ -65,6 +67,21 @@ export function useRecordAdjustment() {
     meta: { done: 'common.saved', handlesError: true },
     onSuccess: (_data, { branchId }) => {
       void client.invalidateQueries({ queryKey: stock.all(branchId) })
+      void client.invalidateQueries({ queryKey: queryKeys.dashboard() })
+    },
+  })
+}
+
+/** Saves a variant's shelf and reorder point. The form shows its own failures. */
+export function useSetShelf() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ variantId, body, branchId }: { variantId: string; body: ShelfBody; branchId: string }) =>
+      setShelf(variantId, body, branchId),
+    meta: { done: 'common.saved', handlesError: true },
+    onSuccess: (_data, { branchId }) => {
+      void client.invalidateQueries({ queryKey: stock.all(branchId) })
+      // The reorder point decides what runs low.
       void client.invalidateQueries({ queryKey: queryKeys.dashboard() })
     },
   })

@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @property-read Branch $resource */
 final class BranchResource extends JsonResource
 {
-    /** @return array{id: string, code: string, name: string, phone: string|null, address: string|null, is_active: bool} */
+    /** @return array{id: string, code: string, name: string, phone: string|null, address: string|null, is_active: bool, kind: string} */
     public function toArray(Request $request): array
     {
         $branch = $this->resource;
@@ -23,6 +23,7 @@ final class BranchResource extends JsonResource
             'phone' => $branch->phone,
             'address' => $branch->address,
             'is_active' => $branch->is_active,
+            'kind' => $branch->kind->value,
         ];
     }
 }

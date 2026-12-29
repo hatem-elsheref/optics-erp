@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '@/AppRoutes'
 import ar from '@/i18n/ar.json'
 import { counterMe, customerOf, showCustomer } from '@/test/customers'
-import { csrf, signedIn } from '@/test/me'
+import { csrf, inWarehouse, signedIn } from '@/test/me'
 import { historyIs, recorderMe, rxItem, rxLine } from '@/test/prescriptions'
 import { renderApp } from '@/test/render'
 import { server, url } from '@/test/server'
@@ -47,6 +47,25 @@ beforeEach(() => {
 })
 
 describe('the prescription timeline', () => {
+  it('offers nothing to write in a warehouse, and still shows and prints the history', async () => {
+    signedIn(inWarehouse(recorderMe()))
+    historyIs(oldest)
+    open()
+
+    const old = await card('RX-MAA-2026-000004')
+    expect(old.getByRole('link', { name: tl.print })).toBeTruthy()
+    expect(old.queryByRole('link', { name: tl.correct })).toBeNull()
+  })
+
+  it('offers no first prescription in a warehouse', async () => {
+    signedIn(inWarehouse(recorderMe()))
+    historyIs()
+    open()
+
+    expect(await screen.findByText(tl.empty)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: tl.new })).toBeNull()
+  })
+
   it('shows each prescription newest first with its values, source and correction marks', async () => {
     signedIn(recorderMe())
     historyIs(newest, corrected, oldest)

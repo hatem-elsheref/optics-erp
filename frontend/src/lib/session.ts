@@ -5,9 +5,10 @@ import { createContext, useContext } from 'react'
 import { apiJson } from '@/api/http'
 import { queryKeys } from '@/api/queryKeys'
 
+import type { BranchKind } from './branches'
 import { branchStore } from './branchStore'
 
-export type Branch = { id: string; code: string; name: string }
+export type Branch = { id: string; code: string; name: string; kind: BranchKind }
 
 /** `GET /api/auth/me` (backend `MeResource`). `permissions` is the final list: an owner's is spelled out. */
 export type Me = {

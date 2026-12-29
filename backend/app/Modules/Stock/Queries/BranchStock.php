@@ -19,6 +19,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What the current branch holds: a row for every variant that has ever moved there, except archived ones with nothing
@@ -27,7 +28,8 @@ use Illuminate\Pagination\LengthAwarePaginator as Paginator;
  *
  * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them.
  *
- * A search finds a barcode or SKU exactly, a product code by its start and the name however its Arabic is written.
+ * A search finds a barcode or SKU exactly, a product code by its start, the name however its Arabic is written, and
+ * what sits on a shelf of this branch.
  */
 final class BranchStock
 {
@@ -115,6 +117,7 @@ final class BranchStock
     private function described(Builder $rows): Builder
     {
         return $rows->addSelect('product_variants.*')
+            ->addSelect('l.location', 'l.reorder_point as branch_reorder_point')
             ->selectRaw('coalesce(l.avg_cost, 0.0000) as avg_cost')
             ->selectRaw(self::REORDER_POINT.' as effective_reorder_point')
             ->selectRaw(self::ARCHIVED.' as is_archived')
@@ -276,8 +279,14 @@ final class BranchStock
         $barcode = preg_match('/^[\p{Nd}\s-]+$/u', $search) === 1 ? Ean13::normalise($search) : null;
         $name = ArabicSearch::normalise($search);
 
-        $rows->where(function (Builder $query) use ($typed, $barcode, $name): void {
-            $query->where('product_variants.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%');
+        // A subquery, not the join: the count of the catalog's never-moved variants has none.
+        $shelved = DB::table('stock_levels')->select('variant_id')
+            ->where('branch_id', $this->branch->id())
+            ->where('location', 'like', Like::contains($search));
+
+        $rows->where(function (Builder $query) use ($typed, $barcode, $name, $shelved): void {
+            $query->where('product_variants.sku', $typed)->orWhere('p.code', 'like', addcslashes($typed, '%_\\').'%')
+                ->orWhereIn('product_variants.id', $shelved);
 
             if ($barcode !== null) {
                 $query->orWhere('product_variants.barcode', $barcode);

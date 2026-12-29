@@ -41,9 +41,9 @@ export function valueText(field: string, value: unknown, names: Names): string {
   const text = String(value)
   if (field === 'branch_ids') return branches.get(text) ?? text
   if (field.startsWith('permissions')) return label(t, `permissions.${text}`, text)
-  // Catalog and stock codes, in the words the screens use.
+  // Catalog and stock codes, in the words the screens use. `kind` is a product's or a branch's.
   const group = CODED[field]
-  if (group) return label(t, `${group}.${text}`, text)
+  if (group) return label(t, `${group}.${text}`, field === 'kind' ? label(t, `branches.kinds.${text}`, text) : text)
   // The refusal of a failed sign-in.
   if (field === 'code' && /^[a-z]+(_[a-z]+)+$/.test(text)) return label(t, `errors.${text}`, text)
   return text

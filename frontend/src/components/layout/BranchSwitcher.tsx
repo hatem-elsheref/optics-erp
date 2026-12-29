@@ -1,9 +1,10 @@
-import { CheckIcon, ChevronsUpDownIcon, StoreIcon } from 'lucide-react'
+import { CheckIcon, ChevronsUpDownIcon, StoreIcon, WarehouseIcon } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
 
 import { panelClass } from '@/components/ui/control'
 import { Hint } from '@/components/ui/tooltip'
+import type { BranchKind } from '@/lib/branches'
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
@@ -13,10 +14,23 @@ const card = cn(
   'outline-none',
 )
 
-function Tile() {
+/** A warehouse's icon says so to a screen reader; a shop is the usual case and says nothing. */
+export function BranchIcon({ kind, className }: { kind: BranchKind | undefined; className: string }) {
+  const { t } = useTranslation()
+  return kind === 'warehouse' ? (
+    <>
+      <WarehouseIcon aria-hidden className={className} strokeWidth={2} />
+      <span className="sr-only">{t('branches.kinds.warehouse')}</span>
+    </>
+  ) : (
+    <StoreIcon aria-hidden className={className} strokeWidth={2} />
+  )
+}
+
+function Tile({ kind }: { kind: BranchKind | undefined }) {
   return (
     <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--side-tile) text-(--side-tile-ink)">
-      <StoreIcon aria-hidden className="size-[18px]" strokeWidth={2} />
+      <BranchIcon kind={kind} className="size-[18px]" />
     </span>
   )
 }
@@ -35,7 +49,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
     return (
       <Hint label={name} side={tipSide} disabled={!collapsed}>
         <div className={cn(card, collapsed && 'justify-center border-transparent bg-transparent p-1.5')}>
-          <Tile />
+          <Tile kind={activeBranch?.kind} />
           <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
             <span className="block truncate text-sm font-bold">{name}</span>
             <span className="mt-0.5 block text-xs text-(--side-muted)">{t('shell.yourBranch')}</span>
@@ -56,7 +70,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
             collapsed && 'justify-center border-transparent bg-transparent p-1.5',
           )}
         >
-          <Tile />
+          <Tile kind={activeBranch?.kind} />
           <span className={cn('min-w-0 flex-1 leading-tight', collapsed && 'sr-only')}>
             <span className="block truncate text-sm font-bold">{name}</span>
             <span className="mt-0.5 block text-xs text-(--side-muted)">{t('shell.switchBranch')}</span>
@@ -92,6 +106,9 @@ export function BranchOptions({ side, align }: { side: Side; align?: 'start' | '
               className="relative flex min-h-10 cursor-default items-center rounded-lg ps-3 pe-9 text-sm font-medium outline-none select-none focus:bg-accent data-[state=checked]:font-bold data-[state=checked]:text-primary"
             >
               <SelectPrimitive.ItemText>{branch.name}</SelectPrimitive.ItemText>
+              {branch.kind === 'warehouse' && (
+                <BranchIcon kind="warehouse" className="ms-2 size-4 shrink-0 text-muted-foreground" />
+              )}
               <SelectPrimitive.ItemIndicator className="absolute end-3">
                 <CheckIcon aria-hidden className="size-4" />
               </SelectPrimitive.ItemIndicator>

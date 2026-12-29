@@ -7,6 +7,7 @@ import { Avatar } from '@/components/layout/Avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/session'
+import { useActiveBranchKind } from '@/lib/useActiveBranchKind'
 
 import type { Customer } from './api'
 import { Phone } from './CustomerPhone'
@@ -20,6 +21,7 @@ type Props = { customer: Customer; act: (action: HeaderAction, opener: HTMLEleme
 export function CustomerHeader({ customer, act, busy }: Props) {
   const { t } = useTranslation()
   const { can } = useAuth()
+  const kind = useActiveBranchKind()
   const archived = customer.archived_at !== null
   const canManage = can('customers.manage')
   const whatsapp = whatsappLink(customer)
@@ -96,8 +98,8 @@ export function CustomerHeader({ customer, act, busy }: Props) {
             {t('common.edit')}
           </Button>
         )}
-        {/* No new prescription for an archived customer (`customer_archived`). */}
-        {can('prescriptions.create') && !archived && (
+        {/* None for an archived customer (`customer_archived`), nor in a warehouse (`branch_not_shop`). */}
+        {can('prescriptions.create') && !archived && kind === 'shop' && (
           <Button asChild>
             <Link to={newPrescriptionPath(customer)}>
               <PlusIcon aria-hidden />

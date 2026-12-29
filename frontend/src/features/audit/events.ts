@@ -43,4 +43,5 @@ export const EVENTS = [
   'variants.generated',
   'barcodes.generated',
   'stock.adjusted',
+  'stock.level_updated',
 ] as const

@@ -1,11 +1,11 @@
-import { ChevronDownIcon, StoreIcon } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { useTranslation } from 'react-i18next'
 
 import { useAuth } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
-import { BranchOptions } from './BranchSwitcher'
+import { BranchIcon, BranchOptions } from './BranchSwitcher'
 
 const line = 'flex max-w-full min-w-0 items-center gap-1 text-xs font-medium text-primary'
 
@@ -20,7 +20,7 @@ export function BranchLine() {
 
   const label = (
     <>
-      <StoreIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+      <BranchIcon kind={activeBranch?.kind} className="size-3.5 shrink-0" />
       <bdi className="min-w-0 truncate">{name}</bdi>
     </>
   )

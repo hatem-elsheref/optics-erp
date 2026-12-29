@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Branches\Models;
 
+use App\Modules\Branches\Enums\BranchKind;
 use Carbon\CarbonImmutable;
 use Database\Factories\Branches\BranchFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -18,6 +19,7 @@ use Illuminate\Support\Str;
  * @property string $id
  * @property string $code uppercase, used in document numbers
  * @property string $name
+ * @property BranchKind $kind
  * @property string|null $phone
  * @property string|null $address
  * @property bool $is_active
@@ -31,10 +33,15 @@ final class Branch extends Model
 
     use HasUlids;
 
-    protected $fillable = ['code', 'name', 'phone', 'address', 'is_active'];
+    protected $fillable = ['code', 'name', 'kind', 'phone', 'address', 'is_active'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_active' => true];
+    protected $attributes = ['is_active' => true, 'kind' => 'shop'];
+
+    public function isWarehouse(): bool
+    {
+        return $this->kind === BranchKind::Warehouse;
+    }
 
     /** @return Attribute<string, string> */
     protected function code(): Attribute
@@ -51,6 +58,7 @@ final class Branch extends Model
     protected function casts(): array
     {
         return [
+            'kind' => BranchKind::class,
             'is_active' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
