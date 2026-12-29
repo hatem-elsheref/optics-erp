@@ -13,6 +13,7 @@ import { searchOf } from '@/test/search'
 import { listQuery, paged } from '@/test/paged'
 import { option as pickOption, picker } from '@/test/pick'
 import { server, url } from '@/test/server'
+import { filtersButton, moreFilters } from '@/test/filters'
 
 import type { AuditEvent } from './api'
 import { EVENTS } from './events'
@@ -48,17 +49,28 @@ const open = () => renderApp(<AppRoutes />, { route: '/audit' })
 const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
 
 /** The date filter's trigger, whatever range it shows. */
+/** The "Filters" popover (branch and dates), when open. */
+const morePanel = () => document.querySelector<HTMLElement>(`[role="dialog"][aria-label="${ar.list.moreFilters}"]`)
 const dates = () =>
-  within(screen.getByRole('group', { name: ar.audit.filters })).getByRole('button', {
+  within(morePanel() ?? screen.getByRole('group', { name: ar.audit.filters })).getByRole('button', {
     name: new RegExp(`^${ar.list.dates}`),
   })
+/** Opens the date range, behind "Filters". */
+async function openDates(view: ReturnType<typeof open>) {
+  if (!morePanel()) await view.user.click(filtersButton())
+  await view.user.click(dates())
+}
 /** A day in the open calendar. */
 const day = (date: string) => document.querySelector<HTMLElement>(`[data-day="${date}"] button`)!
 
 async function choose(view: ReturnType<typeof open>, label: string, option: string) {
   // The header has a branch picker of the same name.
   const filters = await screen.findByRole('group', { name: ar.audit.filters })
-  await view.user.click(picker(label, filters))
+  const inView =
+    within(filters).queryByRole('combobox', { name: label }) ?? within(filters).queryByRole('button', { name: label })
+  // The branch is behind "Filters".
+  const scope = inView ? filters : (morePanel() ?? (await moreFilters(view.user)))
+  await view.user.click(picker(label, scope))
   await view.user.click(await pickOption(option))
 }
 
@@ -145,7 +157,7 @@ describe('activity log', () => {
     await choose(view, ar.audit.branch, nasrCity.name)
     await choose(view, ar.audit.actor, 'سارة')
     await choose(view, ar.audit.event, ar.audit.events.auth.login)
-    await view.user.click(dates())
+    await openDates(view)
     await view.user.click(day('2026-12-01'))
     await view.user.click(day('2026-12-27'))
 
@@ -292,7 +304,7 @@ describe('filters in the URL, details and export', () => {
       }),
     )
 
-    await view.user.click(screen.getByRole('button', { name: ar.list.clearFilters }))
+    await view.user.click(screen.getAllByRole('button', { name: ar.list.clearFilters }).at(-1)!)
     await waitFor(() => expect(searchOf(screen.getByTestId('path'))).toEqual({}))
     await waitFor(() => expect(reads.at(-1)).toEqual({}))
   })
@@ -303,22 +315,22 @@ describe('filters in the URL, details and export', () => {
     await row('حاتم')
     const path = () => searchOf(screen.getByTestId('path'))
 
-    await view.user.click(dates())
+    await openDates(view)
     await view.user.click(await screen.findByRole('button', { name: ar.list.last7 }))
     await waitFor(() => expect(path()).toEqual({ from: '2026-12-21', to: '2026-12-27' }))
     await waitFor(() => expect(reads.at(-1)).toEqual({ from: '2026-12-21', to: '2026-12-27' }))
     expect(dates().textContent).toBe('21 ديسمبر – 27 ديسمبر')
 
-    await view.user.click(dates())
+    await openDates(view)
     await view.user.click(await screen.findByRole('button', { name: ar.list.last30 }))
     await waitFor(() => expect(path()).toEqual({ from: '2026-11-28', to: '2026-12-27' }))
 
-    await view.user.click(dates())
+    await openDates(view)
     await view.user.click(await screen.findByRole('button', { name: ar.list.today }))
     await waitFor(() => expect(path()).toEqual({ from: '2026-12-27', to: '2026-12-27' }))
     expect(dates().textContent).toBe('27 ديسمبر')
 
-    await view.user.click(dates())
+    await openDates(view)
     await view.user.click(await screen.findByRole('button', { name: ar.list.clearDates }))
     // The unfiltered list was read first and is still cached, so only the URL changes.
     await waitFor(() => expect(path()).toEqual({}))

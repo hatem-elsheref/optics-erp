@@ -17,13 +17,14 @@ type Props = {
   onScan: (text: string) => void
 }
 
-/** Search, then kind, brand, stock here and archived; "clear filters" last. */
+/** Search, kind and stock here in view; brand and archived behind "Filters"; "clear filters" last. */
 export function ProductsToolbar({ params, columns, onScan }: Props) {
   const { t, i18n } = useTranslation()
   const { values, update } = params
   const list = new Intl.ListFormat(i18n.language, { type: 'unit' })
   const brands = useAllBrands()
-  const active = [values.kind, values.brand_id, values.stock, values.archived].filter(Boolean).length
+  const more = [values.brand_id, values.archived].filter(Boolean).length
+  const active = [values.kind, values.stock].filter(Boolean).length + more
 
   return (
     <DataToolbar
@@ -49,18 +50,6 @@ export function ProductsToolbar({ params, columns, onScan }: Props) {
             onChange={(kind) => update({ kind })}
           />
           <FilterSelect
-            label={t('catalog.brand')}
-            value={values.brand_id}
-            searchable
-            className="w-52"
-            options={(brands.data ?? []).map((brand) => ({
-              value: brand.id,
-              label: brand.name,
-              hint: list.format(brand.kinds.map((kind) => t(`catalog.kinds.${kind}`))),
-            }))}
-            onChange={(brand_id) => update({ brand_id })}
-          />
-          <FilterSelect
             label={t('catalog.stockFilter')}
             value={values.stock}
             options={(['in', 'low', 'out'] as const).map((stock) => ({
@@ -68,6 +57,22 @@ export function ProductsToolbar({ params, columns, onScan }: Props) {
               label: t(`catalog.stockStatus.${stock}`),
             }))}
             onChange={(stock) => update({ stock })}
+          />
+        </>
+      }
+      moreActive={more}
+      more={
+        <>
+          <FilterSelect
+            label={t('catalog.brand')}
+            value={values.brand_id}
+            searchable
+            options={(brands.data ?? []).map((brand) => ({
+              value: brand.id,
+              label: brand.name,
+              hint: list.format(brand.kinds.map((kind) => t(`catalog.kinds.${kind}`))),
+            }))}
+            onChange={(brand_id) => update({ brand_id })}
           />
           <FilterSelect
             label={t('catalog.status')}

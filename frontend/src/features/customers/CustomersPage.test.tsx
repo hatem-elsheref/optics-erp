@@ -13,6 +13,7 @@ import { renderApp } from '@/test/render'
 import { rowAction, rowMenu } from '@/test/rowMenu'
 import { searchOf } from '@/test/search'
 import { server, url } from '@/test/server'
+import { moreFilters } from '@/test/filters'
 
 const ahmed = customerRow()
 const foreign = customerRow({
@@ -82,8 +83,10 @@ describe('customers list', () => {
 
     await pick(user, ar.customers.due, ar.customers.dueOverdue)
     await waitFor(() => expect(asked.at(-1)).toEqual({ due: 'overdue' }))
-    await pick(user, ar.customers.family, ar.customers.withFamily)
     await pick(user, ar.customers.status, ar.customers.archivedOnly)
+    // The family filter is used less: behind "Filters".
+    await pick(user, ar.customers.family, ar.customers.withFamily, await moreFilters(user))
+    await user.keyboard('{Escape}')
     await waitFor(() => expect(asked.at(-1)).toEqual({ due: 'overdue', has_family: '1', archived: '1' }))
     expect(clearButton()).toHaveProperty('disabled', false)
 

@@ -13,13 +13,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Hint } from '@/components/ui/tooltip'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 
 import type { ColumnsState } from './columns'
 
-/** Which columns the table shows, kept per table in this browser. The lead column and the actions always show. */
+/**
+ * Which columns the table shows, kept per table in this browser. The lead column and the actions always show. Not on
+ * a phone (under 768px), where the rows are cards and have no columns.
+ */
 export function ColumnsMenu<Row extends RowData>({ columns }: { columns: ColumnsState<Row> }) {
   const { t } = useTranslation()
-  if (columns.hideable.length === 0) return null
+  const phone = useMediaQuery('(max-width: 767px)')
+  if (columns.hideable.length === 0 || phone) return null
 
   return (
     <DropdownMenu>

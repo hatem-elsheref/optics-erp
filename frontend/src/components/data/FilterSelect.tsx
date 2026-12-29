@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Combobox } from '@/components/ui/combobox'
 import { Select, type SelectOption } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 type Props = {
   /** Names the control, and leads its text ("Role: Cashier"). */
@@ -36,7 +37,8 @@ export function FilterSelect({ label, value, options, onChange, allLabel, search
         clearable
         lit={value !== ''}
         size="sm"
-        className={className}
+        // A fixed width in the toolbar (it would grow to the input's own width); full width in the popover and sheet.
+        className={cn('w-(--filter-w,12rem)', className)}
       />
     )
   }

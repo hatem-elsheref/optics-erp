@@ -52,7 +52,7 @@ export function SearchInput({ value, onChange, onEnter, label, placeholder, clas
   return (
     <search
       data-slot="search"
-      className={cn('relative min-w-0 basis-full sm:max-w-80 sm:flex-1 sm:basis-auto', className)}
+      className={cn('relative min-w-0 basis-full sm:max-w-72 sm:min-w-48 sm:flex-1 sm:basis-auto', className)}
     >
       <SearchIcon
         aria-hidden

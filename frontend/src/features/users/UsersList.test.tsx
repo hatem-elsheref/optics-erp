@@ -12,6 +12,7 @@ import { searchOf } from '@/test/search'
 import { listQuery, paged } from '@/test/paged'
 import { pick } from '@/test/pick'
 import { server, url } from '@/test/server'
+import { filtersButton, moreFilters } from '@/test/filters'
 
 import type { User } from './api'
 
@@ -83,13 +84,11 @@ describe('staff search and filters', () => {
     const { user } = open('/users?sort=-last_login_at')
     await row(sara.name)
 
-    for (const [label, option] of [
-      [ar.users.role, cashier.name],
-      [ar.users.branch, nasrCity.name],
-      [ar.users.status, ar.users.inactive],
-    ]) {
-      await pick(user, label!, option!, screen.getByRole('group', { name: ar.list.filters }))
-    }
+    // Role and status are in view; the branch is behind "Filters".
+    await pick(user, ar.users.role, cashier.name, screen.getByRole('group', { name: ar.list.filters }))
+    await pick(user, ar.users.status, ar.users.inactive, screen.getByRole('group', { name: ar.list.filters }))
+    await pick(user, ar.users.branch, nasrCity.name, await moreFilters(user))
+    expect(filtersButton().textContent).toContain('1')
 
     await waitFor(() =>
       expect(seen.at(-1)).toEqual({
@@ -99,7 +98,10 @@ describe('staff search and filters', () => {
         sort: '-last_login_at',
       }),
     )
-    await user.click(screen.getByRole('button', { name: ar.list.clearFilters }))
+    // "Clear filters" is the last thing in the popover too.
+    const panel = screen.getByRole('dialog', { name: ar.list.moreFilters })
+    expect(within(panel).getAllByRole('button').at(-1)!.textContent).toBe(ar.list.clearFilters)
+    await user.click(within(panel).getByRole('button', { name: ar.list.clearFilters }))
     await waitFor(() => expect(searchOf(screen.getByTestId('path'))).toEqual({ sort: '-last_login_at' }))
   })
 

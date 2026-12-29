@@ -17,7 +17,7 @@ type Props = { params: ReturnType<typeof useListParams<ReceiptFilter>>; columns:
 const STATUSES = ['draft', 'posted', 'void'] as const
 const PAYMENTS = ['unpaid', 'partial', 'paid'] as const
 
-/** Search (number or the supplier's invoice no), status, payment, supplier, dates, which branches; Clear last. */
+/** Search (number or supplier's invoice no), status and supplier in view; payment, dates, branches behind Filters. */
 export function ReceiptsToolbar({ params, columns }: Props) {
   const { t } = useTranslation()
   const { me } = useAuth()
@@ -26,6 +26,8 @@ export function ReceiptsToolbar({ params, columns }: Props) {
   const set = (['status', 'payment_status', 'supplier_id', 'from', 'all_branches'] as const).filter(
     (name) => values[name] !== '',
   )
+
+  const more = set.filter((name) => name !== 'status' && name !== 'supplier_id').length
 
   return (
     <DataToolbar
@@ -50,17 +52,22 @@ export function ReceiptsToolbar({ params, columns }: Props) {
             onChange={(status) => update({ status })}
           />
           <FilterSelect
-            label={t('purchases.payment')}
-            value={values.payment_status}
-            options={PAYMENTS.map((value) => ({ value, label: t(`receiptStates.${value}`) }))}
-            onChange={(payment_status) => update({ payment_status })}
-          />
-          <FilterSelect
             label={t('purchases.columns.supplier')}
             value={values.supplier_id}
             searchable
             options={(suppliers.data ?? []).map((supplier) => ({ value: supplier.id, label: supplier.name }))}
             onChange={(supplier_id) => update({ supplier_id })}
+          />
+        </>
+      }
+      moreActive={more}
+      more={
+        <>
+          <FilterSelect
+            label={t('purchases.payment')}
+            value={values.payment_status}
+            options={PAYMENTS.map((value) => ({ value, label: t(`receiptStates.${value}`) }))}
+            onChange={(payment_status) => update({ payment_status })}
           />
           <DateRangePicker
             value={{ from: values.from, to: values.to }}

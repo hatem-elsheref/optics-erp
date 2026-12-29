@@ -46,14 +46,6 @@ export function UserToolbar({ params, filtered, onClear, columns }: Props) {
             options={roles.map((role) => ({ value: role.id, label: roleLabel(role, t) }))}
             onChange={(role_id) => update({ role_id })}
           />
-          {branches.length > 1 && (
-            <FilterSelect
-              label={t('users.branch')}
-              value={values.branch_id}
-              options={branches.map((branch) => ({ value: branch.id, label: branch.name, hint: branch.code }))}
-              onChange={(branch_id) => update({ branch_id })}
-            />
-          )}
           <FilterSelect
             label={t('users.status')}
             value={values.status}
@@ -64,6 +56,17 @@ export function UserToolbar({ params, filtered, onClear, columns }: Props) {
             onChange={(status) => update({ status })}
           />
         </>
+      }
+      moreActive={values.branch_id ? 1 : 0}
+      more={
+        branches.length > 1 && (
+          <FilterSelect
+            label={t('users.branch')}
+            value={values.branch_id}
+            options={branches.map((branch) => ({ value: branch.id, label: branch.name, hint: branch.code }))}
+            onChange={(branch_id) => update({ branch_id })}
+          />
+        )
       }
       end={
         <>

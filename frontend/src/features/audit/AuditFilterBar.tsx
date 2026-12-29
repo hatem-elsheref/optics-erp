@@ -27,14 +27,15 @@ type Props = {
   columns: ColumnsState<AuditEvent>
 }
 
-/** Branch, person, action and dates in one compact bar; the columns and the export of what they select at the end. */
+/** Action and person in view, branch and dates behind "Filters"; columns and the export of the selection at the end. */
 export function AuditFilterBar({ filters, branches, onChange, filtered, onClear, columns }: Props) {
   const { t } = useTranslation()
   const { can } = useAuth()
   // The server takes a person's id only, and the staff list needs `users.manage`.
   const pickActor = can('users.manage')
   const users = useAllUsers(pickActor)
-  const active = [filters.branch_id, filters.actor_id, filters.event, filters.from || filters.to].filter(Boolean).length
+  const more = [filters.branch_id, filters.from || filters.to].filter(Boolean).length
+  const active = [filters.actor_id, filters.event].filter(Boolean).length + more
 
   return (
     <DataToolbar
@@ -45,10 +46,15 @@ export function AuditFilterBar({ filters, branches, onChange, filtered, onClear,
       filters={
         <>
           <FilterSelect
-            label={t('audit.branch')}
-            value={filters.branch_id}
-            options={branches.map((branch) => ({ value: branch.id, label: branch.name, hint: branch.code }))}
-            onChange={(branch_id) => onChange({ branch_id })}
+            label={t('audit.event')}
+            value={filters.event}
+            searchable
+            options={EVENTS.map((event) => ({
+              value: event,
+              label: eventName(t, event),
+              group: label(t, `audit.groups.${event.split('.')[0]}`, event.split('.')[0]!),
+            }))}
+            onChange={(event) => onChange({ event })}
           />
           {pickActor && (
             <FilterSelect
@@ -64,16 +70,16 @@ export function AuditFilterBar({ filters, branches, onChange, filtered, onClear,
               onChange={(actor_id) => onChange({ actor_id })}
             />
           )}
+        </>
+      }
+      moreActive={more}
+      more={
+        <>
           <FilterSelect
-            label={t('audit.event')}
-            value={filters.event}
-            searchable
-            options={EVENTS.map((event) => ({
-              value: event,
-              label: eventName(t, event),
-              group: label(t, `audit.groups.${event.split('.')[0]}`, event.split('.')[0]!),
-            }))}
-            onChange={(event) => onChange({ event })}
+            label={t('audit.branch')}
+            value={filters.branch_id}
+            options={branches.map((branch) => ({ value: branch.id, label: branch.name, hint: branch.code }))}
+            onChange={(branch_id) => onChange({ branch_id })}
           />
           <DateRangePicker
             value={{ from: filters.from, to: filters.to }}

@@ -1114,6 +1114,7 @@
   },
   "list": {
     "filters": "Filters",
+    "moreFilters": "More filters",
     "all": "All",
     "clearSearch": "Clear search",
     "clearFilters": "Clear filters",

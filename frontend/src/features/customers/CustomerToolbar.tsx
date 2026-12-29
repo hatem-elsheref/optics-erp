@@ -18,8 +18,8 @@ type Props = {
 }
 
 /**
- * Search (the server folds Arabic and every phone form, so nothing is filtered here), then exam due, family and
- * archived; "clear filters" last. Columns and the CSV export at the end.
+ * Search (the server folds Arabic and every phone form, so nothing is filtered here), then exam due and archived in
+ * view, family behind "Filters"; "clear filters" last. Columns and the CSV export at the end.
  */
 export function CustomerToolbar({ params, filtered, onClear, columns }: Props) {
   const { t } = useTranslation()
@@ -52,15 +52,6 @@ export function CustomerToolbar({ params, filtered, onClear, columns }: Props) {
             onChange={(due) => update({ due })}
           />
           <FilterSelect
-            label={t('customers.family')}
-            value={values.has_family}
-            options={[
-              { value: '1', label: t('customers.withFamily') },
-              { value: '0', label: t('customers.withoutFamily') },
-            ]}
-            onChange={(has_family) => update({ has_family })}
-          />
-          <FilterSelect
             label={t('customers.status')}
             value={values.archived}
             allLabel={t('customers.activeOnly')}
@@ -68,6 +59,18 @@ export function CustomerToolbar({ params, filtered, onClear, columns }: Props) {
             onChange={(archived) => update({ archived })}
           />
         </>
+      }
+      moreActive={values.has_family ? 1 : 0}
+      more={
+        <FilterSelect
+          label={t('customers.family')}
+          value={values.has_family}
+          options={[
+            { value: '1', label: t('customers.withFamily') },
+            { value: '0', label: t('customers.withoutFamily') },
+          ]}
+          onChange={(has_family) => update({ has_family })}
+        />
       }
       end={
         <>

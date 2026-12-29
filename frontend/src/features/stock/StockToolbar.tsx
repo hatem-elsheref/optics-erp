@@ -19,7 +19,7 @@ type Props = {
   counts?: StockList['meta']['counts']
 }
 
-/** Search (a scanner's barcode too), status with its counts, kind, brand; "clear filters" last. */
+/** Search (a scanner's barcode too), status with its counts and brand in view, kind behind "Filters"; Clear last. */
 export function StockToolbar({ params, columns, counts }: Props) {
   const { t } = useTranslation()
   const { values, update } = params
@@ -62,20 +62,22 @@ export function StockToolbar({ params, columns, counts }: Props) {
             ]}
           />
           <FilterSelect
-            label={t('catalog.kind')}
-            value={values.kind}
-            options={KINDS.map((kind) => ({ value: kind, label: t(`catalog.kinds.${kind}`) }))}
-            onChange={(kind) => update({ kind })}
-          />
-          <FilterSelect
             label={t('catalog.brand')}
             value={values.brand_id}
             searchable
-            className="w-52"
             options={(brands.data ?? []).map((brand) => ({ value: brand.id, label: brand.name }))}
             onChange={(brand_id) => update({ brand_id })}
           />
         </>
+      }
+      moreActive={values.kind ? 1 : 0}
+      more={
+        <FilterSelect
+          label={t('catalog.kind')}
+          value={values.kind}
+          options={KINDS.map((kind) => ({ value: kind, label: t(`catalog.kinds.${kind}`) }))}
+          onChange={(kind) => update({ kind })}
+        />
       }
       end={<ColumnsMenu columns={columns} />}
     />

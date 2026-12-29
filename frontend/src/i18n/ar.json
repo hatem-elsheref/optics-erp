@@ -1114,6 +1114,7 @@
   },
   "list": {
     "filters": "تصفية",
+    "moreFilters": "تصفية أخرى",
     "all": "الكل",
     "clearSearch": "مسح البحث",
     "clearFilters": "مسح التصفية",
