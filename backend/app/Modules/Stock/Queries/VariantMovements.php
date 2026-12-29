@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Suppliers\Models\GoodsReceipt;
+use App\Modules\Suppliers\Models\SupplierReturn;
 use App\Shared\Http\ApiError;
 use App\Shared\Http\PageList;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -57,6 +58,8 @@ final class VariantMovements
                     ->where('branch_id', $branchId)->whereKey($ids)->get()->keyBy('id'),
                 'goods_receipt' => GoodsReceipt::query()->acrossBranches()
                     ->where('branch_id', $branchId)->whereKey($ids)->get(['id', 'number', 'received_on'])->keyBy('id'),
+                'supplier_return' => SupplierReturn::query()->acrossBranches()
+                    ->where('branch_id', $branchId)->whereKey($ids)->get(['id', 'number', 'returned_on'])->keyBy('id'),
                 default => collect(),
             };
         }

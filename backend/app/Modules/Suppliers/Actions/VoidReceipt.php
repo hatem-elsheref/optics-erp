@@ -18,6 +18,7 @@ use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Support\DraftReceipts;
 use App\Modules\Suppliers\Support\NetCost;
 use App\Modules\Suppliers\Support\ReceiptMoves;
+use App\Shared\Http\ApiError;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -26,8 +27,8 @@ use Illuminate\Support\Facades\DB;
  * Voids a posted receipt of the current branch, all or nothing: a `receipt_void` movement per line at the cost it came
  * in at (refused with `stock_insufficient` on `lines.<i>.quantity` once some of it has left: a supplier return is the
  * way then), a `receipt_void` ledger entry for −total dated today, its payment allocations released (the payments keep
- * their amounts, unallocated) and then put against the supplier's other receipts. `not_draft`, `already_void`.
- * A supplier return linked to it will refuse the void (`receipt_has_returns`) once returns exist (Task 5).
+ * their amounts, unallocated) and then put against the supplier's other receipts. `not_draft`, `already_void`, and
+ * `receipt_has_returns` once a supplier return is linked to it (spec §15.5: return the rest instead).
  */
 final class VoidReceipt
 {
@@ -56,6 +57,11 @@ final class VoidReceipt
         $supplier = Supplier::lockForPosting($seen->supplier_id);
         $receipt = GoodsReceipt::query()->lockForUpdate()->findOrFail($seen->id);
         DraftReceipts::mustBePosted($receipt);
+
+        // Returns lock this receipt before linking to it, so none can arrive after this check.
+        if (DB::table('supplier_returns')->where('goods_receipt_id', $receipt->id)->exists()) {
+            ApiError::make('receipt', 'receipt_has_returns');
+        }
 
         $lines = $receipt->lines()->get();
         $costs = $lines->map(fn (GoodsReceiptLine $line): NetCost => $line->netCost())->values()->all();

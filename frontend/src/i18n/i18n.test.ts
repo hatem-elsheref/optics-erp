@@ -43,6 +43,7 @@ const CODES = [
   ],
   // Suppliers.
   ...['opening_already_set', 'not_draft', 'already_void', 'supplier_archived'],
+  ...['cheque_fields_required', 'receipt_has_returns', 'return_exceeds_receipt', 'allocation_exceeds'],
   ...['unknown', 'network'],
 ]
 

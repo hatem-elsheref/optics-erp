@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Suppliers\Actions\PostSupplierEntry;
 use App\Modules\Suppliers\Enums\LedgerType;
@@ -71,6 +72,14 @@ function receiptClerk(array $permissions = ['suppliers.view', 'purchases.manage'
     return supplierClerk($permissions);
 }
 
+/** A clerk of `$branch`, which becomes the test's branch (for tests on real transactions). */
+function receiptClerkIn(Branch $branch): User
+{
+    test()->branch = $branch;
+
+    return receiptClerk();
+}
+
 /** @param  array<string, mixed>  $data */
 function receiptWrite(string $method, string $path = '', array $data = []): TestResponse
 {
@@ -113,9 +122,7 @@ function draftReceipt(Supplier $supplier, array $lines, array $extra = []): stri
     return receiptWrite('POST', '', receiptBody($supplier, $lines, $extra))->assertCreated()->json('data.id');
 }
 
-/**
- * A payment recorded before any receipt took it, as Task 5's RecordPayment will: a row, and a `payment` entry.
- */
+/** A payment row and its `payment` entry written directly, with no allocation (as an advance before any receipt). */
 function unallocatedPayment(Supplier $supplier, string $amount, string $paidOn = '2027-01-01'): string
 {
     $id = strtolower((string) Str::ulid());
@@ -147,16 +154,26 @@ function unallocatedPayment(Supplier $supplier, string $amount, string $paidOn =
     return $id;
 }
 
-/** Every receipt's `paid` is the sum of its allocations, and no payment is allocated beyond its amount. */
+/**
+ * Every receipt's `paid` is the sum of its allocations and `returned` the sum of its linked returns' totals, paid +
+ * returned never pass the total, no payment is allocated beyond its amount and a void payment keeps no allocation.
+ */
 function expectAllocationsConsistent(): void
 {
     $allocated = DB::table('supplier_payment_allocations')->groupBy('goods_receipt_id')
         ->selectRaw('goods_receipt_id, sum(amount) as total')->pluck('total', 'goods_receipt_id');
+    $returned = DB::table('supplier_returns')->whereNotNull('goods_receipt_id')->groupBy('goods_receipt_id')
+        ->selectRaw('goods_receipt_id, sum(total) as total')->pluck('total', 'goods_receipt_id');
 
-    foreach (DB::table('goods_receipts')->get(['id', 'paid', 'total']) as $receipt) {
+    foreach (DB::table('goods_receipts')->get(['id', 'paid', 'returned', 'total']) as $receipt) {
         expect([$receipt->id => $receipt->paid])->toBe([$receipt->id => (string) ($allocated[$receipt->id] ?? '0.00')])
-            ->and(bccomp($receipt->paid, $receipt->total, 2))->toBeLessThanOrEqual(0);
+            ->and([$receipt->id => $receipt->returned])->toBe([$receipt->id => (string) ($returned[$receipt->id] ?? '0.00')])
+            ->and(bccomp(bcadd($receipt->paid, $receipt->returned, 2), $receipt->total, 2))->toBeLessThanOrEqual(0);
     }
+
+    $voidAllocated = DB::table('supplier_payment_allocations as a')->join('supplier_payments as p', 'p.id', '=', 'a.payment_id')
+        ->where('p.status', 'void')->count();
+    expect($voidAllocated)->toBe(0);
 
     $over = DB::table('supplier_payments as p')
         ->leftJoin('supplier_payment_allocations as a', 'a.payment_id', '=', 'p.id')
@@ -208,4 +225,72 @@ function onLedger(string $connection, Closure $work): mixed
     DB::setDefaultConnection($connection);
 
     return $work();
+}
+
+/**
+ * Saves and posts a receipt; returns its id.
+ *
+ * @param  list<array{0: ProductVariant, 1: int, 2: string}>  $lines
+ * @param  array<string, mixed>  $extra
+ */
+function postedReceipt(Supplier $supplier, array $lines, array $extra = []): string
+{
+    $id = draftReceipt($supplier, $lines, $extra);
+    receiptWrite('POST', "/{$id}/post")->assertOk();
+
+    return $id;
+}
+
+/** |a − b| ≤ tolerance, in exact decimals (no floats). */
+function withinOf(string $a, string $b, string $tolerance): bool
+{
+    $difference = bcsub($a, $b, 4);
+
+    return bccomp(ltrim($difference, '-'), $tolerance, 4) <= 0;
+}
+
+/** @param  array<string, mixed>  $data */
+function paymentWrite(string $method, string $path = '', array $data = []): TestResponse
+{
+    return test()->withHeader('X-Branch-Id', test()->branch->id)
+        ->json($method, test()->tenantUrl('/api/supplier-payments'.$path), $data);
+}
+
+/**
+ * A payment's body, paid today in cash unless `$extra` says otherwise.
+ *
+ * @param  array<string, mixed>  $extra
+ * @return array<string, mixed>
+ */
+function paymentBody(Supplier $supplier, string $amount, array $extra = []): array
+{
+    return ['supplier_id' => $supplier->id, 'amount' => $amount, 'method' => 'cash',
+        'paid_on' => now('Africa/Cairo')->toDateString(), ...$extra];
+}
+
+/** @param  array<string, mixed>  $data */
+function returnWrite(array $data): TestResponse
+{
+    return test()->withHeader('X-Branch-Id', test()->branch->id)
+        ->postJson(test()->tenantUrl('/api/supplier-returns'), $data);
+}
+
+/**
+ * A return's body: lines as [variant, quantity] or [variant, quantity, unit cost].
+ *
+ * @param  list<array{0: ProductVariant, 1: int, 2?: string}>  $lines
+ * @param  array<string, mixed>  $extra
+ * @return array<string, mixed>
+ */
+function returnBody(Supplier $supplier, array $lines, array $extra = []): array
+{
+    return [
+        'supplier_id' => $supplier->id,
+        'returned_on' => now('Africa/Cairo')->toDateString(),
+        'reason' => 'تالف من المصنع',
+        'lines' => array_map(fn (array $line): array => [
+            'variant_id' => $line[0]->id, 'quantity' => $line[1], ...(isset($line[2]) ? ['unit_cost' => $line[2]] : []),
+        ], $lines),
+        ...$extra,
+    ];
 }

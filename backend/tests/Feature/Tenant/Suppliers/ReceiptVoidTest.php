@@ -27,15 +27,6 @@ afterEach(function () {
     expectAllocationsConsistent();
 });
 
-/** @param  list<array{0: mixed, 1: int, 2: string}>  $lines */
-function postedReceipt(Supplier $supplier, array $lines, array $extra = []): string
-{
-    $id = draftReceipt($supplier, $lines, $extra);
-    receiptWrite('POST', "/{$id}/post")->assertOk();
-
-    return $id;
-}
-
 it('voids: stock and balance back, with the reason, audited', function () {
     stockUp($this->branch, $this->a, 2, '10');
     $id = postedReceipt($this->supplier, [[$this->a, 5, '20'], [$this->b, 3, '7']], ['discount' => '11.00', 'tax' => '5']);
@@ -48,7 +39,7 @@ it('voids: stock and balance back, with the reason, audited', function () {
 
     // The value taken out is exactly what came in; the average itself rounds at each move (4 places, MoveStock).
     expect(levelAt($this->branch, $this->a)->quantity)->toBe(2)
-        ->and(abs((float) bcsub(levelAt($this->branch, $this->a)->avg_cost, '10', 4)))->toBeLessThanOrEqual(0.0003)
+        ->and(withinOf(levelAt($this->branch, $this->a)->avg_cost, '10', '0.0003'))->toBeTrue()
         ->and(levelAt($this->branch, $this->b)->quantity)->toBe(0)
         ->and($this->supplier->fresh()->balance)->toBe('0.00');
 

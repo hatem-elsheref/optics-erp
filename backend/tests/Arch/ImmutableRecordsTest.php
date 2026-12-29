@@ -9,15 +9,19 @@ use App\Modules\Stock\Models\StockAdjustmentLine;
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Suppliers\Models\GoodsReceiptLine;
 use App\Modules\Suppliers\Models\SupplierLedgerEntry;
+use App\Modules\Suppliers\Models\SupplierReturn;
+use App\Modules\Suppliers\Models\SupplierReturnLine;
 use App\Shared\Database\Immutable;
 
 // Records that must never change once written share one guard, so none of them can drift from it.
-test('prescriptions, their lines, stock movements, adjustments, the supplier ledger and receipt lines are Immutable', function () {
+test('prescriptions, stock movements, adjustments, the supplier ledger, receipt lines and supplier returns are Immutable', function () {
     expect(class_uses_recursive(Prescription::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(PrescriptionLine::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(StockMovement::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(StockAdjustment::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(StockAdjustmentLine::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(SupplierLedgerEntry::class))->toContain(Immutable::class)
-        ->and(class_uses_recursive(GoodsReceiptLine::class))->toContain(Immutable::class);
+        ->and(class_uses_recursive(GoodsReceiptLine::class))->toContain(Immutable::class)
+        ->and(class_uses_recursive(SupplierReturn::class))->toContain(Immutable::class)
+        ->and(class_uses_recursive(SupplierReturnLine::class))->toContain(Immutable::class);
 });

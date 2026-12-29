@@ -785,6 +785,13 @@
         "deleted": "Purchase receipt draft deleted",
         "posted": "Purchase receipt posted",
         "voided": "Purchase receipt voided"
+      },
+      "supplier_return": {
+        "created": "Goods returned to a supplier"
+      },
+      "supplier_payment": {
+        "created": "Supplier payment recorded",
+        "voided": "Supplier payment voided"
       }
     },
     "fields": {
@@ -969,8 +976,12 @@
     "not_zero": "Cannot be zero.",
     "opening_already_set": "This supplier's opening balance is already set; it can be set only once.",
     "not_draft": "Only a draft can be changed, and this receipt is no longer a draft.",
-    "already_void": "This receipt is already void.",
+    "already_void": "This document is already void.",
     "supplier_archived": "This supplier is archived. Restore them first to record purchases from them.",
+    "cheque_fields_required": "A cheque needs its number and due date.",
+    "receipt_has_returns": "Goods from this receipt were returned to the supplier, so it cannot be voided. Return the rest instead.",
+    "return_exceeds_receipt": "More than is left to return from this receipt. Available: {{available}}.",
+    "allocation_exceeds": "More than is left. At most {{left}}.",
     "prohibited": "Leave this empty here.",
     "prohibited_if": "Leave this empty here.",
     "prohibited_if_accepted": "Leave this empty here.",

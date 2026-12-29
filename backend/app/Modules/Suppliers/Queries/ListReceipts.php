@@ -49,7 +49,7 @@ final class ListReceipts
     }
 
     /**
-     * Posted receipts in any of these states (PaymentStatus::of in SQL).
+     * Posted receipts in any of these states (PaymentStatus::of in SQL: left = total − paid − returned).
      *
      * @param  Builder<GoodsReceipt>  $query
      * @param  list<PaymentStatus>  $statuses
@@ -59,9 +59,11 @@ final class ListReceipts
         $query->where('status', ReceiptStatus::Posted->value)->where(function (Builder $q) use ($statuses): void {
             foreach ($statuses as $status) {
                 match ($status) {
-                    PaymentStatus::Paid => $q->orWhereColumn('paid', '>=', 'total'),
-                    PaymentStatus::Partial => $q->orWhere(fn (Builder $q) => $q->where('paid', '>', 0)->whereColumn('paid', '<', 'total')),
-                    PaymentStatus::Unpaid => $q->orWhere(fn (Builder $q) => $q->where('paid', 0)->whereColumn('paid', '<', 'total')),
+                    PaymentStatus::Paid => $q->orWhereRaw('paid + returned >= total'),
+                    PaymentStatus::Partial => $q->orWhere(
+                        fn (Builder $q) => $q->where('paid', '>', 0)->whereRaw('paid + returned < total'),
+                    ),
+                    PaymentStatus::Unpaid => $q->orWhere(fn (Builder $q) => $q->where('paid', 0)->whereRaw('paid + returned < total')),
                 };
             }
         });

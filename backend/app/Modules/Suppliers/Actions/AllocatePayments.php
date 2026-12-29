@@ -16,9 +16,10 @@ use LogicException;
 
 /**
  * Puts what a supplier's payments have not yet been allocated against their posted receipts with something left
- * (spec §16.3), and keeps each receipt's `paid`. Shop-wide: payments and receipts of every branch. Run inside the
- * document's transaction with the supplier from Supplier::lockForPosting(): every writer of payments, allocations and
- * `paid` holds that lock, so they take turns. Receipt rows are locked last, in id order (backend CLAUDE.md lock order).
+ * (total − paid − returned, spec §16.3), and keeps each receipt's `paid`. Shop-wide: payments and receipts of every
+ * branch. Run inside the document's transaction with the supplier from Supplier::lockForPosting(): every writer of
+ * payments, allocations, `paid` and `returned` holds that lock, so they take turns. Receipt rows are locked last, in id
+ * order (backend CLAUDE.md lock order).
  *
  * Without `picked`: receipts oldest first (`received_on`, then number), each paid from the oldest payments first
  * (`paid_on`, then saving order). With `picked` (a payment's chosen receipts): exactly those amounts, funded from the
@@ -82,17 +83,19 @@ final class AllocatePayments
     {
         $query = DB::table('goods_receipts')->where('supplier_id', $supplierId);
         $ids === null
-            ? $query->where('status', ReceiptStatus::Posted->value)->whereColumn('paid', '<', 'total')
+            ? $query->where('status', ReceiptStatus::Posted->value)->whereRaw('paid + returned < total')
             : $query->whereIn('id', array_map(strtolower(...), $ids));
         $receipts = [];
 
-        foreach ($query->orderBy('id')->lockForUpdate()->get(['id', 'number', 'status', 'received_on', 'total', 'paid']) as $row) {
+        $rows = $query->orderBy('id')->lockForUpdate()->get(['id', 'number', 'status', 'received_on', 'total', 'paid', 'returned']);
+
+        foreach ($rows as $row) {
             $receipts[(string) $row->id] = new Receipt(
                 id: (string) $row->id,
                 number: (string) $row->number,
                 posted: $row->status === ReceiptStatus::Posted->value,
                 receivedOn: (string) $row->received_on,
-                left: BigDecimal::of((string) $row->total)->minus((string) $row->paid),
+                left: BigDecimal::of((string) $row->total)->minus((string) $row->paid)->minus((string) $row->returned),
             );
         }
 

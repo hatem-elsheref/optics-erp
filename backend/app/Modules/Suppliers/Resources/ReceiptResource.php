@@ -41,6 +41,7 @@ final class ReceiptResource extends JsonResource
             'tax' => $receipt->tax,
             'total' => $receipt->total,
             'paid' => $receipt->paid,
+            'returned' => $receipt->returned,
             'left' => $receipt->left(),
             'note' => $receipt->note,
             'user' => self::person($receipt->user),

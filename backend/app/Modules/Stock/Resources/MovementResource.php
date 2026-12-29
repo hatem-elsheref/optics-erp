@@ -7,6 +7,7 @@ namespace App\Modules\Stock\Resources;
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Suppliers\Models\GoodsReceipt;
+use App\Modules\Suppliers\Models\SupplierReturn;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +29,7 @@ final class MovementResource extends JsonResource
         [$number, $date] = match (true) {
             $source instanceof StockAdjustment => [$source->number, $source->adjusted_on->toDateString()],
             $source instanceof GoodsReceipt => [$source->number, $source->received_on->toDateString()],
+            $source instanceof SupplierReturn => [$source->number, $source->returned_on->toDateString()],
             default => [null, null],
         };
 

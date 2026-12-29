@@ -20,7 +20,8 @@ use LogicException;
 /**
  * Goods received from a supplier into a branch (spec §7.8). Written only by the receipt Actions: a draft is saved,
  * replaced and deleted freely; posting and voiding change only the status, number and their own fields. Only a draft
- * can be deleted. `paid` is the sum of its payment allocations.
+ * can be deleted. `paid` is the sum of its payment allocations, `returned` of its linked supplier returns' totals:
+ * what is left to pay is total − paid − returned.
  *
  * @property string $id
  * @property string $branch_id
@@ -35,6 +36,7 @@ use LogicException;
  * @property string $tax
  * @property string $total
  * @property string $paid
+ * @property string $returned
  * @property string|null $note
  * @property string $user_id
  * @property string|null $posted_by
@@ -61,18 +63,20 @@ final class GoodsReceipt extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['paid' => '0.00'];
+    protected $attributes = ['paid' => '0.00', 'returned' => '0.00'];
 
     /** Null unless posted. */
     public function paymentStatus(): ?PaymentStatus
     {
-        return $this->status === ReceiptStatus::Posted ? PaymentStatus::of($this->total, $this->paid) : null;
+        return $this->status === ReceiptStatus::Posted ? PaymentStatus::of($this->total, $this->paid, $this->returned) : null;
     }
 
     /** What is still owed on it; null unless posted. */
     public function left(): ?string
     {
-        return $this->status === ReceiptStatus::Posted ? (string) BigDecimal::of($this->total)->minus($this->paid) : null;
+        return $this->status === ReceiptStatus::Posted
+            ? (string) BigDecimal::of($this->total)->minus($this->paid)->minus($this->returned)
+            : null;
     }
 
     /** @return BelongsTo<Supplier, $this> */
@@ -126,6 +130,7 @@ final class GoodsReceipt extends Model
             'tax' => 'decimal:2',
             'total' => 'decimal:2',
             'paid' => 'decimal:2',
+            'returned' => 'decimal:2',
             'posted_at' => 'immutable_datetime',
             'voided_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

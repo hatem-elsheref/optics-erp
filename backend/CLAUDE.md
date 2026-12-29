@@ -21,7 +21,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
 - Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`, `supplier`,
-  `supplier_ledger`, `goods_receipt`, `supplier_payment`), enforced in `AppServiceProvider`: add a model there before auditing it.
+  `supplier_ledger`, `goods_receipt`, `supplier_payment`, `supplier_return`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -38,8 +38,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `too_many_attempts` (429), `unauthenticated` (401),
   `branch_not_shop` (422, field `branch`), `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
   `stock_insufficient` (`params.available`), `variant_archived`, `cost_required`, `date_in_future`, `invalid` (no rule name to give),
-  `opening_already_set` (field `amount`), `not_draft` and `already_void` (field `receipt`), `supplier_archived` (field
-  `supplier_id`).
+  `opening_already_set` (field `amount`), `not_draft` and `already_void` (field `receipt`; a payment's void: `payment`;
+  a return linked to a void receipt: `goods_receipt_id`), `supplier_archived` (field `supplier_id`),
+  `receipt_has_returns` (field `receipt`), `return_exceeds_receipt` (`params.available`, `lines.<i>.quantity`),
+  `allocation_exceeds` (`params.left`: `allocations.<i>.amount` over a receipt's left, `allocations` over the payment),
+  `cheque_fields_required` (`cheque_no` / `cheque_due_on`).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -268,8 +271,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   commits or rolls back). It computes `balance_after` from the row's current balance (a locking read: the instance
   may be stale, e.g. locked twice or after a rolled-back savepoint) and syncs the instance. The amount has at most 2 places, is never zero and has its type's sign (`LedgerType::sign()`:
   `receipt`, `payment_void` +; `receipt_void`, `return`, `payment` −; `opening` either), else `LogicException`. Lock
-  order for every purchase document: document sequence → supplier row → product rows (shared) → `stock_levels` (variant
-  id order) → receipt rows (id order). Supplier tests end with `expectLedgerConsistent()` (balance = ledger sum = last
+  order for every purchase document: document sequence → supplier row → the document's own row (the receipt being
+  posted, voided or returned against; the payment being voided) → product rows (shared) → `stock_levels` (variant id
+  order) → other receipt rows (id order). Every writer of `paid`, `returned`, allocations or the ledger holds the
+  supplier lock first. Supplier tests end with `expectLedgerConsistent()` (balance = ledger sum = last
   `balance_after`).
 - Code `DocumentNumber::supplier` `S-000001`: shop-wide, never resets (sequence `supplier` on the fixed year 2000).
   Also ready: `receipt` `GRN-<BRANCH>-<YYYY>-000001`, `supplierReturn` `SR-…`, `payment` `SP-…`, `transfer` `TR-<FROM>-…`.
@@ -297,8 +302,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `goods_receipts` (`GoodsReceipt`, `BelongsToBranch`; status `draft` | `posted` | `void`; `paid` = sum of its
   allocations) and `goods_receipt_lines` (`GoodsReceiptLine`, `Immutable` model: a draft's lines are replaced, and
   `net_unit_cost`/`net_odd_unit_cost` set at posting, by query-builder writes in the receipt Actions, only on a draft locked in their
-  transaction). `supplier_payments` (`SupplierPayment`, `BelongsToBranch`) and `supplier_payment_allocations` (unique
-  `payment_id, goods_receipt_id`) exist for allocation; recording and voiding payments come with Task 5.
+  transaction). `paid` = Σ its allocations, `returned` = Σ its linked supplier returns' totals (kept by
+  RecordSupplierReturn under the receipt lock); **left = total − paid − returned**, never below 0. Payments and returns:
+  the next section.
 - Arithmetic (`Support\SpreadDiscount`): line total = quantity × unit cost to the piaster (half up), subtotal = their
   sum, total = subtotal − discount (≤ subtotal, else `max` `params.max` on `discount`) + tax. Posting spreads the
   discount over the lines by value (tax is no cost) so that stock comes in worth **exactly** subtotal − discount: every
@@ -307,8 +313,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `rest`: its units at `rest / qty` rounded down to 4 places (`net_unit_cost`) and, when that leaves something, one odd
   unit at `rest − net_unit_cost × (qty − 1)` (`net_odd_unit_cost`, ≥ `net_unit_cost`; null without one). `Support\
   ReceiptMoves` turns lines into moves (the odd unit a separate move, last, `Move::$line` naming the line); voids reverse
-  the same two moves. Supplier returns (Task 5) of k units of a line take the odd unit last: regular units first, the
-  odd one only with the return that takes the line's last unit.
+  the same two moves. Supplier returns of k units of a line take the odd unit last: regular units first, the odd one
+  only with the return that takes the line's last unit.
 - Actions: `SaveReceiptDraft` (new or the whole draft replaced; `supplier_archived`), `DeleteReceiptDraft`,
   `PostReceipt` (number `GRN-<BRANCH>-<year of received_on>-…`; `MoveStock` `receipt` per line (two moves with an odd unit);
   `PostSupplierEntry` `receipt` +total, none for a free receipt; `supplier_variant_prices` = the line's invoiced unit
@@ -316,8 +322,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   (`receipt_void`, the same moves, `stock_insufficient` on `lines.<i>.quantity` with what the line found; ledger
   `receipt_void` −total dated today in Cairo; allocations deleted, `paid` 0, then `AllocatePayments` for the other
   receipts). `not_draft` (edit, delete, post of a posted/void receipt; void of a draft), `already_void`; MoveStock
-  refusals on `lines.<i>.variant_id|quantity`; a receipt edited between the first read and the locks: 409 `try_again`.
-  `receipt_has_returns` arrives with supplier returns (Task 5).
+  refusals on `lines.<i>.variant_id|quantity`; a receipt edited between the first read and the locks: 409 `try_again`;
+  `receipt_has_returns` once a supplier return links it (checked under the receipt lock, which every return takes).
 - Lock order of `PostReceipt`: the branch's `receipt` sequence → supplier (`lockForPosting`) → this receipt → products
   and levels (`MoveStock`) → the supplier's receipts (allocations). `VoidReceipt`: supplier → receipt → stock → its
   allocations → other receipts. A draft save/delete locks only that receipt.
@@ -328,7 +334,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `allocations.<i>.receipt_id` for a receipt not posted. Payment status (`Enums\PaymentStatus::of`): nothing left →
   `paid`, some paid → `partial`, else `unpaid`; posted receipts only.
 - API (`staff`): `GET /api/receipts` (`suppliers.view`, `X-Branch-Id`: the current branch; `all_branches=1` every
-  allowed branch; `supplier_id`, `status`, `payment_status` = comma list of unpaid|partial|paid, `q` contains in number
+  allowed branch; `supplier_id`, `status`, `payment_status` = comma list of unpaid|partial|paid (by left, above), `q` contains in number
   or supplier invoice no, `from`/`to` on `received_on`, `sort` = `received_on` (default `-received_on`) | `total` |
   `created_at`, then save time and id) → `ReceiptListResource` (`lines_count`, `paid`, `left`, `payment_status`).
   `GET /api/receipts/{id}` (`suppliers.view`, any branch, spec §15.1) → `ReceiptResource`; line `unit_cost`,
@@ -339,11 +345,61 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `DELETE /api/receipts/{id}` → `{data: null}`; `POST /api/receipts/{id}/post`; `POST /api/receipts/{id}/void {reason}`.
   `GET /api/suppliers/{id}/prices?variant_ids=a,b` (`purchases.manage` or `costs.view`, ≤500 ids) → `[{variant_id,
   last_unit_cost, last_received_on}]` for the receipt form.
+- Receipts carry `returned` beside `paid` and `left` (list and show).
 - Audit: `receipt.created|updated|deleted {supplier_id, total, lines?}`, `receipt.posted {number, supplier_id, total,
   lines}` and `receipt.voided {number, supplier_id, total, released}` (with `amount_minor`; void `reason`). Stock
   movements name the receipt as `source` (`goods_receipt`, number, `received_on`).
 - Timings: `tests/Perf/ReceiptsPerfTest.php` (30,000 receipts, 90,000 lines, 2 branches): list 49 ms, page 50 83 ms,
   all branches 53 ms, unpaid+partial 60 ms, `q` 60–62 ms, others ≤ 12 ms (2026-12-29).
+
+## Supplier returns and payments
+- `supplier_returns` + `supplier_return_lines` (`SupplierReturn` `BelongsToBranch`, both `Immutable`): number
+  `SR-<BRANCH>-<year of returned_on>-…`, `goods_receipt_id` (null: unlinked), `reason`, `value` DECIMAL(18,4) (what
+  left the stock, exactly), `tax` (unlinked only, else null), `total` (−total `return` ledger entry dated `returned_on`;
+  none when 0). A linked return keeps one line per receipt line it takes from (`goods_receipt_line_id`, `unit_cost` =
+  the line's `net_unit_cost`, `odd_unit_cost` when the line's odd unit went with it, `value`): what is left to return of
+  a line is its quantity − Σ those lines.
+- `RecordSupplierReturn` (`POST /api/supplier-returns`, `purchases.manage`, `X-Branch-Id`) `{supplier_id,
+  goods_receipt_id?, returned_on, reason (≤500), tax? (unlinked; linked: prohibited), lines[≤500]{variant_id (distinct),
+  quantity 1–100,000, unit_cost? (unlinked, ≤4 places; linked: prohibited)}}` → 201 `ReturnResource`. Linked: a posted
+  receipt of the same supplier in the current branch (else `exists`; void `already_void`); units at the receipt's cost
+  (`Support\LinkedReturn`): a variant on several lines is taken line after line; over what is left
+  `return_exceeds_receipt` `params.available` (a variant not on it: 0). Money is cumulative per receipt: all its returns
+  so far = their stock value × total / (subtotal − discount), half up to the piaster, and exactly the total once every
+  unit is back; each return takes the difference (so partial returns add up and a whole return undoes the receipt to the
+  piaster). The receipt's `returned` grows; what it then has paid past what it owes (`Support\Allocations::releaseExcess`)
+  goes back from its newest payments and on to other receipts (`AllocatePayments`). Unlinked (`Support\UnlinkedReturn`):
+  each line at the cost entered or the branch average MoveStock reads under the lock; total = value half up + tax
+  (`max` on `lines` past DECIMAL(14,2)). `supplier_return` movements at their own cost (§15.4); below zero
+  `stock_insufficient` on `lines.<i>.quantity`. Movements name the return as `source` (`supplier_return`, `returned_on`).
+  Locks: sequence → supplier → receipt → products/levels → other receipts. Archived suppliers may be returned to and paid.
+- `supplier_payments` (`SupplierPayment`, `BelongsToBranch`; only `status`/`voided_*`/`void_reason` may change, posted →
+  void, by its model guard): `RecordPayment` (`POST /api/supplier-payments`, `supplier_payments.create`, `X-Branch-Id`)
+  `{supplier_id, amount (0.01–, 2 places), method cash|bank_transfer|instapay|wallet|cheque, reference?, cheque_no?,
+  cheque_due_on? (cheque: both, `cheque_fields_required`; others `prohibited`; due may be later than today), paid_on
+  (`date_in_future`), note?, allocations?[≤500]{receipt_id (distinct), amount}}` → 201 `PaymentResource`. Number
+  `SP-<BRANCH>-<year of paid_on>-…`; ledger `payment` −amount dated `paid_on` (may pass the balance: an advance). Without
+  `allocations`: everything unallocated goes oldest receipt first; with them: exactly those, Σ ≤ amount checked before
+  any write (`allocation_exceeds` on `allocations`, `params.left` = amount), each ≤ its left (AllocatePayments), the
+  rest stays unallocated until a receipt is posted. `VoidPayment` (`POST /api/supplier-payments/{id}/void {reason}`,
+  same permission, payments of the current branch, else 404): allocations removed (`Allocations::removePayment`, its
+  receipts locked in id order), ledger `payment_void` +amount dated today in Cairo, then AllocatePayments for what other
+  payments left; `already_void` (field `payment`). Locks: (sequence →) supplier → payment → receipts.
+- Reads (`suppliers.view`, shop-wide, spec §15.1): `GET /api/supplier-payments` (`supplier_id`, `status`, `q` in number,
+  reference or cheque no, `from`/`to` on `paid_on`, `sort` = `paid_on` (default `-paid_on`) | `amount` | `created_at`;
+  `allocated` per row), `GET /api/supplier-payments/{id}` (+ `allocations[] {receipt {id, number, received_on}, amount}`,
+  `user`, `voided_by`), `GET /api/supplier-returns` (`supplier_id`, `goods_receipt_id`, `q` number, `from`/`to`, `sort` =
+  `returned_on` | `total` | `created_at`; `lines_count`), `GET /api/supplier-returns/{id}` (lines; `value` and line
+  costs absent without `purchases.manage`/`costs.view`), `GET /api/suppliers/{id}/outstanding` (posted receipts with
+  something left, every branch, oldest `received_on` then number; `ReceiptListResource`; `meta.left` = all that is left).
+- Audit: `supplier_return.created {number, supplier_id, goods_receipt_id, total, lines}`, `supplier_payment.created
+  {number, supplier_id, amount, method, picked}`, `supplier_payment.voided {number, supplier_id, amount, released}`
+  (`reason`); all with `amount_minor`.
+- Tests end with `expectStockConsistent()`, `expectLedgerConsistent()`, `expectAllocationsConsistent()` (paid = Σ
+  allocations, returned = Σ linked returns, paid + returned ≤ total, no payment over-allocated, none on a void payment).
+- Timings: `tests/Perf/SupplierAccountPerfTest.php` (30,000 receipts, 30,000 payments, 10,000 returns): payments 35 ms,
+  page 50 73 ms, `q` 25 ms, returns 14 ms, per supplier ≤ 4 ms, outstanding 6 ms, receipts unpaid+partial all branches
+  65 ms (2026-12-29).
 
 ## Dashboard
 - One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and

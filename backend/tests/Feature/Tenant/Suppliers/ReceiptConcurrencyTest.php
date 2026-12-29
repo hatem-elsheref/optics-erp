@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Auth\Models\User;
 use App\Modules\Branches\Models\Branch;
 use App\Modules\Suppliers\Actions\PostReceipt;
 use App\Modules\Suppliers\Actions\SaveReceiptDraft;
@@ -52,13 +51,6 @@ afterEach(function () {
     DB::table('branches')->where('id', $this->branch->id)->delete();
     app(CurrentBranch::class)->clear();
 });
-
-function receiptClerkIn(Branch $branch): User
-{
-    test()->branch = $branch;
-
-    return receiptClerk();
-}
 
 it('posts a draft once when two people post it at the same time', function () {
     $post = fn () => app(PostReceipt::class)->handle($this->draft, $this->user);

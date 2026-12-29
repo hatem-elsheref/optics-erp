@@ -17,6 +17,7 @@ use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Models\SupplierLedgerEntry;
 use App\Modules\Suppliers\Models\SupplierPayment;
+use App\Modules\Suppliers\Models\SupplierReturn;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
@@ -70,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
             'supplier' => Supplier::class,
             'supplier_ledger' => SupplierLedgerEntry::class,
             'supplier_payment' => SupplierPayment::class,
+            'supplier_return' => SupplierReturn::class,
             'user' => User::class,
             'variant' => ProductVariant::class,
         ]);

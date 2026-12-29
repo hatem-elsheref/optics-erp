@@ -31,6 +31,7 @@ final class ReceiptListResource extends JsonResource
             'received_on' => $receipt->received_on->toDateString(),
             'total' => $receipt->total,
             'paid' => $receipt->paid,
+            'returned' => $receipt->returned,
             'left' => $receipt->left(),
             'lines_count' => (int) $receipt->getAttribute('lines_count'),
             'posted_at' => $receipt->posted_at?->toIso8601String(),
