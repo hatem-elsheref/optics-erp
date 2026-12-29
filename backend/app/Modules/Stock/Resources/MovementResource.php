@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Resources;
 
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockMovement;
+use App\Modules\Stock\Models\StockTransfer;
 use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\SupplierReturn;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ final class MovementResource extends JsonResource
             $source instanceof StockAdjustment => [$source->number, $source->adjusted_on->toDateString()],
             $source instanceof GoodsReceipt => [$source->number, $source->received_on->toDateString()],
             $source instanceof SupplierReturn => [$source->number, $source->returned_on->toDateString()],
+            // A transfer's own date is the day it was sent, in Cairo.
+            $source instanceof StockTransfer => [$source->number, $source->sent_at->setTimezone('Africa/Cairo')->toDateString()],
             default => [null, null],
         };
 

@@ -96,8 +96,9 @@ final class MoveStock
                 throw new VariantNotStockable($move->variantId, 'product_ordered_no_stock', $move->line ?? $i);
             }
 
-            // What is left of something archived can still be taken out.
-            if (! $move->type->isInbound()) {
+            // What is left of something archived can still be taken out, and what was sent between branches still arrives
+            // (or comes back): it already belongs to the shop.
+            if ($move->type->takesArchived()) {
                 continue;
             }
 

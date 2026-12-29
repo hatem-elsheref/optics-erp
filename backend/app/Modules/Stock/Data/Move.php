@@ -9,7 +9,8 @@ use InvalidArgumentException;
 
 /**
  * One change to one variant's stock. `quantity` is how many (more than zero); the type says which way. `unitCost` is a
- * decimal string of up to 10 digits and 4 places. Required for an opening or a receipt. Null takes the branch's average:
+ * decimal string of up to 10 digits and 4 places. Required for an opening, a receipt and a transfer coming in or back
+ * (MovementType::needsCost). Null takes the branch's average:
  * goods going out carry it, and an `adjustment_in` without a cost comes in at it. A string on the way out is the goods'
  * own cost (a return or a voided receipt), taken back out of the average. `line` is the document line it comes from
  * when one line makes several moves (a receipt line with an odd unit): refusals then name that line, not the move.
@@ -35,7 +36,7 @@ final readonly class Move
             throw new InvalidArgumentException("Cannot move {$quantity} items.");
         }
 
-        if ($unitCost === null && ($type === MovementType::Opening || $type === MovementType::Receipt)) {
+        if ($unitCost === null && $type->needsCost()) {
             throw new InvalidArgumentException("A {$type->value} movement needs a unit cost.");
         }
 

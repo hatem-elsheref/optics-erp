@@ -8,6 +8,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockMovement;
+use App\Modules\Stock\Models\StockTransfer;
 use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\SupplierReturn;
 use App\Shared\Http\ApiError;
@@ -60,6 +61,9 @@ final class VariantMovements
                     ->where('branch_id', $branchId)->whereKey($ids)->get(['id', 'number', 'received_on'])->keyBy('id'),
                 'supplier_return' => SupplierReturn::query()->acrossBranches()
                     ->where('branch_id', $branchId)->whereKey($ids)->get(['id', 'number', 'returned_on'])->keyBy('id'),
+                // Either side's movements name it: it went out of one branch and into (or back to) the other.
+                'stock_transfer' => StockTransfer::query()->touching($branchId)->whereKey($ids)
+                    ->get(['id', 'number', 'sent_at'])->keyBy('id'),
                 default => collect(),
             };
         }

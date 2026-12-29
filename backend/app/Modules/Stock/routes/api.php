@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Stock\Controllers\AdjustmentController;
 use App\Modules\Stock\Controllers\StockController;
+use App\Modules\Stock\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,6 +29,9 @@ Route::middleware('staff')->group(function (): void {
     | GET /stock/valuation                Each allowed branch's stock value (costs.view)
     | GET /stock/adjustments              The current branch's adjustments, paged (products.view)
     | GET /stock/adjustments/{adjustment} One, from any allowed branch (products.view)
+    | GET /stock/transfers                The current branch's transfers ?direction=out|in&status=, paged
+    |                                     (products.view or stock.transfer)
+    | GET /stock/transfers/{transfer}     One, when the person may work in either branch (same)
     | GET /variants/{variant}/stock       The variant in each allowed branch (products.view)
     | GET /variants/{variant}/movements   Its movements in one branch (?branch_id=), paged (products.view)
     |
@@ -35,9 +39,11 @@ Route::middleware('staff')->group(function (): void {
     Route::middleware('branch')->group(function (): void {
         Route::get('stock', [StockController::class, 'index'])->name('stock.index');
         Route::get('stock/adjustments', [AdjustmentController::class, 'index'])->name('stock.adjustments.index');
+        Route::get('stock/transfers', [TransferController::class, 'index'])->name('stock.transfers.index');
     });
     Route::middleware('branch:optional')->group(function (): void {
         Route::get('stock/adjustments/{adjustment}', [AdjustmentController::class, 'show'])->name('stock.adjustments.show');
+        Route::get('stock/transfers/{transfer}', [TransferController::class, 'show'])->name('stock.transfers.show');
         Route::get('variants/{variant}/movements', [StockController::class, 'movements'])->name('variants.movements');
     });
     Route::get('stock/valuation', [StockController::class, 'valuation'])->name('stock.valuation');
@@ -59,5 +65,22 @@ Route::middleware('staff')->group(function (): void {
     });
     /*
     |----- Writes — END -----------------------------------------------------
+    */
+
+    /*
+    |----- Transfers — START (stock.transfer) --------------------------------
+    |
+    | POST /stock/transfers                       Send from X-Branch-Id {to_branch_id, note?, lines[{variant_id, quantity}]}
+    | POST /stock/transfers/{transfer}/receive    At the destination (X-Branch-Id), else 404
+    | POST /stock/transfers/{transfer}/cancel     At the source, while still sent, else 404
+    |
+    */
+    Route::middleware('branch')->group(function (): void {
+        Route::post('stock/transfers', [TransferController::class, 'store'])->name('stock.transfers.store');
+        Route::post('stock/transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('stock.transfers.receive');
+        Route::post('stock/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('stock.transfers.cancel');
+    });
+    /*
+    |----- Transfers — END --------------------------------------------------
     */
 });

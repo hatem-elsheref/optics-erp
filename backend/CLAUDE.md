@@ -21,7 +21,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
 - Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`, `supplier`,
-  `supplier_ledger`, `goods_receipt`, `supplier_payment`, `supplier_return`), enforced in `AppServiceProvider`: add a model there before auditing it.
+  `supplier_ledger`, `goods_receipt`, `supplier_payment`, `supplier_return`, `stock_transfer`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -43,7 +43,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `receipt_has_returns` (field `receipt`), `return_exceeds_receipt` (`params.available`, `lines.<i>.quantity`),
   `allocation_exceeds` (`params.left`: `allocations.<i>.amount` over a receipt's left, `allocations` over the payment),
   `cheque_fields_required` (`cheque_no` / `cheque_due_on`), `return_before_receipt` (`params.date` = the receipt's
-  date; a linked return dated before it, field `returned_on`).
+  date; a linked return dated before it, field `returned_on`), `same_branch` and `branch_inactive` (field
+  `to_branch_id`), `not_in_transit` (field `transfer`).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -221,9 +222,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Callers check `variant_id` (`exists`) before calling `MoveStock`: an unknown one there is a programming error (500).
 - `MoveStock::handle(currentBranchId, list<Move>)` inside the document's transaction (`attempts: 3`), all of a
   document's moves in one call (rows are locked in variant id order). Inbound types (`MovementType::isInbound()`:
-  `opening`, `receipt`, `adjustment_in`) are weighed into the average (4 places, half up) by their `unitCost` (≤ 10 digits and
-  4 places; `opening` and `receipt` need one, an `adjustment_in` without one comes in at the average); outbound
-  (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`) carry the average (`unitCost: null`), or their own
+  `opening`, `receipt`, `adjustment_in`, `transfer_in`, `transfer_cancel`) are weighed into the average (4 places, half up) by their `unitCost` (≤ 10 digits and
+  4 places; `opening`, `receipt`, `transfer_in` and `transfer_cancel` need one (`MovementType::needsCost`), an `adjustment_in` without one comes in at the average); outbound
+  (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`, `transfer_out`) carry the average (`unitCost: null`), or their own
   cost, taken back out of it (kept at quantity 0, never below 0). Coming in without a cost where the branch holds 0 at
   average 0 is refused under the lock: `CostRequired` `cost_required` (field `unit_cost`).
 - Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (the move's `line` when given — a document line
@@ -231,7 +232,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `->forField('lines.0.quantity')` renames
   the field: `StockInsufficient` `stock_insufficient` (`params.available`, field `quantity`), `VariantNotStockable`
   `product_ordered_no_stock` (every move) / `product_archived` / `variant_archived` (inbound only: leftover stock can
-  still go out), field `variant_id`. Stock feature tests end with `expectStockConsistent()` (every level = the sum of its
+  still go out, and a transfer's goods still arrive or come back — `MovementType::takesArchived`), field `variant_id`. Stock feature tests end with `expectStockConsistent()` (every level = the sum of its
   movements): never write a quantity past `MoveStock` there.
 
 - Adjustments (`stock_adjustments` + `_lines`, `Immutable`, header `BelongsToBranch`): `POST /api/stock/adjustments`
@@ -243,6 +244,27 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   (`lines.<i>.quantity|variant_id`). Number `ADJ-<BRANCH>-<year of adjusted_on>-000001`. Audit `stock.adjusted
   {number, reason, lines}`. `GET /api/stock/adjustments` (`products.view`, current branch, newest first, paged,
   `lines_count`); `GET /api/stock/adjustments/{id}` (any branch the person may work in, else 404).
+- Transfers (`stock_transfers` + `stock_transfer_lines`, spec §17.3): no `branch_id` (two branches, no branch scope;
+  every read names its side: `from_branch_id`, `to_branch_id`, `StockTransfer::touching`). Status `sent` → `received`
+  | `cancelled`; only those steps change the header; lines `Immutable`, `unit_cost` = the source's average when sent.
+  `POST /api/stock/transfers` (`stock.transfer`, `X-Branch-Id` = source) `{to_branch_id, note?, lines[{variant_id,
+  quantity 1–1,000,000}]}` (≤ 1000 lines, one per variant: `distinct`) → 201 `sent`: `transfer_out` per line at the
+  average; `same_branch`, `branch_inactive`, `exists`, `stock_insufficient` on `lines.<i>.quantity`. Number
+  `TR-<FROM>-<year of the sending day in Cairo>-000001`. `POST …/{id}/receive` (`X-Branch-Id` = destination, else 404):
+  `transfer_in` per line at the carried cost, archived items too; no partial receipt (a shortage is an adjustment
+  after). `POST …/{id}/cancel` (source only, else 404): `transfer_cancel` at the carried cost. Both lock the transfer row
+  first and refuse anything but `sent` with `not_in_transit` (field `transfer`). Lock order: send = sequence → new
+  transfer row → source products/levels; receive/cancel = transfer row → that branch's products/levels. Each call
+  locks levels of one branch only (the current), so no two transfers can wait on each other across branches.
+  Audit `stock.transfer_sent {number, to_branch_id, lines, quantity}`, `…_received {number, from_branch_id, …}`,
+  `…_cancelled {number, to_branch_id, …}`, `branch_ids` = both branches. `GET /api/stock/transfers?direction=out|in
+  &status=` (`products.view` or `stock.transfer`, current branch, both directions when left out, newest first, paged,
+  `lines_count`, `quantity`); `GET /api/stock/transfers/{id}` (either branch the person may work in, else 404; `value`
+  and line `unit_cost` only with `costs.view`). `GET /api/stock` rows carry `in_transit` (sent to this branch, not yet
+  received: `Queries\StockInTransit`, one grouped read per page); a variant never held here is not listed until it
+  arrives. Movements name the transfer as `source` (date = sending day in Cairo). Timings
+  (`tests/Perf/TransfersPerfTest.php`, 30,000 transfers, 120,000 lines, 5 branches): list 23–36 ms (page 50 of 100: 83
+  ms), in+sent 2 ms, show 4 ms, `/stock` with `in_transit` 49–54 ms (2026-12-29).
 - Reads (`products.view`). Cost keys (`avg_cost`, `unit_cost`, `value`, `avg_cost_after`) are absent without
   `costs.view` (`Resources\CostFields`). `GET /api/stock` (`X-Branch-Id`; `q, kind, brand_id, status=in|low|out,
   sort=name|quantity` with `-`, paged): one row per variant with a level in the branch (it has moved there, or was given a shelf

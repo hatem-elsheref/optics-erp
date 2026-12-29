@@ -45,6 +45,8 @@ final class StockLevelResource extends JsonResource
                 'brand' => $product->brand === null ? null : ['id' => $product->brand->id, 'name' => $product->brand->name],
             ],
             'quantity' => $quantity,
+            // Sent here and not yet received: not part of `quantity` (spec §17.3).
+            'in_transit' => (int) $variant->getAttribute('in_transit'),
             'reorder_point' => $reorderPoint,
             // The branch's own, which the one above falls back from: what editing it starts from.
             'branch_reorder_point' => $own === null ? null : (int) $own,

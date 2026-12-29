@@ -178,7 +178,7 @@ it('takes nothing more into an archived product', function (MovementType $type) 
     expect(fn () => moveStock(move($type, 1, '1.0000')))
         ->toThrow(fn (ApiError $e) => expect($e->errorCode)->toBe('product_archived'));
     expect(levelOf())->toBeNull()->and(StockMovement::query()->count())->toBe(0);
-})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => $type->isInbound())));
+})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => ! $type->takesArchived())));
 
 it('lets what is left of an archived product go out', function (MovementType $type) {
     moveStock(move(MovementType::Receipt, 2, '10.0000'));
@@ -195,7 +195,7 @@ it('takes nothing more into an archived variant', function (MovementType $type) 
     expect(fn () => moveStock(move($type, 1, '1.0000')))
         ->toThrow(fn (ApiError $e) => expect([$e->errorCode, $e->field])->toBe(['variant_archived', 'variant_id']));
     expect(levelOf())->toBeNull()->and(StockMovement::query()->count())->toBe(0);
-})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => $type->isInbound())));
+})->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => ! $type->takesArchived())));
 
 it('lets what is left of an archived variant go out', function (MovementType $type) {
     moveStock(move(MovementType::Receipt, 2, '10.0000'));
@@ -205,6 +205,25 @@ it('lets what is left of an archived variant go out', function (MovementType $ty
 
     expect(levelOf()->quantity)->toBe(0)->and(StockMovement::query()->count())->toBe(2);
 })->with(array_values(array_filter(MovementType::cases(), fn (MovementType $type) => ! $type->isInbound())));
+
+it('takes back an archived item that was already the shop\'s, sent between branches', function (MovementType $type) {
+    $this->variant->update(['archived_at' => now()]);
+    $this->variant->product->update(['archived_at' => now()]);
+
+    moveStock(move($type, 3, '12.5000'));
+
+    expect(levelOf())->quantity->toBe(3)->avg_cost->toBe('12.5000');
+})->with([MovementType::TransferIn, MovementType::TransferCancel]);
+
+it('says which ways an archived item may still move', function () {
+    $taking = array_values(array_filter(MovementType::cases(), fn (MovementType $type) => $type->takesArchived()));
+
+    expect(array_map(fn (MovementType $type) => $type->value, $taking))->toBe([
+        'supplier_return', 'adjustment_out', 'damaged', 'receipt_void', 'transfer_out', 'transfer_in', 'transfer_cancel',
+    ])->and(MovementType::TransferOut->isInbound())->toBeFalse()
+        ->and(MovementType::TransferIn->isInbound())->toBeTrue()
+        ->and(MovementType::TransferCancel->isInbound())->toBeTrue();
+});
 
 it('needs a cost where nothing is held at no average', function () {
     $other = stocked('V-0000002');

@@ -6,7 +6,9 @@ namespace App\Modules\Stock;
 
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockLevel;
+use App\Modules\Stock\Models\StockTransfer;
 use App\Modules\Stock\Policies\StockPolicy;
+use App\Modules\Stock\Policies\StockTransferPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +20,7 @@ final class Provider extends ServiceProvider
     {
         Gate::policy(StockLevel::class, StockPolicy::class);
         Gate::policy(StockAdjustment::class, StockPolicy::class);
+        Gate::policy(StockTransfer::class, StockTransferPolicy::class);
 
         Route::middleware(['api', 'tenant'])->prefix('api')->group(__DIR__.'/routes/api.php');
     }

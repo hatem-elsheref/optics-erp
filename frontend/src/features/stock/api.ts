@@ -29,6 +29,8 @@ export type StockRow = {
   branch_reorder_point: number | null
   location: string | null
   status: StockStatus
+  /** Sent to this branch and not yet received; not part of `quantity`. */
+  in_transit: number
   avg_cost?: string
   value?: string
 }

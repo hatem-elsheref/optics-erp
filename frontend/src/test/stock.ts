@@ -27,6 +27,7 @@ export const stockRow = (over: Partial<StockRow> = {}): StockRow => ({
   status: 'low',
   location: null,
   branch_reorder_point: null,
+  in_transit: 0,
   ...over,
 })
 

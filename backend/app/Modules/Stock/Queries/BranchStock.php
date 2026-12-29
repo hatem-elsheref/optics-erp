@@ -22,7 +22,8 @@ use Illuminate\Pagination\LengthAwarePaginator as Paginator;
  * `status=out` also lists what never moved there but is meant to be kept: active variants of active stocked
  * products with a reorder point. The reorder point is the branch's, else the variant's, else the product's.
  *
- * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them.
+ * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them, and
+ * `in_transit` (on its way here) set on the page's rows.
  *
  * What a search finds is StockSearch's.
  */
@@ -41,7 +42,10 @@ final class BranchStock
     private const KEPT = 'not '.self::ARCHIVED.' and p.stock_mode = ?'
         .' and coalesce(product_variants.reorder_point, p.reorder_point) is not null';
 
-    public function __construct(private readonly CurrentBranch $branch) {}
+    public function __construct(
+        private readonly CurrentBranch $branch,
+        private readonly StockInTransit $inTransit,
+    ) {}
 
     /**
      * A page of the list and, beside it, how many rows each status lists under the same search, kind and brand (the
@@ -78,6 +82,11 @@ final class BranchStock
         $page = $deferred
             ? $this->withRows($rows->paginate($perPage, total: $total), $filters->status)
             : $this->described($rows)->paginate($perPage, total: $total);
+        $coming = $this->inTransit->toBranch($this->branch->id(), array_map(fn (ProductVariant $v): string => $v->id, $page->items()));
+
+        foreach ($page->items() as $variant) {
+            $variant->setAttribute('in_transit', $coming[$variant->id] ?? 0);
+        }
 
         return ['page' => $page, 'counts' => ['in' => $totals['in'], 'low' => $totals['low'], 'out' => $totals['out']]];
     }
