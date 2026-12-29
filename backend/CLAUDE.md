@@ -262,7 +262,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `Actions\PostSupplierEntry::handle(lockedSupplier, LedgerType, signed amount, on, ?branchId, sourceType, sourceId)` is the
   only writer of the ledger and of `suppliers.balance`: inside the document's transaction, with the supplier from
   `Supplier::lockForPosting($id)` in that same transaction (else `LogicException`; the mark clears when the transaction
-  commits or rolls back). The amount has at most 2 places, is never zero and has its type's sign (`LedgerType::sign()`:
+  commits or rolls back). It computes `balance_after` from the row's current balance (a locking read: the instance
+  may be stale, e.g. locked twice or after a rolled-back savepoint) and syncs the instance. The amount has at most 2 places, is never zero and has its type's sign (`LedgerType::sign()`:
   `receipt`, `payment_void` +; `receipt_void`, `return`, `payment` −; `opening` either), else `LogicException`. Lock
   order for every purchase document: document sequence → supplier row → product rows (shared) → `stock_levels` (variant
   id order) → receipt rows (id order). Supplier tests end with `expectLedgerConsistent()` (balance = ledger sum = last

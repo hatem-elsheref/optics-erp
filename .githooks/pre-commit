@@ -1,48 +1,70 @@
 #!/usr/bin/env bash
-# Cheap checks on the staged files only, so format and lint mistakes never reach a commit (the full gate is
-# scripts/gate). Turn on once per clone: git config core.hooksPath .githooks
-# It reads the files as they are in the working tree: stage the whole file you fixed.
+# Cheap checks on what is staged, so format and lint mistakes never reach a commit (the full gate is scripts/gate).
+# Turn on once per clone: git config core.hooksPath .githooks
+# The staged content is checked, not the working tree: the staged files are copied (git checkout-index) into a temp
+# tree beside the tools' config files, and the checks run there. The working tree and the index are never touched.
 set -uo pipefail
 
-root="$(git rev-parse --show-toplevel)"
+root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root" || exit 1
+
+# Fail closed: no list, no commit.
+if ! staged="$(git diff --cached --name-only --diff-filter=ACMR -z | tr '\0' '\n')"; then
+  echo "pre-commit: could not list the staged files." >&2
+  exit 1
+fi
+
 php=()
 web=()
 lint=()
-
-while IFS= read -r -d '' file; do
+all=()
+while IFS= read -r file; do
+  [[ -z "$file" ]] && continue
   case "$file" in
-    backend/*.php) php+=("${file#backend/}") ;;
-  esac
-  case "$file" in
+    backend/*.php) php+=("${file#backend/}") ; all+=("$file") ;;
     frontend/*.ts | frontend/*.tsx | frontend/*.js | frontend/*.mjs | frontend/*.cjs)
-      web+=("${file#frontend/}")
-      lint+=("${file#frontend/}")
-      ;;
+      web+=("${file#frontend/}") ; lint+=("${file#frontend/}") ; all+=("$file") ;;
     frontend/*.json | frontend/*.css | frontend/*.md | frontend/*.html | frontend/*.yml | frontend/*.yaml)
-      web+=("${file#frontend/}")
-      ;;
+      web+=("${file#frontend/}") ; all+=("$file") ;;
   esac
-done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+done <<<"$staged"
+
+((${#all[@]} == 0)) && exit 0
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/pre-commit.XXXXXX")" || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+if ! printf '%s\0' "${all[@]}" | git checkout-index -z --stdin --prefix="$tmp/"; then
+  echo "pre-commit: could not copy the staged files." >&2
+  exit 1
+fi
+
+# The tools' configuration and dependencies, from the working tree.
+mkdir -p "$tmp/backend" "$tmp/frontend"
+for config in .editorconfig backend/pint.json frontend/.prettierrc frontend/.prettierignore frontend/oxlintrc.json \
+  frontend/package.json; do
+  [[ -f "$config" ]] && cp "$config" "$tmp/$config"
+done
+ln -s "$root/frontend/node_modules" "$tmp/frontend/node_modules"
 
 failed=0
 
 if ((${#php[@]} > 0)); then
-  if ! (cd backend && vendor/bin/pint --test "${php[@]}"); then
+  if ! (cd "$tmp/backend" && "$root/backend/vendor/bin/pint" --config pint.json --test "${php[@]}"); then
     echo "pre-commit: Pint would change these files. Run: (cd backend && vendor/bin/pint <files>), then stage them." >&2
     failed=1
   fi
 fi
 
 if ((${#web[@]} > 0)); then
-  if ! (cd frontend && node_modules/.bin/prettier --check --ignore-unknown "${web[@]}"); then
-    echo "pre-commit: Prettier would change these files. Run: (cd frontend && npx prettier --write <files>)." >&2
+  if ! (cd "$tmp/frontend" && node_modules/.bin/prettier --check --ignore-unknown "${web[@]}"); then
+    echo "pre-commit: Prettier would change these files. Run: (cd frontend && npx prettier --write <files>), then stage them." >&2
     failed=1
   fi
 fi
 
 if ((${#lint[@]} > 0)); then
-  if ! (cd frontend && node_modules/.bin/oxlint -c oxlintrc.json --deny-warnings "${lint[@]}"); then
+  if ! (cd "$tmp/frontend" && node_modules/.bin/oxlint -c oxlintrc.json --deny-warnings "${lint[@]}"); then
     echo "pre-commit: oxlint found problems (warnings count)." >&2
     failed=1
   fi

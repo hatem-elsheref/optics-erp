@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use App\Modules\Suppliers\Actions\PostSupplierEntry;
+use App\Modules\Suppliers\Actions\SetOpeningBalance;
+use App\Modules\Suppliers\Data\OpeningBalanceData;
 use App\Modules\Suppliers\Enums\LedgerType;
 use App\Modules\Suppliers\Models\Supplier;
+use App\Shared\Http\ApiError;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +30,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    DB::table('audit_events')->where('subject_id', $this->supplier->id)->delete();
     DB::table('supplier_ledger')->where('supplier_id', $this->supplier->id)->delete();
     DB::table('suppliers')->where('id', $this->supplier->id)->delete();
 });
@@ -97,5 +101,32 @@ it('makes a second payment wait for the first, so the balance is the ledger sum 
 
         expect(DB::table('supplier_ledger')->where('supplier_id', $this->supplier->id)->orderBy('balance_after', 'desc')
             ->pluck('balance_after')->all())->toBe(array_map(fn (int $n) => number_format(-100 * $n, 2, '.', ''), range(1, 10)));
+    });
+})->group('mysql');
+
+it('sets an opening balance once when two people send it at the same time', function () {
+    $open = fn (string $amount) => app(SetOpeningBalance::class)->handle(
+        $this->supplier,
+        new OpeningBalanceData($amount, CarbonImmutable::parse('2027-01-01')),
+    );
+
+    twoLedgerConnections(function () use ($open): void {
+        DB::connection('first')->beginTransaction();
+        onLedger('first', fn () => $open('500'));
+
+        // The second waits for the first's supplier lock (and gives up here, after the retries).
+        expect(fn () => onLedger('second', fn () => $open('700')))->toThrow(QueryException::class, 'Lock wait timeout');
+
+        DB::connection('first')->commit();
+
+        try {
+            onLedger('second', fn () => $open('700'));
+            $this->fail('A second opening balance was accepted.');
+        } catch (ApiError $error) {
+            expect($error->errorCode)->toBe('opening_already_set');
+        }
+
+        expect(DB::table('supplier_ledger')->where('supplier_id', $this->supplier->id)->pluck('amount')->all())->toBe(['500.00'])
+            ->and(DB::table('suppliers')->where('id', $this->supplier->id)->value('balance'))->toBe('500.00');
     });
 })->group('mysql');

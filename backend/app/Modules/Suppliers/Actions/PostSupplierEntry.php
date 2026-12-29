@@ -44,7 +44,10 @@ final class PostSupplierEntry
         }
 
         $value = $this->amount($type, $amount);
-        $balance = BigDecimal::of($lockedSupplier->balance)->plus($value);
+        // The mark proves this transaction holds the lock, not that the instance is current: another instance may have
+        // posted since, or a rolled-back savepoint may have left this one's balance behind. Read the row (already ours).
+        $current = (string) Supplier::query()->whereKey($lockedSupplier->id)->lockForUpdate()->value('balance');
+        $balance = BigDecimal::of($current)->plus($value);
 
         $entry = SupplierLedgerEntry::query()->create([
             'supplier_id' => $lockedSupplier->id,
@@ -58,7 +61,8 @@ final class PostSupplierEntry
             'user_id' => Auth::id(),
         ]);
 
-        $lockedSupplier->forceFill(['balance' => (string) $balance])->save();
+        Supplier::query()->whereKey($lockedSupplier->id)->update(['balance' => (string) $balance]);
+        $lockedSupplier->forceFill(['balance' => (string) $balance])->syncOriginalAttribute('balance');
 
         return $entry;
     }

@@ -30,6 +30,41 @@ it('writes the entry with the balance after it and keeps the supplier balance', 
     expectLedgerConsistent();
 });
 
+it('posts from the row, not from a stale instance locked twice in one transaction', function () {
+    DB::transaction(function (): void {
+        $a = Supplier::lockForPosting($this->supplier->id);
+        $b = Supplier::lockForPosting($this->supplier->id);
+        ($this->post)($b, LedgerType::Receipt, '100.00');
+        $entry = ($this->post)($a, LedgerType::Receipt, '30.00');
+
+        expect($entry->balance_after)->toBe('130.00')->and($a->balance)->toBe('130.00');
+    });
+
+    expect($this->supplier->fresh()->balance)->toBe('130.00');
+    expectLedgerConsistent();
+});
+
+it('posts from the row after a savepoint that posted was rolled back', function () {
+    DB::transaction(function (): void {
+        $supplier = Supplier::lockForPosting($this->supplier->id);
+        ($this->post)($supplier, LedgerType::Receipt, '50.00');
+
+        try {
+            DB::transaction(function () use ($supplier): void {
+                ($this->post)($supplier, LedgerType::Receipt, '20.00');
+                throw new RuntimeException('undo');
+            });
+        } catch (RuntimeException) {
+        }
+
+        // The instance still says 70.00; the row says 50.00.
+        expect(($this->post)($supplier, LedgerType::Payment, '-10.00')->balance_after)->toBe('40.00');
+    });
+
+    expect($this->supplier->fresh()->balance)->toBe('40.00');
+    expectLedgerConsistent();
+});
+
 it('refuses a supplier that was not locked, or whose lock has ended', function () {
     expect(fn () => DB::transaction(fn () => ($this->post)($this->supplier)))->toThrow(LogicException::class, 'locked');
 

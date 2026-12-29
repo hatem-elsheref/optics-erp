@@ -37,15 +37,17 @@ if [[ "$what" == all || "$what" == frontend ]]; then
   step typecheck "$fe" npm run typecheck
   step lint "$fe" npm run lint
   step test "$fe" npm test
-  # The same build as `npm run build`, plus the manifest the budget reads.
+  # The same build as `npm run build`, plus the manifest the budget reads. An old manifest is removed first, so a
+  # failed build can never be measured from the last good one.
+  rm -f "$fe/dist/.vite/manifest.json"
   step build "$fe" npm run build -- --manifest
   step format "$fe" npm run format:check
-  if [[ -f "$fe/dist/.vite/manifest.json" ]]; then
+  if [[ "${summary[*]}" != *"FAIL  build"* && -f "$fe/dist/.vite/manifest.json" ]]; then
     step bundle "$root" node scripts/bundle-budget.mjs "$fe/dist"
     sed 's/^/        /' "$logs/bundle.log"
   else
     failures=$((failures + 1))
-    summary+=("FAIL  bundle — no build manifest (the build failed)")
+    summary+=("FAIL  bundle — not measured: the build failed or wrote no manifest")
   fi
 fi
 
