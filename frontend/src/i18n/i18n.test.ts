@@ -41,6 +41,8 @@ const CODES = [
     'regex',
     'not_in',
   ],
+  // Suppliers.
+  ...['opening_already_set'],
   ...['unknown', 'network'],
 ]
 

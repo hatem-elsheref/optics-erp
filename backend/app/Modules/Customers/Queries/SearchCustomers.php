@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A search of 2 characters or more finds the start of a code, the number part of a code typed alone (see
  * codeNumber()), the name however its Arabic letters are written, and, when 4 digits or more were typed, those digits
- * in either phone number (see digits()); with a phone match comes the rest of that family. An exact code (or code
+ * in either phone number (see Phone::searchTerm()); with a phone match comes the rest of that family. An exact code (or code
  * number) or phone comes first. Each row carries `last_exam_on`: the exam date of the latest prescription (corrected
  * ones left out), which `sort=last_exam` orders by, never examined as the oldest.
  */
@@ -94,7 +94,7 @@ final class SearchCustomers
     /** @param  Builder<Customer>  $customers */
     private function search(Builder $customers, string $search): void
     {
-        $digits = $this->digits($search);
+        $digits = Phone::searchTerm($search);
         $phone = fn (Builder $query) => $query
             ->where('mobile_search', 'like', Like::contains($digits))
             ->orWhere('mobile_alt_search', 'like', Like::contains($digits));
@@ -140,29 +140,5 @@ final class SearchCustomers
         }
 
         return null;
-    }
-
-    /**
-     * The digits to look for in phones, or '' for none. Fewer than 4 typed would match half the phone book. Normalised
-     * when that leaves 4 or more; otherwise as typed (less a leading 00), so last digits starting 0 (0123) still match,
-     * unless a country was typed (+2010 is 10): that is the start of a number, not its end.
-     */
-    private function digits(string $search): string
-    {
-        $typed = Phone::typedDigits($search);
-
-        if (strlen($typed) < 4) {
-            return '';
-        }
-
-        $normalised = Phone::searchDigits($search);
-
-        if (strlen($normalised) >= 4) {
-            return $normalised;
-        }
-
-        $typed = (string) preg_replace('/^00/', '', $typed);
-
-        return str_starts_with(ltrim($search), '+') || strlen($typed) < 4 ? '' : $typed;
     }
 }

@@ -625,7 +625,8 @@
     "audit": "Activity log",
     "reports": "Reports",
     "customers": "Customers",
-    "inventory": "Products and stock"
+    "inventory": "Products and stock",
+    "suppliers": "Suppliers and purchases"
   },
   "permissions": {
     "branches": {
@@ -660,10 +661,21 @@
       "manage": "Add and edit products"
     },
     "stock": {
-      "adjust": "Adjust stock"
+      "adjust": "Adjust stock",
+      "transfer": "Transfer stock between branches"
     },
     "costs": {
       "view": "View costs"
+    },
+    "suppliers": {
+      "view": "View suppliers and their balances",
+      "manage": "Add and edit suppliers and opening balances"
+    },
+    "purchases": {
+      "manage": "Receive goods and return them to suppliers"
+    },
+    "supplier_payments": {
+      "create": "Record and void supplier payments"
     }
   },
   "audit": {
@@ -759,6 +771,13 @@
       "stock": {
         "adjusted": "Stock adjusted",
         "level_updated": "Shelf and reorder point changed"
+      },
+      "supplier": {
+        "created": "Supplier added",
+        "updated": "Supplier changed",
+        "archived": "Supplier archived",
+        "restored": "Supplier restored",
+        "opening_set": "Supplier opening balance set"
       }
     },
     "fields": {
@@ -941,6 +960,7 @@
     "between": "Must be between {{min}} and {{max}}.",
     "multiple_of": "Must be in steps of {{value}}.",
     "not_zero": "Cannot be zero.",
+    "opening_already_set": "This supplier's opening balance is already set; it can be set only once.",
     "prohibited": "Leave this empty here.",
     "prohibited_if": "Leave this empty here.",
     "prohibited_if_accepted": "Leave this empty here.",

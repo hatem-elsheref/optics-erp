@@ -20,7 +20,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   10, 15 default, 25, 50, 100), the Query calls `paginate()`, the controller answers with `PageList::response()`:
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
-- Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`), enforced in `AppServiceProvider`: add a model there before auditing it.
+- Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`, `supplier`,
+  `supplier_ledger`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -36,7 +37,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `invalid_credentials`,
   `too_many_attempts` (429), `unauthenticated` (401),
   `branch_not_shop` (422, field `branch`), `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
-  `stock_insufficient` (`params.available`), `variant_archived`, `cost_required`, `date_in_future`, `invalid` (no rule name to give).
+  `stock_insufficient` (`params.available`), `variant_archived`, `cost_required`, `date_in_future`, `invalid` (no rule name to give),
+  `opening_already_set` (field `amount`).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -69,9 +71,11 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Permissions: `branches.manage`, `branches.all`, `users.manage`, `roles.manage`, `settings.manage`, `audit.view`,
   `reports.all_branches`,
   `customers.view`, `customers.manage`, `prescriptions.create`, `prescriptions.examine`,
-  `products.view`, `products.manage`, `stock.adjust`, `costs.view` (group `inventory`); `*` = all.
+  `products.view`, `products.manage`, `stock.adjust`, `costs.view`, `stock.transfer` (group `inventory`),
+  `suppliers.view`, `suppliers.manage`, `purchases.manage`, `supplier_payments.create` (group `suppliers`); `*` = all.
 - Starter roles: `owner` (system, `*`), `optometrist`, `cashier`, `storekeeper`, `lab_technician`.
-  New shops: storekeeper has all of `inventory`; optometrist, cashier and lab technician `products.view`.
+  New shops: storekeeper has all of `inventory` and of `suppliers` except `supplier_payments.create`; optometrist, cashier
+  and lab technician `products.view`. Existing shops' roles are not changed (an owner grants the new permissions).
   Seeded with Arabic names; `Role::nameIn($locale)` gives `lang/<locale>/roles.php` `defaults.<slug>` while the stored
   name is still the seeded one (the users CSV uses it). Audit data written since carries `role_slug` beside a role's
   name (`role.*` events at the top; `user.*` snapshots beside `role`), so the SPA can name it the same way.
@@ -249,6 +253,42 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `branch_forbidden`; paged, newest first): `source {type, id, number, date}`, read once per type. `GET
   /api/stock/valuation` (`costs.view`): `data[] {branch, quantity, value}` per allowed branch, `meta.totals`.
 
+## Suppliers
+- Module `Suppliers`: `suppliers` (shop-wide, archived never deleted; `balance` DECIMAL(14,2) = what the shop owes,
+  negative a credit), `supplier_ledger` (`SupplierLedgerEntry`, `Immutable`, signed `amount`, `balance_after` at save,
+  `branch_id` where the document was, null for an opening; shop-wide on purpose, so no `BelongsToBranch`: whoever has
+  `suppliers.view` sees every branch's lines, spec §15.1) and `supplier_variant_prices` (PK `supplier_id, variant_id`,
+  upserted by the receipt posting; read-only model).
+- `Actions\PostSupplierEntry::handle(lockedSupplier, LedgerType, signed amount, on, ?branchId, sourceType, sourceId)` is the
+  only writer of the ledger and of `suppliers.balance`: inside the document's transaction, with the supplier from
+  `Supplier::lockForPosting($id)` in that same transaction (else `LogicException`; the mark clears when the transaction
+  commits or rolls back). The amount has at most 2 places, is never zero and has its type's sign (`LedgerType::sign()`:
+  `receipt`, `payment_void` +; `receipt_void`, `return`, `payment` −; `opening` either), else `LogicException`. Lock
+  order for every purchase document: document sequence → supplier row → product rows (shared) → `stock_levels` (variant
+  id order) → receipt rows (id order). Supplier tests end with `expectLedgerConsistent()` (balance = ledger sum = last
+  `balance_after`).
+- Code `DocumentNumber::supplier` `S-000001`: shop-wide, never resets (sequence `supplier` on the fixed year 2000).
+  Also ready: `receipt` `GRN-<BRANCH>-<YYYY>-000001`, `supplierReturn` `SR-…`, `payment` `SP-…`, `transfer` `TR-<FROM>-…`.
+- API (`staff`; reads shop-wide without a branch; writes need `X-Branch-Id`): `GET /api/suppliers` (`suppliers.view`;
+  `q` ≥2 characters: code prefix, a code's number alone (3–6 digits: `12` is not, `012` is `S-000012`), `name_search`
+  contains the `ArabicSearch` form, ≥4 digits in `mobile_search` (`Phone::searchTerm`, as customers); exact code or
+  mobile first; `archived` 1/0/true/false (default active only); `sort` = `name` (default) | `balance` | `last_activity`,
+  each with `-`: `-balance` = owed most, no activity sorts oldest). `GET /api/suppliers/{id}` (`suppliers.view`).
+  `POST /api/suppliers`, `PATCH /api/suppliers/{id}` (`suppliers.manage`; `name` 2–120, `mobile`/`phone_alt` through
+  `Phone::parse` (`phone_invalid`; the model stores `+20…`, `mobile_verified`, `mobile_search`), `address`, `tax_id`,
+  `notes`; code, balance and the opening flag are never taken from the body). `POST /api/suppliers/{id}/archive|restore`
+  (`suppliers.manage`; a supplier with a balance can be archived — the SPA warns; repeating changes nothing).
+  `POST /api/suppliers/{id}/opening-balance {amount, occurred_on}` (`suppliers.manage`): signed, `decimal:0,2`,
+  `between` ±999,999,999,999.99, `not_zero`; any past day, never after today in Cairo (`date_in_future`); once
+  (`opening_already_set`, checked under the supplier lock); an `opening` entry with no branch, source `supplier`.
+- `SupplierResource` (list, show and writes): `id, code, name, mobile, mobile_verified, phone_alt, address, tax_id, notes,
+  balance, opening_balance_set, archived_at, last_activity_on` (latest ledger date, a subquery on the ledger index).
+  The balance is money owed, not cost: shown with `suppliers.view`.
+- Audit: `supplier.created|updated` (phones masked; update has `before`/`after` of the fields that changed),
+  `supplier.archived {balance}`, `supplier.restored`, `supplier.opening_set {amount, occurred_on}`.
+- Timings: `tests/Perf/SuppliersPerfTest.php` (2,000 suppliers, 100,000 entries): list 3–4 ms, `-last_activity` ~50 ms,
+  searches ≤ 20 ms (2026-12-29).
+
 ## Dashboard
 - One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and
   assembles. Keep the order of the reads. `DashboardQueryCountTest` holds a full-permission read to 25 queries.
@@ -289,6 +329,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 
 ## Checks
 - `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
+  The whole repo's gate (backend, frontend, bundle budget) is `../scripts/gate`: see `../CLAUDE.md`, "Quality gate".
 - Timings on a large shop (50,000 variants): `vendor/bin/pest tests/Perf --group=perf` (not part of `composer check`).
   A stock or catalog read over ~150 ms there is worth a look.
 - New shop: `php artisan migrate && php artisan platform:onboard <name> --owner-name= --owner-phone= --branch-name= --branch-code=`

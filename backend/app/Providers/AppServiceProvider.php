@@ -13,6 +13,8 @@ use App\Modules\Customers\Models\Family;
 use App\Modules\Prescriptions\Models\Prescription;
 use App\Modules\Prescriptions\Models\PrescriptionAttachment;
 use App\Modules\Stock\Models\StockAdjustment;
+use App\Modules\Suppliers\Models\Supplier;
+use App\Modules\Suppliers\Models\SupplierLedgerEntry;
 use App\Shared\Http\CodedValidator;
 use App\Shared\Http\Middleware\EnsureTenantIsUsable;
 use App\Shared\Http\Middleware\ResolveBranch;
@@ -62,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
             'product' => Product::class,
             'role' => Role::class,
             'stock_adjustment' => StockAdjustment::class,
+            'supplier' => Supplier::class,
+            'supplier_ledger' => SupplierLedgerEntry::class,
             'user' => User::class,
             'variant' => ProductVariant::class,
         ]);

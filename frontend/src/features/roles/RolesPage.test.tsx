@@ -22,6 +22,9 @@ const catalogue = {
   settings: ['settings.manage'],
   audit: ['audit.view'],
   reports: ['reports.all_branches'],
+  customers: ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
+  inventory: ['products.view', 'products.manage', 'stock.adjust', 'costs.view', 'stock.transfer'],
+  suppliers: ['suppliers.view', 'suppliers.manage', 'purchases.manage', 'supplier_payments.create'],
 }
 const everything = Object.values(catalogue).flat()
 

@@ -113,7 +113,7 @@ it('names catalog records by short keys wherever a row stores a type', function 
 });
 
 it('gives new shops inventory permissions by role', function () {
-    $inventory = ['products.view', 'products.manage', 'stock.adjust', 'costs.view'];
+    $inventory = ['products.view', 'products.manage', 'stock.adjust', 'costs.view', 'stock.transfer'];
     $held = fn (string $slug): array => array_values(array_intersect(
         Role::query()->where('slug', $slug)->firstOrFail()->permissions, $inventory,
     ));

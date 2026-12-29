@@ -32,4 +32,32 @@ final class DocumentNumber
     {
         return sprintf('ADJ-%s-%d-%06d', mb_strtoupper($branchCode), $year, $n);
     }
+
+    /** A supplier's code: one sequence for the shop's whole life, so no year. */
+    public static function supplier(int $n): string
+    {
+        return sprintf('S-%06d', $n);
+    }
+
+    /** A goods receipt, numbered when it is posted (a draft has none). */
+    public static function receipt(string $branchCode, int $year, int $n): string
+    {
+        return sprintf('GRN-%s-%d-%06d', mb_strtoupper($branchCode), $year, $n);
+    }
+
+    public static function supplierReturn(string $branchCode, int $year, int $n): string
+    {
+        return sprintf('SR-%s-%d-%06d', mb_strtoupper($branchCode), $year, $n);
+    }
+
+    public static function payment(string $branchCode, int $year, int $n): string
+    {
+        return sprintf('SP-%s-%d-%06d', mb_strtoupper($branchCode), $year, $n);
+    }
+
+    /** A transfer, under the code of the branch that sends it. */
+    public static function transfer(string $fromBranchCode, int $year, int $n): string
+    {
+        return sprintf('TR-%s-%d-%06d', mb_strtoupper($fromBranchCode), $year, $n);
+    }
 }

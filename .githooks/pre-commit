@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Cheap checks on the staged files only, so format and lint mistakes never reach a commit (the full gate is
+# scripts/gate). Turn on once per clone: git config core.hooksPath .githooks
+# It reads the files as they are in the working tree: stage the whole file you fixed.
+set -uo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root" || exit 1
+php=()
+web=()
+lint=()
+
+while IFS= read -r -d '' file; do
+  case "$file" in
+    backend/*.php) php+=("${file#backend/}") ;;
+  esac
+  case "$file" in
+    frontend/*.ts | frontend/*.tsx | frontend/*.js | frontend/*.mjs | frontend/*.cjs)
+      web+=("${file#frontend/}")
+      lint+=("${file#frontend/}")
+      ;;
+    frontend/*.json | frontend/*.css | frontend/*.md | frontend/*.html | frontend/*.yml | frontend/*.yaml)
+      web+=("${file#frontend/}")
+      ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+failed=0
+
+if ((${#php[@]} > 0)); then
+  if ! (cd backend && vendor/bin/pint --test "${php[@]}"); then
+    echo "pre-commit: Pint would change these files. Run: (cd backend && vendor/bin/pint <files>), then stage them." >&2
+    failed=1
+  fi
+fi
+
+if ((${#web[@]} > 0)); then
+  if ! (cd frontend && node_modules/.bin/prettier --check --ignore-unknown "${web[@]}"); then
+    echo "pre-commit: Prettier would change these files. Run: (cd frontend && npx prettier --write <files>)." >&2
+    failed=1
+  fi
+fi
+
+if ((${#lint[@]} > 0)); then
+  if ! (cd frontend && node_modules/.bin/oxlint -c oxlintrc.json --deny-warnings "${lint[@]}"); then
+    echo "pre-commit: oxlint found problems (warnings count)." >&2
+    failed=1
+  fi
+fi
+
+exit "$failed"

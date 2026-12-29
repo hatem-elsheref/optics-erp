@@ -92,6 +92,8 @@ it('gives new shops customer permissions by role', function () {
         ->and($held('optometrist'))
         ->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine', 'products.view'])
         ->and($held('cashier'))->toBe(['customers.view', 'customers.manage', 'prescriptions.create', 'products.view'])
-        ->and($held('storekeeper'))->toBe(['customers.view', ...Permissions::GROUPS['inventory']])
+        ->and($held('storekeeper'))->toBe([
+            'customers.view', ...Permissions::GROUPS['inventory'], 'suppliers.view', 'suppliers.manage', 'purchases.manage',
+        ])
         ->and($held('lab_technician'))->toBe(['customers.view', 'products.view']);
 });

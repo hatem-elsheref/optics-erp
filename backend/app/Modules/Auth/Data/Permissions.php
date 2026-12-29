@@ -17,7 +17,8 @@ final class Permissions
         'audit' => ['audit.view'],
         'reports' => ['reports.all_branches'],
         'customers' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine'],
-        'inventory' => ['products.view', 'products.manage', 'stock.adjust', 'costs.view'],
+        'inventory' => ['products.view', 'products.manage', 'stock.adjust', 'costs.view', 'stock.transfer'],
+        'suppliers' => ['suppliers.view', 'suppliers.manage', 'purchases.manage', 'supplier_payments.create'],
     ];
 
     /** @return list<string> */
@@ -47,7 +48,12 @@ final class Permissions
             ],
             [
                 'slug' => 'storekeeper', 'name' => 'أمين مخزن', 'system' => false,
-                'permissions' => ['customers.view', ...self::GROUPS['inventory']],
+                // Receives and returns goods; paying suppliers stays with the owner unless granted.
+                'permissions' => [
+                    'customers.view',
+                    ...self::GROUPS['inventory'],
+                    ...array_values(array_diff(self::GROUPS['suppliers'], ['supplier_payments.create'])),
+                ],
             ],
             [
                 'slug' => 'lab_technician', 'name' => 'فني معمل', 'system' => false,

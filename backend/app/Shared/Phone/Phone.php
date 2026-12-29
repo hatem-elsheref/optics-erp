@@ -58,6 +58,30 @@ final readonly class Phone
         return (string) preg_replace('/^00(?=\d{6})/', '', $digits);
     }
 
+    /**
+     * The digits a list search looks for inside stored numbers (contains), or '' for none. Fewer than 4 typed would match
+     * half the phone book. Normalised when that leaves 4 or more; otherwise as typed (less a leading 00), so last digits
+     * starting 0 (0123) still match, unless a country was typed (+2010 is 10): that is the start of a number, not its end.
+     */
+    public static function searchTerm(string $search): string
+    {
+        $typed = self::typedDigits($search);
+
+        if (strlen($typed) < 4) {
+            return '';
+        }
+
+        $normalised = self::searchDigits($search);
+
+        if (strlen($normalised) >= 4) {
+            return $normalised;
+        }
+
+        $typed = (string) preg_replace('/^00/', '', $typed);
+
+        return str_starts_with(ltrim($search), '+') || strlen($typed) < 4 ? '' : $typed;
+    }
+
     /** Only the digits that were typed, as 0 to 9, nothing dropped. */
     public static function typedDigits(string $raw): string
     {

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Level-1 quality gate (~/.claude/rules/engineering/quality-gate.md) for the whole repo: every step runs even after a
+# failure, each prints one summary line, and the exit code is non-zero if any failed. Logs: $GATE_LOGS (a temp dir).
+#   scripts/gate             backend + frontend + bundle budget
+#   scripts/gate backend     backend only;  scripts/gate frontend   frontend + bundle budget
+set -uo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+logs="${GATE_LOGS:-$(mktemp -d "${TMPDIR:-/tmp}/gate.XXXXXX")}"
+what="${1:-all}"
+mkdir -p "$logs" || exit 1
+failures=0
+summary=()
+
+case "$what" in all | backend | frontend) ;; *) echo "usage: scripts/gate [backend|frontend]" >&2; exit 2 ;; esac
+
+# step <name> <dir> <command...>: runs it, keeps its output in a log, records one line.
+step() {
+  local name="$1" dir="$2" log="$logs/$1.log" start=$SECONDS
+  shift 2
+  if (cd "$dir" && "$@") >"$log" 2>&1; then
+    summary+=("ok    ${name} ($((SECONDS - start))s)")
+  else
+    failures=$((failures + 1))
+    summary+=("FAIL  ${name} ($((SECONDS - start))s) — see ${log}")
+    tail -n 25 "$log" | sed "s/^/  [${name}] /"
+  fi
+}
+
+if [[ "$what" == all || "$what" == backend ]]; then
+  # Pint + PHPCS + PHPStan + Pest on MySQL (backend/composer.json "check").
+  step backend "$root/backend" composer check
+fi
+
+if [[ "$what" == all || "$what" == frontend ]]; then
+  fe="$root/frontend"
+  step typecheck "$fe" npm run typecheck
+  step lint "$fe" npm run lint
+  step test "$fe" npm test
+  # The same build as `npm run build`, plus the manifest the budget reads.
+  step build "$fe" npm run build -- --manifest
+  step format "$fe" npm run format:check
+  if [[ -f "$fe/dist/.vite/manifest.json" ]]; then
+    step bundle "$root" node scripts/bundle-budget.mjs "$fe/dist"
+    sed 's/^/        /' "$logs/bundle.log"
+  else
+    failures=$((failures + 1))
+    summary+=("FAIL  bundle — no build manifest (the build failed)")
+  fi
+fi
+
+echo
+printf '%s\n' "${summary[@]}"
+if ((failures > 0)); then
+  echo "gate: ${failures} step(s) failed"
+  exit 1
+fi
+echo "gate: all green"

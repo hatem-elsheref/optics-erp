@@ -23,7 +23,8 @@ it('expands * to every permission', function () {
             'branches.manage', 'branches.all', 'users.manage', 'roles.manage',
             'settings.manage', 'audit.view', 'reports.all_branches',
             'customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine',
-            'products.view', 'products.manage', 'stock.adjust', 'costs.view',
+            'products.view', 'products.manage', 'stock.adjust', 'costs.view', 'stock.transfer',
+            'suppliers.view', 'suppliers.manage', 'purchases.manage', 'supplier_payments.create',
         ]);
 });
 
@@ -42,7 +43,10 @@ it('lists starter roles with owner as system *', function () {
     expect(array_column($roles, 'permissions', 'slug'))->toMatchArray([
         'optometrist' => ['customers.view', 'customers.manage', 'prescriptions.create', 'prescriptions.examine', 'products.view'],
         'cashier' => ['customers.view', 'customers.manage', 'prescriptions.create', 'products.view'],
-        'storekeeper' => ['customers.view', 'products.view', 'products.manage', 'stock.adjust', 'costs.view'],
+        'storekeeper' => [
+            'customers.view', 'products.view', 'products.manage', 'stock.adjust', 'costs.view', 'stock.transfer',
+            'suppliers.view', 'suppliers.manage', 'purchases.manage',
+        ],
         'lab_technician' => ['customers.view', 'products.view'],
     ]);
 
