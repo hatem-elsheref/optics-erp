@@ -1,5 +1,5 @@
 import { FilterXIcon } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -46,10 +46,19 @@ export function DataToolbar(props: Props) {
   const phone = useMediaQuery('(max-width: 639px)')
   const [open, setOpen] = useState(false)
   const bar = useRef<HTMLDivElement>(null)
+  const group = useRef<HTMLFieldSetElement>(null)
   const width = useElementWidth(bar)
+  // The width the primary filters need on one row: starts at ROOMY_TOOLBAR and grows when a row is seen to wrap.
+  const [room, setRoom] = useState(ROOMY_TOOLBAR)
   const folded = Boolean(filters || more) && phone
   // Not measured yet (0): as roomy, so the first paint is the desktop one.
-  const tight = Boolean(more) && width > 0 && width < ROOMY_TOOLBAR
+  const tight = Boolean(more) && width > 0 && width < room
+  useLayoutEffect(() => {
+    const items = group.current?.querySelectorAll<HTMLElement>(':scope > :not(legend)')
+    if (folded || tight || width === 0 || !more || !items?.length) return
+    if (items[items.length - 1]!.offsetTop > items[0]!.offsetTop + 4) setRoom(width + 1)
+    // The filter nodes change when a value is chosen (a longer label may wrap the row): measured again then.
+  }, [folded, tight, width, more, filters])
 
   const clear = (
     <Button variant="ghost" onClick={onClear} disabled={!filtered} className="h-9 shrink-0 px-3">
@@ -63,6 +72,7 @@ export function DataToolbar(props: Props) {
     <div ref={bar} data-print="hide" className={cn('flex flex-wrap items-start gap-2', className)}>
       {/* Phone: the search and the Filters button share the first row; the actions sit on the next. */}
       <fieldset
+        ref={group}
         className={cn(
           'flex min-w-0 flex-1 items-center gap-2',
           folded ? 'basis-full flex-nowrap *:data-[slot=search]:basis-auto' : 'flex-wrap',

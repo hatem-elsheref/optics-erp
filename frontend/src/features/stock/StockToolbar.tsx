@@ -19,7 +19,7 @@ type Props = {
   counts?: StockList['meta']['counts']
 }
 
-/** Search (a scanner's barcode too), status with its counts and brand in view, kind behind "Filters"; Clear last. */
+/** Search (a scanner's barcode too) and status with its counts in view; kind and brand behind "Filters"; Clear last. */
 export function StockToolbar({ params, columns, counts }: Props) {
   const { t } = useTranslation()
   const { values, update } = params
@@ -43,23 +43,32 @@ export function StockToolbar({ params, columns, counts }: Props) {
         />
       }
       filters={
+        <Segmented
+          label={t('catalog.stockFilter')}
+          value={values.status}
+          onChange={(status) => update({ status })}
+          options={[
+            { value: '', label: t('list.all') },
+            ...STATUSES.map((status) => ({
+              value: status,
+              label: (
+                <>
+                  {t(`catalog.stockStatus.${status}`)}{' '}
+                  {counts && <span className="tabular-nums">{counts[status]}</span>}
+                </>
+              ),
+            })),
+          ]}
+        />
+      }
+      moreActive={[values.kind, values.brand_id].filter(Boolean).length}
+      more={
         <>
-          <Segmented
-            label={t('catalog.stockFilter')}
-            value={values.status}
-            onChange={(status) => update({ status })}
-            options={[
-              { value: '', label: t('list.all') },
-              ...STATUSES.map((status) => ({
-                value: status,
-                label: (
-                  <>
-                    {t(`catalog.stockStatus.${status}`)}{' '}
-                    {counts && <span className="tabular-nums">{counts[status]}</span>}
-                  </>
-                ),
-              })),
-            ]}
+          <FilterSelect
+            label={t('catalog.kind')}
+            value={values.kind}
+            options={KINDS.map((kind) => ({ value: kind, label: t(`catalog.kinds.${kind}`) }))}
+            onChange={(kind) => update({ kind })}
           />
           <FilterSelect
             label={t('catalog.brand')}
@@ -69,15 +78,6 @@ export function StockToolbar({ params, columns, counts }: Props) {
             onChange={(brand_id) => update({ brand_id })}
           />
         </>
-      }
-      moreActive={values.kind ? 1 : 0}
-      more={
-        <FilterSelect
-          label={t('catalog.kind')}
-          value={values.kind}
-          options={KINDS.map((kind) => ({ value: kind, label: t(`catalog.kinds.${kind}`) }))}
-          onChange={(kind) => update({ kind })}
-        />
       }
       end={<ColumnsMenu columns={columns} />}
     />
