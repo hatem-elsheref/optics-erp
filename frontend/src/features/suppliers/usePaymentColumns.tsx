@@ -1,10 +1,12 @@
 import { BanIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import type { Column } from '@/components/data/columns'
 import { RowActions } from '@/components/data/RowActions'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/session'
+import { receiptPath, returnPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
 import { useActiveBranch } from '@/lib/useActiveBranch'
 import { cn } from '@/lib/utils'
@@ -117,7 +119,16 @@ export function usePaymentColumns(onVoid: (payment: Payment, opener: HTMLElement
 export function useReturnColumns(): Column<SupplierReturn>[] {
   const { t, i18n } = useTranslation()
   return [
-    { id: 'number', header: t('suppliers.returns.number'), card: 'title', cell: (row) => number(row.number) },
+    {
+      id: 'number',
+      header: t('suppliers.returns.number'),
+      card: 'title',
+      cell: (row) => (
+        <Link to={returnPath(row)} className="transition-colors hover:text-primary">
+          {number(row.number)}
+        </Link>
+      ),
+    },
     {
       id: 'date',
       header: t('suppliers.returns.date'),
@@ -130,7 +141,9 @@ export function useReturnColumns(): Column<SupplierReturn>[] {
       hideBelow: 'sm',
       cell: (row) =>
         row.goods_receipt ? (
-          number(row.goods_receipt.number)
+          <Link to={receiptPath(row.goods_receipt)} className="transition-colors hover:text-primary">
+            {number(row.goods_receipt.number)}
+          </Link>
         ) : (
           <span className="text-muted-foreground">{t('suppliers.returns.unlinked')}</span>
         ),

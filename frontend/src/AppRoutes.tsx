@@ -8,7 +8,9 @@ import { screens } from '@/components/layout/screens'
 import { RequirePermission } from '@/components/RequirePermission'
 import { CHANGE_PASSWORD_PATH } from '@/features/auth/localPath'
 import { RequireAuth } from '@/features/auth/RequireAuth'
-import { featureWords, type Feature } from '@/i18n/features'
+import { withWords } from '@/i18n/features'
+
+import { purchaseRoutes } from './purchaseRoutes'
 
 // No screen is in the first file: each loads on first visit. Arriving at the sign-in page, its file is asked for at
 // once, beside the first one's, so that it does not wait for the app to start.
@@ -50,11 +52,6 @@ const AdjustmentPage = lazy(async () => ({
 const AdjustmentsPage = lazy(async () => ({
   default: (await import('@/features/stock/AdjustmentsPage')).AdjustmentsPage,
 }))
-/** A screen whose words are not in the first load: its code and its feature's words come together. */
-async function withWords<Module>(load: Promise<Module>, ...features: Feature[]) {
-  const [module] = await Promise.all([load, featureWords(...features)])
-  return module
-}
 const SuppliersPage = lazy(async () => ({
   default: (await withWords(import('@/features/suppliers/SuppliersPage'), 'suppliers')).SuppliersPage,
 }))
@@ -153,6 +150,7 @@ export function AppRoutes() {
             <Route path={screens.suppliers.path} element={<SuppliersPage />} />
             <Route path={`${screens.suppliers.path}/:id`} element={<SupplierPage />} />
           </Route>
+          {purchaseRoutes}
           <Route element={<RequirePermission permission="customers.view" />}>
             <Route element={<RequirePermission permission="prescriptions.create" />}>
               <Route path={`${screens.customers.path}/:id/prescriptions/new`} element={<NewPrescriptionPage />} />

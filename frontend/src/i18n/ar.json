@@ -458,7 +458,8 @@
     "profile": "حسابي",
     "settings": "الإعدادات",
     "stock": "المخزون",
-    "suppliers": "الموردين"
+    "suppliers": "الموردين",
+    "purchases": "المشتريات"
   },
   "shell": {
     "branch": "الفرع",
@@ -1297,7 +1298,16 @@
     "paymentNote": "مثال: دفعة من حساب فبراير",
     "pickAmount": "حتى {{left}}",
     "voidReason": "مثال: سُجّلت مرتين",
-    "priceSearch": "الاسم أو الكود أو الباركود"
+    "priceSearch": "الاسم أو الكود أو الباركود",
+    "purchaseSupplier": "اختر المورد",
+    "invoiceNo": "مثال: INV-2041",
+    "receiptNote": "مثال: وصلت مع مندوب المورد",
+    "discount": "مثال: 150.00",
+    "tax": "مثال: 210.00",
+    "receiptSearch": "ابحث برقم الإذن أو فاتورة المورد",
+    "returnSearch": "ابحث برقم المرتجع",
+    "returnReason": "مثال: عيب في التصنيع",
+    "averageCost": "متوسط التكلفة"
   },
   "select": {
     "clear": "مسح الاختيار",
@@ -2076,5 +2086,11 @@
     "instapay": "إنستاباي",
     "wallet": "محفظة",
     "cheque": "شيك"
+  },
+  "receiptStates": {
+    "unpaid": "غير مسدّدة",
+    "partial": "مسدّدة جزئيًا",
+    "paid": "مسدّدة",
+    "returned": "مرتجعة"
   }
 }

@@ -14,14 +14,17 @@ export function useScanQueue(
   onAdd: (variant: VariantLookup) => void,
   branchId: string | null,
   setProblem: (problem: string) => void,
+  onUnknown?: (barcode: string) => void,
 ) {
   const { t } = useTranslation()
   const [pending, setPending] = useState(0)
   const add = useRef(onAdd)
+  const unknown = useRef(onUnknown)
   const queue = useRef(Promise.resolve())
   const mounted = useRef(true)
   useEffect(() => {
     add.current = onAdd
+    unknown.current = onUnknown
   })
   useEffect(() => {
     mounted.current = true
@@ -38,8 +41,9 @@ export function useScanQueue(
         () =>
           add.current(data),
       (error: unknown) => () => {
-        if (error instanceof ApiError && error.status === 404) setProblem(`${t('scan.notFound')}: ${barcode}`)
-        else toast.error(errorMessage(error))
+        if (!(error instanceof ApiError) || error.status !== 404) toast.error(errorMessage(error))
+        else if (unknown.current) unknown.current(barcode)
+        else setProblem(`${t('scan.notFound')}: ${barcode}`)
       },
     )
     queue.current = queue.current

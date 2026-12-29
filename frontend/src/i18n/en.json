@@ -458,7 +458,8 @@
     "profile": "My account",
     "settings": "Settings",
     "stock": "Stock",
-    "suppliers": "Suppliers"
+    "suppliers": "Suppliers",
+    "purchases": "Purchases"
   },
   "shell": {
     "branch": "Branch",
@@ -1297,7 +1298,16 @@
     "paymentNote": "e.g. part of February's account",
     "pickAmount": "Up to {{left}}",
     "voidReason": "e.g. recorded twice",
-    "priceSearch": "Name, code or barcode"
+    "priceSearch": "Name, code or barcode",
+    "purchaseSupplier": "Choose a supplier",
+    "invoiceNo": "e.g. INV-2041",
+    "receiptNote": "e.g. Brought by the supplier's rep",
+    "discount": "e.g. 150.00",
+    "tax": "e.g. 210.00",
+    "receiptSearch": "Search by receipt or supplier invoice no.",
+    "returnSearch": "Search by return number",
+    "returnReason": "e.g. Manufacturing defect",
+    "averageCost": "Average cost"
   },
   "select": {
     "clear": "Clear choice",
@@ -2076,5 +2086,11 @@
     "instapay": "InstaPay",
     "wallet": "Wallet",
     "cheque": "Cheque"
+  },
+  "receiptStates": {
+    "unpaid": "Unpaid",
+    "partial": "Part paid",
+    "paid": "Paid",
+    "returned": "Returned"
   }
 }

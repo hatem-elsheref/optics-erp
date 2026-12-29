@@ -17,7 +17,7 @@ const DELAY = 300
 const looksLikeCode = (text: string) => /^[\d\s-]*$/.test(latinDigits(text))
 
 /** The state behind `ScanLineEntry`: the text, the lookups in scan order, and the list to pick from. */
-export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
+export function useScanEntry(onAdd: (variant: VariantLookup) => void, onUnknown?: (barcode: string) => void) {
   const { t } = useTranslation()
   const branchId = useActiveBranch()
   const input = useRef<HTMLInputElement>(null)
@@ -30,7 +30,7 @@ export function useScanEntry(onAdd: (variant: VariantLookup) => void) {
   const [choosing, setChoosing] = useState(false)
   const found = useProductSearch(query, branchId)
 
-  const { add, mounted, pending, lookUp } = useScanQueue(onAdd, branchId, setProblem)
+  const { add, mounted, pending, lookUp } = useScanQueue(onAdd, branchId, setProblem, onUnknown)
   // A pick waits for the product's variants. Its answer counts only if nothing was typed, scanned or closed meanwhile
   // (`turn` moved on), and no second pick is taken while it is on its way.
   const turn = useRef(0)

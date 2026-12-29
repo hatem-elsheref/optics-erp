@@ -41,11 +41,11 @@ function onRows(error: unknown, rows: number[]): unknown {
  * The product form's state and save: create or change the product, then add its variants (rows or a power grid) or set
  * its size. Once the product is in, a retry changes it instead of adding another.
  */
-export function useProductForm(product: Product | null) {
+export function useProductForm(product: Product | null, barcode?: string) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const branchId = useActiveBranch()
-  const [defaults] = useState(() => valuesFor(product))
+  const [defaults] = useState(() => valuesFor(product, barcode))
   const form = useForm<ProductFormValues>({ resolver: zodResolver(productSchema(t)), defaultValues: defaults })
   const [savedId, setSavedId] = useState<string | null>(product?.id ?? null)
   const saved = useRef(false)

@@ -47,3 +47,9 @@ export async function featureWordsIn(language: Language) {
     return false
   }
 }
+
+/** A screen whose words are not in the first load: its code and its feature's words come together (route `lazy()`). */
+export async function withWords<Module>(load: Promise<Module>, ...features: Feature[]) {
+  const [module] = await Promise.all([load, featureWords(...features)])
+  return module
+}

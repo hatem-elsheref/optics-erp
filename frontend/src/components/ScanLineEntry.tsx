@@ -16,16 +16,18 @@ type Props = {
   disabled?: boolean
   /** Told while scans are still being looked up, so that the document is not saved without them. Keep it stable. */
   onPending?: (pending: boolean) => void
+  /** A barcode no variant has; without it the field says "not found" under itself. */
+  onUnknown?: (barcode: string) => void
 }
 
 /**
  * The scanner-first way to add a line to a document. A barcode followed by Enter adds its variant at once; typed words
  * open a list of products to pick by name. The focus stays in the field, so the next scan needs no click.
  */
-export function ScanLineEntry({ onAdd, placeholder, disabled, onPending }: Props) {
+export function ScanLineEntry({ onAdd, placeholder, disabled, onPending, onUnknown }: Props) {
   const { t } = useTranslation()
   const list = useId()
-  const scan = useScanEntry(onAdd)
+  const scan = useScanEntry(onAdd, onUnknown)
   const open = scan.results !== null
   const current = scan.results?.length ? `${list}-${scan.active}` : undefined
   const waiting = scan.pending

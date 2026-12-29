@@ -4,7 +4,7 @@ import { compareMoney, formatMoney } from '@/lib/money'
 import { useAuth } from '@/lib/session'
 import type { Supplier } from '@/lib/suppliers'
 
-export const supplierPath = (supplier: { id: string }) => `/suppliers/${supplier.id}`
+export { supplierPath } from '@/lib/suppliers'
 
 /** An amount inside a sentence, kept whole and left to right in Arabic too (Unicode isolates). */
 export const isolatedMoney = (value: string) => `\u2066${formatMoney(value)}\u2069`

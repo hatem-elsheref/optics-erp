@@ -1,6 +1,7 @@
 import { CircleCheckIcon, CloudOffIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { Pager } from '@/components/data/Pager'
@@ -9,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { RowsSkeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { compareMoney } from '@/lib/money'
+import { receiptPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
 
 import { useOutstanding } from './accountHooks'
@@ -77,9 +79,13 @@ export function OutstandingReceipts({ supplierId }: { supplierId: string }) {
             {rows.map((receipt) => (
               <TableRow key={receipt.id}>
                 <TableCell>
-                  <span dir="ltr" className="font-mono text-xs whitespace-nowrap">
+                  <Link
+                    to={receiptPath(receipt)}
+                    dir="ltr"
+                    className="font-mono text-xs whitespace-nowrap transition-colors hover:text-primary"
+                  >
                     {receipt.number}
-                  </span>
+                  </Link>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{dayLabel(i18n.language, receipt.received_on)}</TableCell>
                 <TableCell className="text-muted-foreground max-md:hidden">{receipt.branch.name}</TableCell>

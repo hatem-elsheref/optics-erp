@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import { StaleBar, TableFooter } from '@/components/data/TableChrome'
 import { look } from '@/components/data/tableLook'
 import { TableCell, TableHead } from '@/components/ui/table'
+import { receiptPath, returnPath } from '@/lib/suppliers'
 import { dayLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +13,28 @@ import type { StatementLine, StatementPage } from './api'
 import { Money } from './Money'
 
 type Props = { page: StatementPage; stale: boolean; footer: ReactNode }
+
+/** A line's document number; a receipt or a return opens on its own page. */
+function DocumentNumber({ line }: { line: StatementLine }) {
+  const className = 'block self-start font-mono text-xs text-muted-foreground'
+  const to =
+    line.source.type === 'goods_receipt'
+      ? receiptPath(line.source)
+      : line.source.type === 'supplier_return'
+        ? returnPath(line.source)
+        : null
+  if (!to)
+    return (
+      <span dir="ltr" className={className}>
+        {line.number}
+      </span>
+    )
+  return (
+    <Link to={to} dir="ltr" className={`${className} transition-colors hover:text-primary`}>
+      {line.number}
+    </Link>
+  )
+}
 
 /** On a phone debit and credit fold into one signed column (+ the shop owes more, − less) and the date joins the entry. */
 function Movement({ line }: { line: StatementLine }) {
@@ -82,11 +106,7 @@ export function StatementTable({ page, stale, footer }: Props) {
                   {dayLabel(i18n.language, line.date)}
                 </span>
                 <span className="block">{t(`suppliers.statement.types.${line.type}`)}</span>
-                {line.number && (
-                  <span dir="ltr" className="block font-mono text-xs text-muted-foreground">
-                    {line.number}
-                  </span>
-                )}
+                {line.number && <DocumentNumber line={line} />}
                 <span className="block text-xs text-muted-foreground md:hidden">
                   {line.branch?.name ?? t('suppliers.statement.shopWide')}
                 </span>

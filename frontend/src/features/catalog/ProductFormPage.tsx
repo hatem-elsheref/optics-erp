@@ -1,7 +1,7 @@
 import { ArrowRightIcon, CloudOffIcon, PackageXIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
@@ -14,9 +14,10 @@ import type { Product } from './api'
 import { useProduct } from './hooks'
 import { ProductForm } from './ProductForm'
 
-/** `/products/new`. The route asks for `products.manage`. */
+/** `/products/new` (`?barcode=` starts the first variant with it). The route asks for `products.manage`. */
 export function NewProductPage() {
-  return <ProductForm product={null} />
+  const [params] = useSearchParams()
+  return <ProductForm product={null} barcode={params.get('barcode') ?? ''} />
 }
 
 /** `/products/:id/edit`. The form starts from the product as first read: a later refetch must not take typing away. */

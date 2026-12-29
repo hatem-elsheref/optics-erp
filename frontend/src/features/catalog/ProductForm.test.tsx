@@ -58,6 +58,13 @@ describe('the product form', () => {
     server.use(csrf())
   })
 
+  it('starts the first variant with a barcode scanned on a receipt (?barcode=)', async () => {
+    const { user } = open('/products/new?barcode=6221234567890')
+    await kind(user, 'frame')
+
+    expect((row(1).getByLabelText(ar.catalog.variants.barcode) as HTMLInputElement).value).toBe('6221234567890')
+  })
+
   it('asks for the kind first, then shows the fields of that kind only', async () => {
     const { user } = open()
     await screen.findByRole('heading', { level: 1, name: form.titleNew })

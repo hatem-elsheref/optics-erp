@@ -75,7 +75,8 @@ export type ProductFormValues = {
   grid: GridSpec | null
 }
 
-export function valuesFor(product: Product | null): ProductFormValues {
+/** `barcode`: a new product's first variant row starts with it (a code scanned on a receipt that no item had). */
+export function valuesFor(product: Product | null, barcode = ''): ProductFormValues {
   const only = product && hasSizeLabel(product.kind) && product.variants.length === 1 ? product.variants[0] : null
   return {
     kind: product?.kind ?? '',
@@ -97,7 +98,7 @@ export function valuesFor(product: Product | null): ProductFormValues {
     pack_size: String(product?.pack_size ?? ''),
     size_label: only?.label ?? '',
     // A new frame starts with one empty row; an existing product only takes new ones.
-    variants: product ? [] : [emptyRow()],
+    variants: product ? [] : [emptyRow({ barcode })],
     grid: null,
   }
 }

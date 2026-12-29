@@ -47,6 +47,13 @@ export function addMoney(a: string, b: string): string | null {
   return left === null || right === null ? null : fromPiasters(left + right)
 }
 
+/** `a − b` as fixed two-place text; null when either is not a number. */
+export function subMoney(a: string, b: string): string | null {
+  const left = toPiasters(a)
+  const right = toPiasters(b)
+  return left === null || right === null ? null : fromPiasters(left - right)
+}
+
 /**
  * `value × quantity` (a whole number) as fixed two-place text; null when not a number. The value keeps all its places
  * (a unit cost has four): the product is rounded once, half away from zero.

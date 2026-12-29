@@ -80,13 +80,7 @@
     "returned": "المرتجع",
     "left": "المتبقي",
     "state": "السداد",
-    "invoice": "فاتورة المورد {{number}}",
-    "states": {
-      "unpaid": "غير مسدّدة",
-      "partial": "مسدّدة جزئيًا",
-      "paid": "مسدّدة",
-      "returned": "مرتجعة"
-    }
+    "invoice": "فاتورة المورد {{number}}"
   },
   "statement": {
     "title": "كشف حساب {{name}}",

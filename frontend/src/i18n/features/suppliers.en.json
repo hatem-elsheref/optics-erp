@@ -80,13 +80,7 @@
     "returned": "Returned",
     "left": "Left",
     "state": "Payment",
-    "invoice": "Supplier invoice {{number}}",
-    "states": {
-      "unpaid": "Unpaid",
-      "partial": "Part paid",
-      "paid": "Paid",
-      "returned": "Returned"
-    }
+    "invoice": "Supplier invoice {{number}}"
   },
   "statement": {
     "title": "Statement of {{name}}",

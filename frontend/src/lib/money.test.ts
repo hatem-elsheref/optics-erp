@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addMoney, compareMoney, formatMoney, mulMoney } from './money'
+import { addMoney, compareMoney, formatMoney, mulMoney, subMoney } from './money'
 
 describe('money', () => {
   it('writes two places with grouped Latin digits in both languages', () => {
@@ -53,5 +53,14 @@ describe('money', () => {
     expect(compareMoney('0', '')).toBeNull()
     expect(compareMoney('1,250.00', '0')).toBeNull()
     expect(compareMoney('٥', '0')).toBeNull()
+  })
+})
+
+describe('subMoney', () => {
+  it('takes one amount from another on whole piasters', () => {
+    expect(subMoney('1000.00', '50')).toBe('950.00')
+    expect(subMoney('0.30', '0.10')).toBe('0.20')
+    expect(subMoney('10', '12.5')).toBe('-2.50')
+    expect(subMoney('abc', '1')).toBeNull()
   })
 })

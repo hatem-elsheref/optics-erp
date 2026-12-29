@@ -68,9 +68,9 @@ function SizeLabel({ product }: { product: Product | null }) {
  * A product on one page: what it is (kind first), its facts, then its new variants. Sticky footer; leaving with
  * something typed asks first.
  */
-export function ProductForm({ product }: { product: Product | null }) {
+export function ProductForm({ product, barcode }: { product: Product | null; barcode?: string }) {
   const { t } = useTranslation()
-  const { form, submit, busy, savedId, saved } = useProductForm(product)
+  const { form, submit, busy, savedId, saved } = useProductForm(product, barcode)
   const kind = useWatch({ control: form.control, name: 'kind' })
   const locked = (product?.variants.length ?? 0) > 0
 
