@@ -38,7 +38,7 @@ function manyCustomerEntries(int $count): void
 function customerStatementFile(string $query, string $locale = 'ar'): array
 {
     test()->clerk->forceFill(['locale' => $locale])->save();
-    $content = test()->get(test()->tenantUrl('/api/customers/'.test()->customer->id.'/statement.csv'.$query))
+    $content = test()->get(test()->tenantUrl('/api/customers/'.test()->customer->id.'/statement/export'.$query))
         ->assertOk()->streamedContent();
     $lines = explode("\n", trim(substr($content, 3)));
 

@@ -19,7 +19,7 @@ beforeEach(function () {
 
 function customerOpening(array $data): TestResponse
 {
-    return customerAccountWrite('PUT', '/'.test()->customer->id.'/opening-balance', $data);
+    return customerAccountWrite('POST', '/'.test()->customer->id.'/opening-balance', $data);
 }
 
 it('sets an opening balance once, dated in the past, as a ledger entry of the whole shop', function () {
@@ -91,7 +91,7 @@ it('needs customers.manage and a branch', function () {
     customerOpening(['amount' => '1', 'occurred_on' => '2027-03-01'])->assertForbidden();
 
     $this->actingAs($this->clerk, 'sanctum')->flushHeaders();
-    $this->putJson($this->tenantUrl('/api/customers/'.$this->customer->id.'/opening-balance'), [
+    $this->postJson($this->tenantUrl('/api/customers/'.$this->customer->id.'/opening-balance'), [
         'amount' => '1', 'occurred_on' => '2027-03-01',
     ])->assertUnprocessable()->assertJsonPath('errors.branch.0.code', 'branch_required');
 

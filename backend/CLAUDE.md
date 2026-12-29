@@ -514,7 +514,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `payment_void`, `refund` +; `payment`, `return` −; `opening` either. Lock order (Global Constraints of phase 3a):
   sequence → shift → customer → invoice(s) → products → levels → the customer's other documents in id order. Tests end
   with `expectCustomerLedgerConsistent()` (balance = ledger sum = last `balance_after`).
-- `PUT /api/customers/{id}/opening-balance {amount, occurred_on}` (`customers.manage`, `X-Branch-Id`): rules as the
+- `POST /api/customers/{id}/opening-balance {amount, occurred_on}` (`customers.manage`, `X-Branch-Id`): rules as the
   supplier opening (signed, `decimal:0,2`, `between`, `not_zero`, `date_in_future`); once (`opening_already_set` on
   `amount`, checked under the customer lock); an `opening` entry with no branch, source `customer`; answers with the
   customer's page. Audit `customer.opening_set {amount, occurred_on}`.
@@ -523,7 +523,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   balance}`) but kept as a receivable: **`debit` = the customer came to owe more**, `credit` = less. `meta.opening_balance`
   / `meta.closing_balance` as the supplier's. `number` is null until invoices, payments and returns exist
   (`Queries\CustomerStatementNumbers` reads them once per kind as they arrive). 6 queries in all, pinned.
-  `GET …/statement.csv?from&to`: as the supplier export (one snapshot, ≤ 10,000 rows with the brought-forward line, then
+  `GET …/statement/export?from&to`: as the supplier export (one snapshot, ≤ 10,000 rows with the brought-forward line, then
   `statement.cut_short`; no audit), types worded from `export.customer_statement.types.*`.
 
 ## Statement, purchase history and last prices

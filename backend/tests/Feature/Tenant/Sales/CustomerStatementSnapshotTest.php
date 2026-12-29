@@ -50,7 +50,7 @@ it('reads the brought-forward line and the rows of the file from one snapshot', 
         }
     });
 
-    $content = $this->get($this->tenantUrl("/api/customers/{$this->customer->id}/statement.csv?from=2027-02-01"))
+    $content = $this->get($this->tenantUrl("/api/customers/{$this->customer->id}/statement/export?from=2027-02-01"))
         ->assertOk()->streamedContent();
     $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim($content)));
     DB::purge('writer');

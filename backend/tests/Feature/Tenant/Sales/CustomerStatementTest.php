@@ -24,7 +24,7 @@ function customerStatement(string $query = '', string $path = '/statement'): Tes
 /** @return list<list<string>> every line, the header first */
 function customerStatementCsv(string $query = ''): array
 {
-    $response = customerStatement($query, '/statement.csv')->assertOk();
+    $response = customerStatement($query, '/statement/export')->assertOk();
     $content = $response->streamedContent();
     expect(substr($content, 0, 3))->toBe("\xEF\xBB\xBF");
 
@@ -35,7 +35,7 @@ function customerStatementCsv(string $query = ''): array
 }
 
 it('runs a balance from the opening through same-day entries in the order they were saved', function () {
-    customerAccountWrite('PUT', '/'.$this->customer->id.'/opening-balance', ['amount' => '350.00', 'occurred_on' => '2026-12-01'])
+    customerAccountWrite('POST', '/'.$this->customer->id.'/opening-balance', ['amount' => '350.00', 'occurred_on' => '2026-12-01'])
         ->assertOk();
     postCustomerEntries($this->customer, ['2027-03-10' => '200.00'], $this->branch->id);
     postCustomerEntries($this->customer, ['2027-03-10' => '-500.00'], $this->branch->id);
@@ -91,7 +91,7 @@ it('needs customers.view', function () {
 
     $this->actingAs(salesClerk(['suppliers.view', 'cash.operate']), 'sanctum');
     customerStatement()->assertForbidden();
-    customerStatement('', '/statement.csv')->assertForbidden();
+    customerStatement('', '/statement/export')->assertForbidden();
 });
 
 it('reads the statement in a fixed number of queries', function () {
