@@ -102,19 +102,21 @@ it('shows what is on the way to the branch on its stock list', function () {
 
 it('reads what is on the way in one query, however many rows', function () {
     transferTraffic();
-    $count = function (): int {
+    $count = function (): array {
         DB::connection('tenant')->enableQueryLog();
         DB::connection('tenant')->flushQueryLog();
         stockGet('/stock')->assertOk();
         $queries = DB::connection('tenant')->getQueryLog();
         DB::connection('tenant')->disableQueryLog();
+        $transit = array_filter($queries, fn (array $q): bool => str_contains($q['query'], 'stock_transfer_lines'));
 
-        return count(array_filter($queries, fn (array $q): bool => str_contains($q['query'], 'stock_transfer_lines')));
+        return [count($transit), count($queries)];
     };
 
-    expect($count())->toBe(1);
+    // The whole page: branch, allowed branches, counts, kept count, page, its products, on the way = 7.
+    expect($count())->toBe([1, 7]);
     stockUp($this->branch, shelfVariant('V-3'), 1, '1');
-    expect($count())->toBe(1);
+    expect($count())->toBe([1, 7]);
 });
 
 it('names the transfer as the source of its movements', function () {
@@ -147,6 +149,8 @@ it('reads the list and a transfer in a fixed number of queries', function () {
     sentTransfer([[$this->a, 1], [$this->b, 1]]);
     $wide = sentTransfer([[$this->a, 1], [$this->b, 1]]);
 
-    expect($count(''))->toBe($list)->and($list)->toBeLessThanOrEqual(10)
-        ->and($count("/{$wide}"))->toBe($show)->and($show)->toBeLessThanOrEqual(10);
+    // List: branch, allowed branches, count, page (lines counted in SQL), from and to branches, senders = 7.
+    // Show: branch, allowed branches (twice), transfer, from, to, sender, lines, variants, products = 10.
+    expect($list)->toBe(7)->and($count(''))->toBe(7)
+        ->and($show)->toBe(10)->and($count("/{$wide}"))->toBe(10);
 });
