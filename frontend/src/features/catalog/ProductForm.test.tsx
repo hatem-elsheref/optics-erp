@@ -92,14 +92,42 @@ describe('the product form', () => {
     expect(screen.queryByText(form.variantsTitle)).toBeNull()
   })
 
-  it('creates a brand from what was searched for', async () => {
+  it('offers only the brands of the chosen kind', async () => {
+    const { user } = open()
+    await kind(user, 'frame')
+
+    await user.click(picker(ar.catalog.brand))
+    expect((await screen.findAllByRole('option')).map((item) => item.textContent)).toEqual(['Ray-Ban'])
+    await user.keyboard('{Escape}')
+
+    await kind(user, 'contact_lens')
+    await user.click(picker(ar.catalog.brand))
+    await waitFor(async () =>
+      expect((await screen.findAllByRole('option')).map((item) => item.textContent)).toEqual(['Acuvue']),
+    )
+  })
+
+  it('takes off a brand that is not for the new kind, and says so', async () => {
+    const { user } = open()
+    await kind(user, 'frame')
+    await pick(user, ar.catalog.brand, 'Ray-Ban')
+
+    await kind(user, 'sunglasses')
+    expect(picker(ar.catalog.brand).getAttribute('placeholder')).toBe('Ray-Ban')
+
+    await kind(user, 'solution')
+    const note = ar.catalog.brands.cleared.replace('{{name}}', 'Ray-Ban')
+    expect(await screen.findByText(note)).toBeTruthy()
+    expect(picker(ar.catalog.brand).getAttribute('placeholder')).toBe(ar.placeholders.brand)
+  })
+
+  it('adds a brand from what was searched for, with the form kind ticked', async () => {
     let sent: unknown
-    const oakley = { id: 'br2', name: 'Oakley' }
+    const oakley = { id: 'br3', name: 'Oakley', kinds: ['frame', 'sunglasses'] as const }
     server.use(
       http.post(url('/api/brands'), async ({ request }) => {
         sent = await request.json()
-        // From now on the list has it, as the server's would.
-        server.use(http.get(url('/api/brands'), () => HttpResponse.json({ data: [oakley] })))
+        listBrandsAnswer([{ ...oakley, kinds: [...oakley.kinds] }])
         return HttpResponse.json({ data: oakley }, { status: 201 })
       }),
     )
@@ -110,8 +138,33 @@ describe('the product form', () => {
     await user.type(brand, 'Oakley')
     await user.click(await screen.findByRole('option', { name: form.brandCreate.replace('{{name}}', 'Oakley') }))
 
-    await waitFor(() => expect(sent).toEqual({ name: 'Oakley' }))
+    const sheet = await screen.findByRole('dialog', { name: ar.catalog.brands.newTitle })
+    expect((within(sheet).getByLabelText(ar.catalog.brands.name) as HTMLInputElement).value).toBe('Oakley')
+    expect(within(sheet).getByText(ar.catalog.kinds.frame)).toBeTruthy()
+    await pick(user, ar.catalog.brands.kinds, ar.catalog.kinds.sunglasses, sheet)
+    await user.click(within(sheet).getByRole('button', { name: ar.common.save }))
+
+    await waitFor(() => expect(sent).toEqual({ name: 'Oakley', kinds: ['frame', 'sunglasses'] }))
     await waitFor(() => expect(brand.getAttribute('placeholder')).toBe('Oakley'))
+    expect(screen.queryByRole('dialog', { name: ar.catalog.brands.newTitle })).toBeNull()
+  })
+
+  it('puts a refusal of the brand under its field', async () => {
+    server.use(
+      http.post(url('/api/products'), () =>
+        HttpResponse.json(
+          { message: 'x', errors: { brand_id: [{ code: 'brand_kind_mismatch', params: {} }] } },
+          { status: 422 },
+        ),
+      ),
+    )
+    const { user } = open()
+    await kind(user, 'frame')
+    await basics(user)
+    await pick(user, ar.catalog.brand, 'Ray-Ban')
+    await save(user)
+
+    expect(await screen.findByText(ar.errors.brand_kind_mismatch)).toBeTruthy()
   })
 
   it('saves a frame and then its colours, a colour repeating the sizes, and opens its page', async () => {

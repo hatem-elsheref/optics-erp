@@ -3,13 +3,13 @@
  * as X-Branch-Id), a write the one it is made in. Cost keys are absent without `costs.view`.
  */
 import { apiJson } from '@/api/http'
-import type { Brand } from '@/lib/brands'
+import type { Brand, BrandRef } from '@/lib/brands'
 import type { SourceType } from '@/lib/documentPaths'
 import { withQuery, type Paged } from '@/lib/paging'
 import type { ProductKind, StockStatus, Variant } from '@/lib/variants'
 
 export { KINDS, type ProductKind, type StockStatus, type Variant } from '@/lib/variants'
-export type { Brand }
+export type { Brand, BrandRef }
 
 export const PRODUCT_FILTERS = ['q', 'kind', 'brand_id', 'stock', 'archived'] as const
 export type ProductFilters = Partial<Record<(typeof PRODUCT_FILTERS)[number], string>>
@@ -21,7 +21,7 @@ export type ProductRow = {
   code: string
   kind: ProductKind
   name: string
-  brand: Brand | null
+  brand: BrandRef | null
   price: string
   stock_mode: 'stocked' | 'ordered'
   variants_count: number
@@ -38,7 +38,7 @@ export type Product = {
   kind: ProductKind
   name: string
   description: string | null
-  brand: Brand | null
+  brand: BrandRef | null
   stock_mode: 'stocked' | 'ordered'
   price: string
   vat_rate: string
@@ -170,8 +170,11 @@ export const generateBarcodes = (productId: string, branchId: string) =>
     branchId,
   })
 
-export const createBrand = (name: string, branchId: string) =>
-  apiJson<{ data: Brand }>('/api/brands', { body: { name }, branchId })
+export const createBrand = (body: { name: string; kinds: ProductKind[] }, branchId: string) =>
+  apiJson<{ data: Brand }>('/api/brands', { body, branchId })
+
+export const updateBrandKinds = (id: string, kinds: ProductKind[], branchId: string) =>
+  apiJson<{ data: Brand }>(`/api/brands/${id}`, { method: 'PATCH', body: { kinds }, branchId })
 
 export const setProductArchived = (id: string, archived: boolean, branchId: string) =>
   apiJson<{ data: Product }>(`/api/products/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST', branchId })

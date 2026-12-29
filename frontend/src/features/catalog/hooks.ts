@@ -16,8 +16,10 @@ import {
   listProducts,
   saveProduct,
   setProductArchived,
+  updateBrandKinds,
   updateVariant,
   type NewVariants,
+  type ProductKind,
   type ProductBody,
   type ProductQuery,
   type VariantChange,
@@ -98,16 +100,31 @@ export function useSetProductArchived() {
   return mutation
 }
 
-/** A new brand, put in the picker's list at once so the form can show it chosen. Failures toast by themselves. */
+/** A new brand with its kinds; every brand list is asked again. The caller puts the errors on its form. */
 export function useCreateBrand() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async ({ name, branchId }: { name: string; branchId: string }) =>
-      (await createBrand(name, branchId)).data,
+    mutationFn: async ({ name, kinds, branchId }: { name: string; kinds: ProductKind[]; branchId: string }) =>
+      (await createBrand({ name, kinds }, branchId)).data,
+    meta: { handlesError: true },
     onSuccess: (brand) => {
-      client.setQueryData<Brand[]>(brandsKey(), (brands) => [...(brands ?? []), brand])
+      // In the lists it belongs to at once, so a picker can show it chosen before they are read again.
+      for (const key of [brandsKey(), ...brand.kinds.map((kind) => brandsKey(kind))]) {
+        client.setQueryData<Brand[]>(key, (brands) => (brands ? [...brands, brand] : brands))
+      }
       void client.invalidateQueries({ queryKey: brandsKey() })
     },
+  })
+}
+
+/** A brand's kinds, all of them, replacing those it had. */
+export function useUpdateBrandKinds() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, kinds, branchId }: { id: string; kinds: ProductKind[]; branchId: string }) =>
+      (await updateBrandKinds(id, kinds, branchId)).data,
+    meta: { handlesError: true },
+    onSuccess: () => client.invalidateQueries({ queryKey: brandsKey() }),
   })
 }
 

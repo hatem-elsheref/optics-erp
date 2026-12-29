@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
-import type { BranchHolding, Movement, Product, ProductRow, Variant } from '@/features/catalog/api'
+import type { Brand, BranchHolding, Movement, Product, ProductRow, Variant } from '@/features/catalog/api'
 
 import { maadi, makeMe } from './me'
 import { server, url } from './server'
@@ -88,8 +88,19 @@ export const movement = (over: Partial<Movement> = {}): Movement => ({
   ...over,
 })
 
-export const listBrandsAnswer = () =>
-  server.use(http.get(url('/api/brands'), () => HttpResponse.json({ data: [{ id: 'br1', name: 'Ray-Ban' }] })))
+export const brandsFixture: Brand[] = [
+  { id: 'br2', name: 'Acuvue', kinds: ['contact_lens', 'solution'] },
+  { id: 'br1', name: 'Ray-Ban', kinds: ['frame', 'sunglasses'] },
+]
+
+/** `GET /api/brands` answers these brands, only those for `?kind=` when it is asked. */
+export const listBrandsAnswer = (brands: Brand[] = brandsFixture) =>
+  server.use(
+    http.get(url('/api/brands'), ({ request }) => {
+      const kind = new URL(request.url).searchParams.get('kind')
+      return HttpResponse.json({ data: brands.filter((brand) => !kind || brand.kinds.some((k) => k === kind)) })
+    }),
+  )
 
 /** `GET /api/products/:id` answers this product. */
 export const showProduct = (product: Product) =>

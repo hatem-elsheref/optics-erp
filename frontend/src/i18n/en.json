@@ -757,7 +757,8 @@
         "removed": "Document deleted"
       },
       "brand": {
-        "created": "Brand added"
+        "created": "Brand added",
+        "updated": "Brand kinds changed"
       },
       "product": {
         "created": "Product added",
@@ -819,6 +820,7 @@
       "permissions_deny": "Removed permissions",
       "kind": "Kind",
       "brand_id": "Brand",
+      "kinds": "Kinds",
       "description": "Description",
       "stock_mode": "Supply",
       "price": "Price",
@@ -1018,6 +1020,7 @@
     "return_exceeds_receipt": "More than is left to return from this receipt. Available: {{available}}.",
     "allocation_exceeds": "More than is left. At most {{left}}.",
     "cost_exceeds_stock_value": "This cost takes out more than the stock here is worth. At most {{max}} a unit.",
+    "brand_kind_mismatch": "This brand is not for this kind of product. Pick another brand or add the kind to the brand.",
     "same_branch": "Choose a branch other than the one you are working in.",
     "branch_inactive": "This branch is switched off: goods cannot be sent to it.",
     "not_in_transit": "This transfer is no longer on its way: it was already received or cancelled.",
@@ -1271,6 +1274,9 @@
     "variant": "Choose a variant",
     "productName": "e.g. Ray-Ban RB5154",
     "brand": "Pick or type a brand",
+    "brandName": "Ray-Ban",
+    "brandKinds": "Pick one kind or more",
+    "brandSearch": "Search by brand name",
     "price": "e.g. 1250.00",
     "vatRate": "14",
     "reorderPoint": "e.g. 2",
@@ -1830,6 +1836,24 @@
     "name": "Product",
     "kind": "Kind",
     "brand": "Brand",
+    "brands": {
+      "title": "Brands",
+      "hint": "Each brand shows only on products of the kinds chosen for it.",
+      "search": "Search brands",
+      "add": "Add brand",
+      "newTitle": "New brand",
+      "newHint": "Pick the kinds this brand is sold for.",
+      "editTitle": "Brand kinds",
+      "editOf": "Change the kinds of {{name}}",
+      "name": "Brand name",
+      "kinds": "Shows on",
+      "kindsHint": "The brand shows only on products of these kinds.",
+      "cleared": "“{{name}}” was taken off: it is not a brand for this kind.",
+      "empty": "No brands yet",
+      "emptyHint": "Add a brand and pick the kinds it is sold for.",
+      "noMatch": "No brand by that name",
+      "failed": "Brands could not be loaded"
+    },
     "price": "Price",
     "stockHere": "In stock here",
     "variantsCount": "Variants",

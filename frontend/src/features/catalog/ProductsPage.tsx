@@ -1,4 +1,5 @@
-import { PackageIcon, PlusIcon } from 'lucide-react'
+import { PackageIcon, PlusIcon, TagIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
@@ -12,6 +13,7 @@ import { useAuth } from '@/lib/session'
 import { useListParams } from '@/lib/useListParams'
 
 import { PRODUCT_FILTERS, type ProductRow } from './api'
+import { BrandsSheet } from './BrandsSheet'
 import { productPath } from './format'
 import { useProducts } from './hooks'
 import { useProductColumns } from './ProductsTable'
@@ -30,6 +32,7 @@ export function ProductsPage() {
   const products = list.data?.data
   const scan = useScanToOpen()
   const columns = useColumns('products', useProductColumns(), products ?? [], rowId)
+  const [brandsFrom, setBrandsFrom] = useState<HTMLElement | null | undefined>(undefined)
 
   const add = can('products.manage') && (
     <Button asChild>
@@ -42,7 +45,20 @@ export function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={t('nav.products')} description={t('catalog.description')} actions={add} />
+      <PageHeader
+        title={t('nav.products')}
+        description={t('catalog.description')}
+        actions={
+          <>
+            <Button variant="outline" onClick={(event) => setBrandsFrom(event.currentTarget)}>
+              <TagIcon aria-hidden />
+              {t('catalog.brands.title')}
+            </Button>
+            {add}
+          </>
+        }
+      />
+      {brandsFrom !== undefined && <BrandsSheet returnFocus={brandsFrom} onClose={() => setBrandsFrom(undefined)} />}
       <ProductsToolbar params={params} columns={columns} onScan={(text) => void scan(text)} />
 
       {products && products.length > 0 && (

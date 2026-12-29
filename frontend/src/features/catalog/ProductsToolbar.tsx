@@ -19,8 +19,9 @@ type Props = {
 
 /** Search, then kind, brand, stock here and archived; "clear filters" last. */
 export function ProductsToolbar({ params, columns, onScan }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { values, update } = params
+  const list = new Intl.ListFormat(i18n.language, { type: 'unit' })
   const brands = useAllBrands()
   const active = [values.kind, values.brand_id, values.stock, values.archived].filter(Boolean).length
 
@@ -52,7 +53,11 @@ export function ProductsToolbar({ params, columns, onScan }: Props) {
             value={values.brand_id}
             searchable
             className="w-52"
-            options={(brands.data ?? []).map((brand) => ({ value: brand.id, label: brand.name }))}
+            options={(brands.data ?? []).map((brand) => ({
+              value: brand.id,
+              label: brand.name,
+              hint: list.format(brand.kinds.map((kind) => t(`catalog.kinds.${kind}`))),
+            }))}
             onChange={(brand_id) => update({ brand_id })}
           />
           <FilterSelect

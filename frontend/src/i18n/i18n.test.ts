@@ -52,7 +52,7 @@ const CODES = [
   // Suppliers.
   ...['opening_already_set', 'not_draft', 'already_void', 'supplier_archived', 'return_before_receipt'],
   ...['cheque_fields_required', 'receipt_has_returns', 'return_exceeds_receipt', 'allocation_exceeds'],
-  ...['cost_exceeds_stock_value'],
+  ...['cost_exceeds_stock_value', 'brand_kind_mismatch'],
   // Transfers.
   ...['same_branch', 'branch_inactive', 'not_in_transit'],
   ...['unknown', 'network'],

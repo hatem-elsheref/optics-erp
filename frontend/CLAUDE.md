@@ -190,7 +190,17 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   `withMinus`, `signed`, units) is
   shared by prescriptions and the catalog. `ConfirmDialog` is in `src/components`.
   What both catalog and stock use is in `@/lib/variants` (kinds, `variantName`, `productPath`, `lookupBarcode`),
-  `@/lib/brands` (`useAllBrands`) and `components/StockDot`.
+  `@/lib/brands` (`useAllBrands`, `useBrandsFor(kind)`, `brandsQuery`, `brandsKey(kind?)`: invalidating `brandsKey()`
+  reaches every kind's list) and `components/StockDot`.
+- Brands by kind: a brand carries `kinds` (at least one). The product form's `BrandField` lists `?kind=` the form's
+  kind, still shows the product's saved brand (`current`) when it no longer applies, and `useBrandFollowsKind` takes off
+  a chosen brand that is not for a kind the person switches to (a note under the field; the opening kind never clears).
+  "Add «x»" opens `BrandFormSheet` with the name and the form's kind ticked; its submit stops propagation (a portal's
+  React events bubble to the product form). `/products` has a "Brands" button: `BrandsSheet` lists every brand with its
+  kinds as chips, and with `products.manage` adds brands and edits kinds (`PATCH /api/brands/{id}`). The list's brand
+  filter keeps every brand, each with its kinds as the option's hint. `brand_kind_mismatch` lands under the brand.
+- `@/lib/dropdown`'s bridge takes Radix's `aria-hidden` off Headless UI's portal root, so a picker in a sheet opened
+  from another picker still reaches screen readers (and Testing Library).
 
 - Warehouses: a branch's `kind` (`BRANCH_KINDS`, `@/lib/branches`) is in `/auth/me`'s branches;
   `useActiveBranchKind()` (`@/lib/useActiveBranchKind`) is how a screen hides what a warehouse refuses

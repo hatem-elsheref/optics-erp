@@ -15,6 +15,7 @@ export const occurredAt = (iso: string, language: string) =>
 /** Recorded fields whose value is a code: where its words are. */
 const CODED: Record<string, string> = {
   kind: 'catalog.kinds',
+  kinds: 'catalog.kinds',
   stock_mode: 'catalog.stockModes',
   material: 'catalog.materials',
   rim: 'catalog.rims',

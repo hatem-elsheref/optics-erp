@@ -10,8 +10,12 @@
  *   keeps an Escape from being prevented.
  * - It pulls the focus back when it leaves: the focus bridge below hides a move into a panel from it.
  * - It cancels wheel and touch scrolling outside: `keepScrollInPanel` on the panel.
+ * - It hides everything else on <body> from screen readers when it opens (`aria-hidden`), including Headless UI's
+ *   portal root if a panel was opened before (a picker that opens a sheet): the bridge below takes that mark off the
+ *   portal root, which only ever holds the panel in use.
  */
 export const PANEL_ATTR = 'data-floating-panel'
+const PORTAL_ROOT = 'headlessui-portal-root'
 
 const inPanel = (node: EventTarget | null) => node instanceof Element && node.closest(`[${PANEL_ATTR}]`) !== null
 export const panelOpen = () => document.querySelector(`[${PANEL_ATTR}]`) !== null
@@ -47,6 +51,10 @@ export function bridgeFocusToPanels() {
     const into = event.type === 'focusin' ? event.target : event.relatedTarget
     if (inPanel(into)) event.stopPropagation()
   }
+  new MutationObserver(() => {
+    const root = document.getElementById(PORTAL_ROOT)
+    if (root?.hasAttribute('aria-hidden')) root.removeAttribute('aria-hidden')
+  }).observe(document.body, { subtree: true, attributeFilter: ['aria-hidden'] })
   document.body.addEventListener('focusin', stop)
   document.body.addEventListener('focusout', stop)
   // Before Radix's capture listener on `document`: this Escape belongs to the open panel.

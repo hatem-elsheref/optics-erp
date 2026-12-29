@@ -33,6 +33,7 @@ export const EVENTS = [
   'attachment.uploaded',
   'attachment.removed',
   'brand.created',
+  'brand.updated',
   'product.created',
   'product.updated',
   'product.archived',

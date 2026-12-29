@@ -95,7 +95,7 @@ export function ProductForm({ product, barcode }: { product: Product | null; bar
         {kind !== '' && (
           <>
             <FormCard title={t('catalog.form.basics')}>
-              <BasicsFields />
+              <BasicsFields brand={product?.brand ?? null} />
             </FormCard>
             <FormCard title={t('catalog.form.details')}>
               <KindFields locked={locked} />

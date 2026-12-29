@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { Field } from '@/components/ui/field'
 import { Input, Textarea } from '@/components/ui/input'
 
+import type { BrandRef } from './api'
 import { BrandField } from './BrandField'
 import type { ProductFormValues } from './schema'
 
 /** Brand, name, price (with VAT), VAT rate, tax code, reorder point, description. */
-export function BasicsFields() {
+export function BasicsFields({ brand }: { brand: BrandRef | null }) {
   const { t } = useTranslation()
   const form = useFormContext<ProductFormValues>()
   const kind = useWatch({ control: form.control, name: 'kind' })
@@ -22,7 +23,7 @@ export function BasicsFields() {
           <Input {...control} {...form.register('name')} maxLength={120} placeholder={t('placeholders.productName')} />
         )}
       </Field>
-      <BrandField />
+      <BrandField current={brand} />
       <Field
         label={t('catalog.price')}
         hint={per ? `${t('catalog.inclVat')} · ${t(`catalog.${per}`)}` : t('catalog.inclVat')}
