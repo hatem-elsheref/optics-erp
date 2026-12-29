@@ -42,8 +42,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   a return linked to a void receipt: `goods_receipt_id`), `supplier_archived` (field `supplier_id`),
   `receipt_has_returns` (field `receipt`), `return_exceeds_receipt` (`params.available`, `lines.<i>.quantity`),
   `allocation_exceeds` (`params.left`: `allocations.<i>.amount` over a receipt's left, `allocations` over the payment),
-  `cheque_fields_required` (`cheque_no` / `cheque_due_on`), `after_or_equal` (`params.date`; a linked return dated
-  before its receipt, field `returned_on`).
+  `cheque_fields_required` (`cheque_no` / `cheque_due_on`), `return_before_receipt` (`params.date` = the receipt's
+  date; a linked return dated before it, field `returned_on`).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -365,7 +365,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   goods_receipt_id?, returned_on, reason (≤500), tax? (unlinked; linked: prohibited), lines[≤500]{variant_id (distinct),
   quantity 1–100,000, unit_cost? (unlinked, ≤4 places; linked: prohibited)}}` → 201 `ReturnResource`. Linked: a posted
   receipt of the same supplier in the current branch (else `exists`; void `already_void`), `returned_on` not before its
-  `received_on` (`after_or_equal`, `params.date`); units at the receipt's cost
+  `received_on` (`return_before_receipt`, `params.date`); units at the receipt's cost
   (`Support\LinkedReturn`): a variant on several lines is taken line after line; over what is left
   `return_exceeds_receipt` `params.available` (a variant not on it: 0). Money is cumulative per receipt: all its returns
   so far = their stock value × total / (subtotal − discount), half up to the piaster, and exactly the total once every

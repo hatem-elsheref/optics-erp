@@ -269,7 +269,7 @@ it('refuses a linked return dated before the receipt', function () {
     $id = postedReceipt($this->supplier, [[$this->a, 2, '10']], ['received_on' => '2027-03-05']);
 
     $early = returnWrite(returnBody($this->supplier, [[$this->a, 1]], ['goods_receipt_id' => $id, 'returned_on' => '2027-03-04']));
-    expectCode($early, 'returned_on', 'after_or_equal');
+    expectCode($early, 'returned_on', 'return_before_receipt');
     expect($early->json('errors')['returned_on'][0]['params'])->toBe(['date' => '2027-03-05']);
 
     returnWrite(returnBody($this->supplier, [[$this->a, 1]], ['goods_receipt_id' => $id, 'returned_on' => '2027-03-05']))->assertCreated();

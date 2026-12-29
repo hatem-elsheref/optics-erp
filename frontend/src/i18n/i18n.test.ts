@@ -42,7 +42,7 @@ const CODES = [
     'not_in',
   ],
   // Suppliers.
-  ...['opening_already_set', 'not_draft', 'already_void', 'supplier_archived'],
+  ...['opening_already_set', 'not_draft', 'already_void', 'supplier_archived', 'return_before_receipt'],
   ...['cheque_fields_required', 'receipt_has_returns', 'return_exceeds_receipt', 'allocation_exceeds'],
   ...['unknown', 'network'],
 ]

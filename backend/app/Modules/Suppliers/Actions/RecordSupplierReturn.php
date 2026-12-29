@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Linked to a posted receipt of this supplier and branch (else `exists`; void: `already_void`): units at the receipt's
  * cost (LinkedReturn), at most what is left of them (`return_exceeds_receipt`), dated no earlier than the receipt
- * (`after_or_equal`); the receipt's `returned` grows, and what it then has paid beyond what it owes goes back to its
+ * (`return_before_receipt`); the receipt's `returned` grows, and what it then has paid beyond what it owes goes back to its
  * payments and on to other receipts (AllocatePayments).
  * Unlinked: at the cost entered or the branch's average (UnlinkedReturn), plus the tax entered.
  *
@@ -124,7 +124,7 @@ final class RecordSupplierReturn
 
     /**
      * A posted receipt of this supplier in the current branch, its row locked until the transaction ends; goods cannot
-     * go back before they came (`after_or_equal` on `returned_on`, `params.date` = the receipt's date).
+     * go back before they came (`return_before_receipt` on `returned_on`, `params.date` = the receipt's date).
      */
     private function lockReceipt(string $id, Supplier $supplier, CarbonImmutable $on): GoodsReceipt
     {
@@ -139,7 +139,7 @@ final class RecordSupplierReturn
         }
 
         if ($on->toDateString() < $receipt->received_on->toDateString()) {
-            ApiError::make('returned_on', 'after_or_equal', ['date' => $receipt->received_on->toDateString()]);
+            ApiError::make('returned_on', 'return_before_receipt', ['date' => $receipt->received_on->toDateString()]);
         }
 
         return $receipt;
