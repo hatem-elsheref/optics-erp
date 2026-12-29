@@ -77,6 +77,21 @@ loaded before switching.
   their field (`applyServerErrors`), and focus moves to the first invalid field.
 - Password: show/hide, Caps Lock warning, strength meter (4 segments) and live rules checklist where a password is set.
 
+- **Side sheet (off-canvas) — same look and motion as optics-erp** (`components/ui/sheet.tsx`, `components/ui/dialog.tsx`
+  overlay, `components/FormSheet.tsx`, keyframes `sheet-in`/`sheet-out`/`overlay-in`/`overlay-out` in `index.css`):
+  - Sides: **end** (forms and record details; right in English, left in Arabic), **start** (phone menu), **bottom**
+    (phone sheets: max 86dvh, max-w-lg, `rounded-t-3xl`, safe-area padding). Widths: end 26rem; FormSheet 32rem, wide
+    38rem; never wider than `100vw − 1rem`.
+  - Surface: popover colour, a hairline on the inner edge, the dialog shadow token
+    (`0 24px 64px -16px` + `0 4px 12px -4px`, softer in light), close × as a 36px ghost square at the top end corner.
+  - Overlay: black 60% in dark, `#101828` 40% in light; fades in 160ms ease-out, out 120ms ease-in.
+  - Motion: slides in **260ms `cubic-bezier(0.22, 1, 0.36, 1)`**, out **180ms ease-in**. One keyframe for both
+    languages: the distance is a CSS variable per side and direction (`--sheet-x: 100%` / `ltr:-100%` for start,
+    `-100%` / `ltr:100%` for end, `--sheet-y: 100%` for bottom). Reduced motion: no slide.
+  - Behaviour: focus trapped and returned to the opener, Escape and outside click close (except while saving or when
+    the form is dirty → discard dialog), a dropdown panel opened inside does not count as an outside click, sticky
+    footer Cancel → Save.
+
 **Dates and time** (`components/ui/date-*.tsx`, `time-picker.tsx`)
 - Date picker: a popover calendar with month/year **dropdown captions** for fast jumps, Arabic/English locale, today
   marked, min/max respected, typing allowed.
