@@ -16,6 +16,7 @@ use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\GoodsReceiptLine;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Support\DraftReceipts;
+use App\Modules\Suppliers\Support\LastPrices;
 use App\Modules\Suppliers\Support\NetCost;
 use App\Modules\Suppliers\Support\ReceiptMoves;
 use App\Shared\Http\ApiError;
@@ -26,8 +27,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Voids a posted receipt of the current branch, all or nothing: a `receipt_void` movement per line at the cost it came
  * in at (refused with `stock_insufficient` on `lines.<i>.quantity` once some of it has left: a supplier return is the
- * way then), a `receipt_void` ledger entry for −total dated today, its payment allocations released (the payments keep
- * their amounts, unallocated) and then put against the supplier's other receipts. `not_draft`, `already_void`, and
+ * way then), a `receipt_void` ledger entry for −total dated today, its variants' last prices worked out again (LastPrices), its
+ * payment allocations released (the payments keep their amounts, unallocated) and then put against the supplier's other
+ * receipts. `not_draft`, `already_void`, and
  * `receipt_has_returns` once a supplier return is linked to it (spec §15.5: return the rest instead).
  */
 final class VoidReceipt
@@ -94,6 +96,7 @@ final class VoidReceipt
             'void_reason' => $reason,
         ])->save();
 
+        LastPrices::recompute($supplier->id, $lines);
         $this->allocate->toReceipts($supplier);
 
         $this->audit->handle(new AuditEntry(

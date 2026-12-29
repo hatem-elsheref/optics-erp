@@ -212,6 +212,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   key `(branch_id, variant_id)`) and `stock_movements` (signed, `Immutable`, never audited: they are the record). Both
   `BelongsToBranch`. Only `Actions\MoveStock` writes `quantity`, `avg_cost` and movements; `Actions\UpdateStockLevel`
   writes only `location` and `reorder_point` (same upsert-then-lock, so it can make a level at 0).
+  `MoveStock` saves all the levels of a call in one upsert and inserts its movements in bulk: no query per line.
 - `PATCH /api/stock/levels/{variant}` (`stock.adjust`, `X-Branch-Id`) `{location? (≤ 40), reorder_point? (≥ 0)}` →
   `{variant_id, location, reorder_point}`: the current branch's shelf and its reorder-point override; a key left out
   stays, null (or "") clears, a variant never held there gets a level at quantity 0; an empty body writes nothing; Arabic
@@ -321,8 +322,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `PostSupplierEntry` `receipt` +total, none for a free receipt; `supplier_variant_prices` = the line's invoiced unit
   cost, not replaced by a receipt dated earlier than the one recorded; then `AllocatePayments`), `VoidReceipt`
   (`receipt_void`, the same moves, `stock_insufficient` on `lines.<i>.quantity` with what the line found; ledger
-  `receipt_void` −total dated today in Cairo; allocations deleted, `paid` 0, then `AllocatePayments` for the other
-  receipts). `not_draft` (edit, delete, post of a posted/void receipt; void of a draft), `already_void`; MoveStock
+  `receipt_void` −total dated today in Cairo; allocations deleted, `paid` 0, the last prices of its variants recomputed from
+  the posted receipts left (`LastPrices::recompute`: newest `received_on`, then saving order; the row deleted when none),
+  then `AllocatePayments` for the other receipts). `not_draft` (edit, delete, post of a posted/void receipt; void of a draft), `already_void`; MoveStock
   refusals on `lines.<i>.variant_id|quantity`; a receipt edited between the first read and the locks: 409 `try_again`;
   `receipt_has_returns` once a supplier return links it (checked under the receipt lock, which every return takes).
 - Lock order of `PostReceipt`: the branch's `receipt` sequence → supplier (`lockForPosting`) → this receipt → products
@@ -414,7 +416,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   balance follows document dates, so it differs from `balance_after` (save order) once something is back-dated.
   `Queries\SupplierStatement` sums the rows before the page (index-only) and runs the window over the page alone: never a
   window over a whole account. `Queries\StatementNumbers` reads the numbers once per kind of document.
-- `GET …/statement/export?from&to`: CSV (`CsvDownload`, at most 10,000 rows, oldest first so a longer range loses its
+- `GET …/statement/export?from&to`: CSV (`CsvDownload::rows`, the opening and the rows read in one transaction, at most 10,000 rows, oldest first so a longer range loses its
   newest; no audit), the reader's language (`lang/*/export.php` `statement.*`), a first "brought forward" line when
   `from` is given. `CsvDownload` leaves a plain negative decimal a number (no formula tab).
 - `GET …/purchases?from&to&group=month|item` (`suppliers.view`, paged, every branch, by `received_on`): the lines of

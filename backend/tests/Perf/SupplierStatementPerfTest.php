@@ -20,9 +20,13 @@ uses(WithoutTenantTransaction::class);
 
 afterEach(function () {
     foreach (['supplier_ledger', 'supplier_variant_prices', 'supplier_returns', 'supplier_payments', 'goods_receipt_lines',
-        'goods_receipts', 'suppliers', 'product_variants', 'products'] as $table) {
+        'goods_receipts', 'suppliers'] as $table) {
         DB::table($table)->delete();
     }
+
+    // Its own catalog only: CatalogStockPerfTest, earlier in the same run, leaves its rows behind.
+    DB::table('product_variants')->where('sku', 'like', 'STV-%')->delete();
+    DB::table('products')->where('code', 'like', 'ST-%')->delete();
 
     $users = DB::table('users')->whereIn('id', DB::table('branch_user')->join('branches', 'branches.id', '=', 'branch_user.branch_id')
         ->whereIn('branches.code', ['STA', 'STB'])->select('branch_user.user_id'))->get(['id', 'role_id']);
@@ -51,11 +55,11 @@ it('times the statement, purchase history and prices of a large shop', function 
 
     for ($p = 0; $p < 400; $p++) {
         $id = $ulid();
-        $products[] = ['id' => $id, 'code' => sprintf('P-2027-%06d', $p + 1), 'kind' => 'frame', 'name' => "Frame {$p}",
+        $products[] = ['id' => $id, 'code' => sprintf('ST-%06d', $p + 1), 'kind' => 'frame', 'name' => "Frame {$p}",
             'name_search' => "frame {$p}", 'price' => '500', 'created_at' => $at, 'updated_at' => $at];
 
         for ($v = 0; $v < 5; $v++) {
-            $variants[] = ['id' => $ulid(), 'product_id' => $id, 'sku' => sprintf('V-%05d', count($variants) + 1),
+            $variants[] = ['id' => $ulid(), 'product_id' => $id, 'sku' => sprintf('STV-%05d', count($variants) + 1),
                 'signature' => "s{$v}", 'color_code' => "C{$v}", 'created_at' => $at, 'updated_at' => $at];
         }
     }

@@ -192,14 +192,33 @@ final class MoveStock
             ];
         }
 
-        foreach ($levels as $variantId => $level) {
-            StockLevel::query()->where('variant_id', $variantId)->update([
-                'quantity' => $level['quantity'],
-                'avg_cost' => (string) $level['average']->toScale(self::PLACES),
-            ]);
-        }
+        $this->saveLevels($branchId, $levels, $now);
 
         return $this->insert($rows);
+    }
+
+    /**
+     * All of a call's levels in one statement. Every row exists and is locked (lockLevels), so each is an update.
+     *
+     * @param  array<string, array{quantity: int, average: BigDecimal}>  $levels
+     */
+    private function saveLevels(string $branchId, array $levels, CarbonImmutable $now): void
+    {
+        $rows = [];
+
+        foreach ($levels as $variantId => $level) {
+            $rows[] = [
+                'branch_id' => $branchId,
+                'variant_id' => $variantId,
+                'quantity' => $level['quantity'],
+                'avg_cost' => (string) $level['average']->toScale(self::PLACES),
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            DB::table('stock_levels')->upsert($chunk, ['branch_id', 'variant_id'], ['quantity', 'avg_cost', 'updated_at']);
+        }
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Shared\Http;
 
 use Carbon\CarbonImmutable;
 use Closure;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -30,30 +31,42 @@ final class CsvDownload
      * @param  list<string>  $headers
      * @param  Builder<TModel>  $query  filtered and ordered
      * @param  Closure(TModel): list<string|int|null>  $row
-     * @param  list<list<string|int|null>>  $lead  rows written before the list's own (a statement's opening line)
-     * @param  int  $chunk  rows read at a time
      */
-    public static function of(
-        string $name,
-        array $headers,
-        Builder $query,
-        Closure $row,
-        array $lead = [],
-        int $chunk = 500,
-    ): StreamedResponse {
+    public static function of(string $name, array $headers, Builder $query, Closure $row): StreamedResponse
+    {
+        return self::stream($name, $headers, function () use ($query, $row): Generator {
+            foreach ($query->limit(self::MAX_ROWS)->lazy(500) as $model) {
+                yield $row($model);
+            }
+        });
+    }
+
+    /**
+     * Rows already read, for a file whose rows must all come from one snapshot. The caller keeps to MAX_ROWS.
+     *
+     * @param  list<string>  $headers
+     * @param  list<list<string|int|null>>  $rows
+     */
+    public static function rows(string $name, array $headers, array $rows): StreamedResponse
+    {
+        return self::stream($name, $headers, fn (): array => $rows);
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  Closure(): iterable<list<string|int|null>>  $rows  read while the file is sent
+     */
+    private static function stream(string $name, array $headers, Closure $rows): StreamedResponse
+    {
         $filename = $name.'-'.CarbonImmutable::now(self::TIMEZONE)->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(function () use ($headers, $query, $row, $lead, $chunk): void {
+        return response()->streamDownload(function () use ($headers, $rows): void {
             $out = fopen('php://output', 'w');
             fwrite($out, self::BOM);
             self::write($out, $headers);
 
-            foreach ($lead as $cells) {
+            foreach ($rows() as $cells) {
                 self::write($out, $cells);
-            }
-
-            foreach ($query->limit(self::MAX_ROWS)->lazy($chunk) as $model) {
-                self::write($out, $row($model));
             }
 
             fclose($out);
