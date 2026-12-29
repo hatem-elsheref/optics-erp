@@ -1018,6 +1018,7 @@
     "receipt_has_returns": "Goods from this receipt were returned to the supplier, so it cannot be voided. Return the rest instead.",
     "return_exceeds_receipt": "More than is left to return from this receipt. Available: {{available}}.",
     "allocation_exceeds": "More than is left. At most {{left}}.",
+    "cost_exceeds_stock_value": "This cost takes out more than the stock here is worth. At most {{max}} a unit.",
     "same_branch": "Choose a branch other than the one you are working in.",
     "branch_inactive": "This branch is switched off: goods cannot be sent to it.",
     "not_in_transit": "This transfer is no longer on its way: it was already received or cancelled.",

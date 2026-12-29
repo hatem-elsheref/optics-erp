@@ -14,6 +14,8 @@ use InvalidArgumentException;
  * goods going out carry it, and an `adjustment_in` without a cost comes in at it. A string on the way out is the goods'
  * own cost (a return or a voided receipt), taken back out of the average. `line` is the document line it comes from
  * when one line makes several moves (a receipt line with an odd unit): refusals then name that line, not the move.
+ * `withinValue`: an own cost on the way out may take at most what the level is worth (an unlinked supplier return),
+ * else `cost_exceeds_stock_value`.
  */
 final readonly class Move
 {
@@ -31,6 +33,7 @@ final readonly class Move
         public string $sourceId,
         public ?string $note = null,
         public ?int $line = null,
+        public bool $withinValue = false,
     ) {
         if ($quantity < 1) {
             throw new InvalidArgumentException("Cannot move {$quantity} items.");

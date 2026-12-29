@@ -6,7 +6,10 @@ import { formatMoney } from '@/lib/money'
 import { ApiError, type FieldError } from './http'
 
 /** Parameters that are amounts of money, per code: written like every figure ("1,250.00"), kept whole in Arabic. */
-const MONEY_PARAMS: Partial<Record<string, readonly string[]>> = { allocation_exceeds: ['left'] }
+const MONEY_PARAMS: Partial<Record<string, readonly string[]>> = {
+  allocation_exceeds: ['left'],
+  cost_exceeds_stock_value: ['max'],
+}
 
 /**
  * The sentence for an error code, the server's or one the client found itself (same code, same params), so both read

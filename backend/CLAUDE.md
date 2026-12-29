@@ -44,7 +44,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `allocation_exceeds` (`params.left`: `allocations.<i>.amount` over a receipt's left, `allocations` over the payment),
   `cheque_fields_required` (`cheque_no` / `cheque_due_on`), `return_before_receipt` (`params.date` = the receipt's
   date; a linked return dated before it, field `returned_on`), `same_branch` and `branch_inactive` (field
-  `to_branch_id`), `not_in_transit` (field `transfer`).
+  `to_branch_id`), `not_in_transit` (field `transfer`), `cost_exceeds_stock_value` (`params.max`, `lines.<i>.unit_cost`:
+  an unlinked return's typed cost would take out more than the level is worth).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -404,7 +405,10 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   piaster). The receipt's `returned` grows; what it then has paid past what it owes (`Support\Allocations::releaseExcess`)
   goes back from its newest payments and on to other receipts (`AllocatePayments`). Unlinked (`Support\UnlinkedReturn`):
   each line at the cost entered or the branch average MoveStock reads under the lock; total = value half up + tax
-  (`max` on `lines` past DECIMAL(14,2)). `supplier_return` movements at their own cost (§15.4); below zero
+  (`max` on `lines` past DECIMAL(14,2)); a cost entered may take out at most what the level is worth (cost × units ≤
+  average × held, checked in MoveStock under the lock for moves marked `withinValue`), else `cost_exceeds_stock_value`
+  with `params.max` = worth ÷ units rounded down to 4 places (a void and a linked return go at the receipt's cost,
+  unchecked). `supplier_return` movements at their own cost (§15.4); below zero
   `stock_insufficient` on `lines.<i>.quantity`. Movements name the return as `source` (`supplier_return`, `returned_on`).
   Locks: sequence → supplier → receipt → products/levels → other receipts. Archived suppliers may be returned to and paid.
 - `supplier_payments` (`SupplierPayment`, `BelongsToBranch`; only `status`/`voided_*`/`void_reason` may change, posted →

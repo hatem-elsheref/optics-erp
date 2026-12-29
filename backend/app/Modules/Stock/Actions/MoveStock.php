@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Actions;
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Stock\CostExceedsStockValue;
 use App\Modules\Stock\CostRequired;
 use App\Modules\Stock\Data\Move;
 use App\Modules\Stock\Models\StockLevel;
@@ -167,6 +168,7 @@ final class MoveStock
             }
 
             $cost = $move->unitCost === null ? $average : BigDecimal::of($move->unitCost);
+            CostExceedsStockValue::check($move, $quantity, $average, $cost, $i);
 
             // Goods moved at the average leave it unchanged; so does emptying the shelf.
             if ($move->unitCost !== null && $after > 0) {

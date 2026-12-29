@@ -147,6 +147,36 @@ it('returns unlinked goods at the branch average, or at a cost entered, with tax
     expect(levelAt($this->branch, $this->a)->avg_cost)->toBe('10.5000')->and($this->supplier->fresh()->balance)->toBe('-80.00');
 });
 
+it('refuses an unlinked return at a cost that takes out more than the level is worth', function () {
+    stockUp($this->branch, $this->a, 5, '10');
+
+    $over = returnWrite(returnBody($this->supplier, [[$this->a, 1, '1000']]));
+    expectCode($over, 'lines.0.unit_cost', 'cost_exceeds_stock_value');
+    expect($over->json('errors')['lines.0.unit_cost'][0]['params']['max'])->toBe('50.0000');
+    // Every unit out at more than the average: refused too, though nothing is left to average.
+    $all = returnWrite(returnBody($this->supplier, [[$this->a, 5, '10.0001']]));
+    expectCode($all, 'lines.0.unit_cost', 'cost_exceeds_stock_value');
+    expect($all->json('errors')['lines.0.unit_cost'][0]['params']['max'])->toBe('10.0000')
+        ->and(DB::table('supplier_returns')->count())->toBe(0);
+
+    returnWrite(returnBody($this->supplier, [[$this->a, 1, '10']]))->assertCreated()->assertJsonPath('data.total', '10.00');
+    expect(levelAt($this->branch, $this->a))->quantity->toBe(4)->avg_cost->toBe('10.0000');
+});
+
+it('lets a linked return go at its receipt cost even above what the level is now worth', function () {
+    $dear = postedReceipt($this->supplier, [[$this->b, 1, '100']]);
+    postedReceipt($this->supplier, [[$this->b, 1, '0.01']]);
+    app(CurrentBranch::class)->set($this->branch);
+    DB::transaction(fn () => app(MoveStock::class)->handle($this->branch->id, [
+        new Move($this->b->id, MovementType::AdjustmentOut, 1, null, 'stock_adjustment', str_repeat('1', 26)),
+    ]));
+    app(CurrentBranch::class)->clear();
+
+    returnWrite(returnBody($this->supplier, [[$this->b, 1]], ['goods_receipt_id' => $dear]))->assertCreated()
+        ->assertJsonPath('data.total', '100.00');
+    expect(levelAt($this->branch, $this->b)->quantity)->toBe(0);
+});
+
 it('refuses to take stock below zero, linked or not', function () {
     stockUp($this->branch, $this->a, 3, '12');
     $over = returnWrite(returnBody($this->supplier, [[$this->a, 4]]));

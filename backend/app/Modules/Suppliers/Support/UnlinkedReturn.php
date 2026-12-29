@@ -14,7 +14,8 @@ use Brick\Math\RoundingMode;
 
 /**
  * A return with no receipt (spec §15.3): each line at the cost entered, else at the branch's average as MoveStock reads
- * it under the level's lock; the total is the goods' value to the piaster (half up) plus the tax entered.
+ * it under the level's lock; the total is the goods' value to the piaster (half up) plus the tax entered. A cost entered
+ * may take out at most what the level is worth (`cost_exceeds_stock_value`, `params.max` per unit).
  */
 final class UnlinkedReturn
 {
@@ -30,7 +31,8 @@ final class UnlinkedReturn
     public static function parts(MoveStock $moveStock, string $branchId, string $sourceId, array $lines): array
     {
         $moves = array_map(static fn (ReturnLineData $line, int $i): Move => new Move(
-            $line->variantId, MovementType::SupplierReturn, $line->quantity, $line->unitCost, 'supplier_return', $sourceId, line: $i,
+            $line->variantId, MovementType::SupplierReturn, $line->quantity, $line->unitCost, 'supplier_return', $sourceId,
+            line: $i, withinValue: true,
         ), $lines, array_keys($lines));
         $movements = $moveStock->handle($branchId, $moves);
         $parts = [];

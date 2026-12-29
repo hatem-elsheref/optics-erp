@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { errorText } from '@/api/errors'
+
 import i18n from '.'
 import ar from './ar.json'
 import en from './en.json'
@@ -50,6 +52,7 @@ const CODES = [
   // Suppliers.
   ...['opening_already_set', 'not_draft', 'already_void', 'supplier_archived', 'return_before_receipt'],
   ...['cheque_fields_required', 'receipt_has_returns', 'return_exceeds_receipt', 'allocation_exceeds'],
+  ...['cost_exceeds_stock_value'],
   // Transfers.
   ...['same_branch', 'branch_inactive', 'not_in_transit'],
   ...['unknown', 'network'],
@@ -81,6 +84,12 @@ describe('translations', () => {
     expect(suppliersAr.payment.picksOverAmount).toBe('مجموع التوزيع أكبر من مبلغ الدفعة.')
     expect(suppliersEn.payment.picksOverAmount).toBe('The picks add up to more than the payment.')
     expect(suppliersAr.payment.picksOverAmount).not.toBe(ar.errors.allocation_exceeds)
+  })
+
+  it('says the most a unit may cost as money, kept whole in Arabic', () => {
+    expect(errorText('cost_exceeds_stock_value', { max: '1234.5000' })).toBe(
+      ar.errors.cost_exceeds_stock_value.replace('{{max}}', '\u20661,234.50\u2069'),
+    )
   })
 
   it('has a sentence for every error code', () => {
