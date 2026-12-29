@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Cash\Models\CashMovement;
 use App\Modules\Prescriptions\Models\Prescription;
 use App\Modules\Prescriptions\Models\PrescriptionLine;
+use App\Modules\Sales\Models\CustomerLedgerEntry;
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockAdjustmentLine;
 use App\Modules\Stock\Models\StockMovement;
@@ -27,5 +28,6 @@ test('documents, ledgers and movements that never change: Immutable', function (
         ->and(class_uses_recursive(GoodsReceiptLine::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(SupplierReturn::class))->toContain(Immutable::class)
         ->and(class_uses_recursive(SupplierReturnLine::class))->toContain(Immutable::class)
-        ->and(class_uses_recursive(CashMovement::class))->toContain(Immutable::class);
+        ->and(class_uses_recursive(CashMovement::class))->toContain(Immutable::class)
+        ->and(class_uses_recursive(CustomerLedgerEntry::class))->toContain(Immutable::class);
 });

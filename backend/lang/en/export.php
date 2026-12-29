@@ -37,6 +37,16 @@ return [
             'payment_void' => 'Payment voided',
         ],
     ],
+    'customer_statement' => [
+        'types' => [
+            'opening' => 'Opening balance',
+            'invoice' => 'Sales invoice',
+            'payment' => 'Payment received',
+            'payment_void' => 'Payment voided',
+            'return' => 'Sales return',
+            'refund' => 'Refund',
+        ],
+    ],
     'customers' => [
         'code' => 'Code',
         'name' => 'Name',

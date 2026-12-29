@@ -19,12 +19,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 /**
  * A person the shop serves, known in every branch. Archived, never deleted.
  *
  * `name_search`, `mobile_search`, `mobile_verified` and `mobile_alt_search` follow `name`, `mobile` and `mobile_alt` on
- * every model save; a query-builder update bypasses that.
+ * every model save; a query-builder update bypasses that. `balance` and `opening_balance_set` are written only by
+ * Sales\Actions\PostCustomerEntry and SetCustomerOpeningBalance under the row lock taken by lockForPosting().
  *
  * @property string $id
  * @property string $code
@@ -42,6 +44,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $birth_date_estimated
  * @property string|null $notes
  * @property CarbonImmutable|null $next_exam_due_on
+ * @property string $balance what the customer owes the shop; negative, a credit they hold
+ * @property bool $opening_balance_set
  * @property bool $whatsapp_opt_in
  * @property CarbonImmutable|null $whatsapp_opt_in_at
  * @property string $created_branch_id
@@ -67,7 +71,41 @@ final class Customer extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['mobile_verified' => false, 'birth_date_estimated' => false, 'whatsapp_opt_in' => false];
+    protected $attributes = [
+        'mobile_verified' => false, 'birth_date_estimated' => false, 'whatsapp_opt_in' => false,
+        'balance' => '0.00', 'opening_balance_set' => false,
+    ];
+
+    /** Set by lockForPosting() and cleared when that transaction ends: the row is locked for this instance's writer. */
+    private bool $lockedForPosting = false;
+
+    /**
+     * The customer read again with their row locked until the transaction ends, so their balance can change. Take it
+     * after any document number and the shift, before invoices, products and stock (the lock order of backend CLAUDE.md).
+     */
+    public static function lockForPosting(string $id): self
+    {
+        $connection = (new self)->getConnection();
+
+        if ($connection->transactionLevel() === 0) {
+            throw new LogicException('Customer::lockForPosting must run inside a transaction.');
+        }
+
+        $customer = self::query()->lockForUpdate()->findOrFail($id);
+        $customer->lockedForPosting = true;
+        $release = static function () use ($customer): void {
+            $customer->lockedForPosting = false;
+        };
+        $connection->afterCommit($release);
+        $connection->afterRollBack($release);
+
+        return $customer;
+    }
+
+    public function isLockedForPosting(): bool
+    {
+        return $this->lockedForPosting;
+    }
 
     /** @return BelongsTo<Family, $this> */
     public function family(): BelongsTo
@@ -172,6 +210,8 @@ final class Customer extends Model
             'birth_date' => 'immutable_date',
             'birth_date_estimated' => 'boolean',
             'next_exam_due_on' => 'immutable_date',
+            'balance' => 'decimal:2',
+            'opening_balance_set' => 'boolean',
             // Only where SearchCustomers selects it.
             'last_exam_on' => 'immutable_date',
             'whatsapp_opt_in' => 'boolean',

@@ -9,6 +9,7 @@ use App\Modules\Customers\Provider as CustomersProvider;
 use App\Modules\Dashboard\Provider as DashboardProvider;
 use App\Modules\Platform\Provider as PlatformProvider;
 use App\Modules\Prescriptions\Provider as PrescriptionsProvider;
+use App\Modules\Sales\Provider as SalesProvider;
 use App\Modules\Stock\Provider as StockProvider;
 use App\Modules\Suppliers\Provider as SuppliersProvider;
 use App\Providers\AppServiceProvider;
@@ -28,4 +29,5 @@ return [
     StockProvider::class,
     SuppliersProvider::class,
     CashProvider::class,
+    SalesProvider::class,
 ];

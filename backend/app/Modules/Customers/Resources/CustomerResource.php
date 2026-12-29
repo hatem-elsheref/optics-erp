@@ -42,6 +42,9 @@ final class CustomerResource extends JsonResource
             'last_exam_on' => $latest?->examined_on->toDateString(),
             'latest_prescription' => $latest === null ? null : PrescriptionResource::summary($latest, $request),
             'next_exam_due_on' => $customer->next_exam_due_on?->toDateString(),
+            // Money owed, not cost: shown with customers.view.
+            'balance' => $customer->balance,
+            'opening_balance_set' => $customer->opening_balance_set,
             'created_branch' => ['id' => $customer->createdBranch->id, 'name' => $customer->createdBranch->name],
             'archived_at' => $customer->archived_at?->toIso8601String(),
             'created_at' => $customer->created_at?->toIso8601String(),

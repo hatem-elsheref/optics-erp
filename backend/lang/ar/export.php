@@ -37,6 +37,16 @@ return [
             'payment_void' => 'إلغاء دفعة',
         ],
     ],
+    'customer_statement' => [
+        'types' => [
+            'opening' => 'رصيد افتتاحي',
+            'invoice' => 'فاتورة بيع',
+            'payment' => 'تحصيل',
+            'payment_void' => 'إلغاء تحصيل',
+            'return' => 'مرتجع بيع',
+            'refund' => 'رد نقدية',
+        ],
+    ],
     'customers' => [
         'code' => 'الكود',
         'name' => 'الاسم',
