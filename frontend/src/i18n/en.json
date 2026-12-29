@@ -466,7 +466,12 @@
     "stock": "Stock",
     "suppliers": "Suppliers",
     "purchases": "Purchases",
-    "transfers": "Transfers"
+    "transfers": "Transfers",
+    "groups": {
+      "inventory": "Inventory",
+      "purchases": "Purchasing",
+      "management": "Management"
+    }
   },
   "shell": {
     "branch": "Branch",

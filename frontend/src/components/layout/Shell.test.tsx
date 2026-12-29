@@ -30,7 +30,8 @@ describe('sidebar', () => {
     signedIn(makeMe({ permissions: ['users.manage'] }))
     app('/users')
 
-    expect(await linkNames()).toEqual([ar.nav.home, ar.nav.roles, ar.nav.users, ar.nav.profile, ar.nav.settings])
+    // The group holding the page opens itself; the profile is in the user menu.
+    expect(await linkNames()).toEqual([ar.nav.home, ar.nav.users, ar.nav.roles, ar.nav.settings])
     expect((await menu()).getByRole('link', { name: ar.nav.users }).getAttribute('aria-current')).toBe('page')
   })
 
@@ -46,19 +47,12 @@ describe('sidebar', () => {
     expect(links.getByRole('link', { name: ar.nav.stock }).getAttribute('aria-current')).toBeNull()
   })
 
-  it('shows every screen to an owner', async () => {
+  it("folds an owner's admin screens into one group, closed until asked", async () => {
     signedIn()
     app()
 
-    expect(await linkNames()).toEqual([
-      ar.nav.home,
-      ar.nav.branches,
-      ar.nav.roles,
-      ar.nav.users,
-      ar.nav.audit,
-      ar.nav.profile,
-      ar.nav.settings,
-    ])
+    expect(await linkNames()).toEqual([ar.nav.home, ar.nav.settings])
+    expect((await menu()).getByRole('button', { name: ar.nav.groups.management })).toBeTruthy()
   })
 
   it('folds to an icon rail, keeps the names for screen readers, and remembers it', async () => {
@@ -68,7 +62,7 @@ describe('sidebar', () => {
     await user.click(await screen.findByRole('button', { name: ar.shell.collapse }))
 
     expect(screen.getByRole('button', { name: ar.shell.expand }).getAttribute('aria-expanded')).toBe('false')
-    expect((await menu()).getByRole('link', { name: ar.nav.branches })).toBeTruthy()
+    expect((await menu()).getByRole('link', { name: ar.nav.home })).toBeTruthy()
     expect(JSON.parse(localStorage.getItem('optics.appearance')!)).toMatchObject({ sideMode: 'rail' })
 
     unmount()
@@ -83,13 +77,13 @@ describe('sidebar', () => {
 
     const fold = await screen.findByRole('button', { name: ar.shell.expand })
     expect(document.querySelector('aside')?.dataset.sideMode).toBe('rail')
-    expect(labelHidden(ar.nav.branches)).toBe(true)
+    expect(labelHidden(ar.nav.home)).toBe(true)
 
     await user.click(fold)
 
     expect(getAppearance().sideMode).toBe('normal')
     expect(document.querySelector('aside')?.dataset.sideMode).toBe('normal')
-    expect(labelHidden(ar.nav.branches)).toBe(false)
+    expect(labelHidden(ar.nav.home)).toBe(false)
   })
 
   it('a hover rail opens over the page while the pointer or the keyboard is in it', async () => {
@@ -100,17 +94,17 @@ describe('sidebar', () => {
     await screen.findByRole('button', { name: ar.shell.expand })
     const aside = document.querySelector('aside')!
     expect(aside.className).toContain('w-[72px]')
-    expect(labelHidden(ar.nav.branches)).toBe(true)
+    expect(labelHidden(ar.nav.home)).toBe(true)
 
     await user.hover(aside.firstElementChild!)
-    await waitFor(() => expect(labelHidden(ar.nav.branches)).toBe(false))
+    await waitFor(() => expect(labelHidden(ar.nav.home)).toBe(false))
     // Over the page: the column keeps its rail width.
     expect(aside.className).toContain('w-[72px]')
     // Not open for good: the button still offers to pin it.
     expect(screen.getByRole('button', { name: ar.shell.expand })).toBeTruthy()
 
     await user.unhover(aside.firstElementChild!)
-    await waitFor(() => expect(labelHidden(ar.nav.branches)).toBe(true))
+    await waitFor(() => expect(labelHidden(ar.nav.home)).toBe(true))
 
     await user.click(screen.getByRole('button', { name: ar.shell.expand }))
     expect(getAppearance().sideMode).toBe('normal')

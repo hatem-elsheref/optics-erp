@@ -1,6 +1,5 @@
 import { PanelLeftCloseIcon, PanelLeftOpenIcon, PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router'
 
 import { Hint } from '@/components/ui/tooltip'
 import { useAppearance } from '@/lib/appearance'
@@ -9,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 import { BranchSwitcher } from './BranchSwitcher'
 import { BrandMark } from './BrandMark'
-import { useNavEnd, useScreens } from './useScreens'
+import { SideNav } from './SideNav'
 
 type SidebarProps = {
   /** The icon rail (desktop, folded). */
@@ -27,8 +26,6 @@ type SidebarProps = {
 export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collapsed }: SidebarProps) {
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
-  const screens = useScreens()
-  const navEnd = useNavEnd()
   const { sideLook } = useAppearance()
   const rtl = i18n.dir() === 'rtl'
   const tipSide = rtl ? 'left' : 'right'
@@ -50,29 +47,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collap
         </span>
       </div>
 
-      <nav aria-label={t('nav.label')} className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-        <ul className="flex flex-col gap-1">
-          {screens.map(({ path, label, icon: Icon }) => (
-            <li key={path}>
-              <Hint label={t(label)} side={tipSide} disabled={!collapsed}>
-                <NavLink
-                  to={path}
-                  end={navEnd(path)}
-                  className={cn(
-                    'group relative flex h-(--nav-h) items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150',
-                    'text-(--side-muted) hover:bg-(--side-hover) hover:text-(--side-ink)',
-                    'aria-[current=page]:bg-(--side-active) aria-[current=page]:text-(--side-active-ink)',
-                    collapsed && 'justify-center px-0',
-                  )}
-                >
-                  <Icon aria-hidden className="size-[19px] shrink-0" strokeWidth={1.9} />
-                  <span className={cn('truncate', collapsed && 'sr-only')}>{t(label)}</span>
-                </NavLink>
-              </Hint>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SideNav collapsed={collapsed} />
 
       <div className="flex flex-col gap-2 border-t border-(--side-hair) p-3">
         <BranchSwitcher collapsed={collapsed} />

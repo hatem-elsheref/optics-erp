@@ -466,7 +466,12 @@
     "stock": "المخزون",
     "suppliers": "الموردين",
     "purchases": "المشتريات",
-    "transfers": "التحويلات"
+    "transfers": "التحويلات",
+    "groups": {
+      "inventory": "المخزون",
+      "purchases": "المشتريات",
+      "management": "الإدارة"
+    }
   },
   "shell": {
     "branch": "الفرع",

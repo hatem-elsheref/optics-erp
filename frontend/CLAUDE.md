@@ -119,6 +119,12 @@ i18next (Arabic default, RTL). API: `../backend` (see its CLAUDE.md for error co
   `AlertsBell`, `CommandPalette` (Ctrl/⌘+K), `ShortcutsDialog` (`?`; keys in `shortcuts.ts`/`useShortcuts`: `g`+H/U/B/A/S,
   `/`, `n`, by physical key), `TopProgress` (mutations and lazy screens), `OfflineBanner`. A new screen is one entry in
   `screens.ts`: menu, breadcrumb, palette, title and bottom bar all read it through `useScreens()` (permission-gated).
+  The sidebar's order and groups are `navMenu` / `navFoot` in `navGroups.ts` (a group is one entry; `useNavMenu()` drops
+  what the person may not open, an empty group, and shows a one-screen group as a plain link); "more" lays its tiles
+  out by the same groups (`sectionsOf`). Open groups are remembered per browser (`optics.nav.<key>`); the group of the
+  current page opens itself. In the rail a group is one icon with a panel (`NavGroupRail`: hover/focus shows it,
+  Enter/Space/arrow takes the keyboard in, Escape/Tab gives it back); the hover rail opens into the full menu instead.
+  Profile is in the user menu only.
   The tab title is `<page> · <shop> · نظّارة` (`useDocumentTitle`); the favicon follows the theme colour.
 - The breadcrumb is the way back (pages have no back buttons): shop (home) › any screen this one sits in (Stock ›
   Transfers) › screen › steps › page. A detail or child page names itself with `usePageTitle(title, parents?)`
