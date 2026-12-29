@@ -63,11 +63,16 @@ function useTransferRefresh() {
 
 /** Sends from `branchId`. The form shows its own failures (`lines.<i>.quantity` `stock_insufficient`…). */
 export function useSendTransfer() {
+  const client = useQueryClient()
   const refresh = useTransferRefresh()
   return useMutation({
     mutationFn: ({ body, branchId }: { body: TransferBody; branchId: string }) => sendTransfer(body, branchId),
     meta: { handlesError: true },
-    onSuccess: ({ data }) => refresh(data),
+    // The new transfer's page opens on the answer instead of a skeleton.
+    onSuccess: ({ data }, { branchId }) => {
+      client.setQueryData(transfers.detail(branchId, data.id), data)
+      refresh(data)
+    },
   })
 }
 
@@ -76,11 +81,14 @@ export function useSendTransfer() {
  * read again, so the page shows where it stands.
  */
 export function useTransferStep(transfer: Transfer) {
+  const client = useQueryClient()
   const refresh = useTransferRefresh()
   return useMutation({
     mutationFn: ({ step, branchId }: { step: 'receive' | 'cancel'; branchId: string }) =>
       stepTransfer(transfer.id, step, branchId),
     meta: { handlesError: true },
+    // The answer is the transfer as it now stands: shown at once, before the refetch.
+    onSuccess: ({ data }, { branchId }) => client.setQueryData(transfers.detail(branchId, data.id), data),
     onSettled: () => refresh(transfer),
   })
 }

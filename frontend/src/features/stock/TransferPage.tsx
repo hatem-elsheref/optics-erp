@@ -52,7 +52,9 @@ function TransferView({ transfer }: { transfer: Transfer }) {
   const { t, i18n } = useTranslation()
   const { me, can } = useAuth()
   const branchId = useActiveBranch()
-  const at = (iso: string) => occurredAtCairo(iso, i18n.language)
+  // Names and times isolated: a Latin name or a date beside Arabic must not reorder the sentence.
+  const at = (iso: string) => `\u2068${occurredAtCairo(iso, i18n.language)}\u2069`
+  const who = (person: { name: string } | null) => `\u2068${person?.name ?? ''}\u2069`
   // On the way, and this person could receive it, but from the destination, which is not the active branch.
   const elsewhere =
     transfer.status === 'sent' &&
@@ -72,25 +74,25 @@ function TransferView({ transfer }: { transfer: Transfer }) {
           </span>
         }
         description={
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <bdi className="font-medium text-foreground">{transfer.from_branch.name}</bdi>
-            <ArrowLeftIcon aria-label={t('transfers.to')} className="size-4 ltr:rotate-180" />
-            <bdi className="font-medium text-foreground">{transfer.to_branch.name}</bdi>
-            <span>
-              · {t('transfers.view.sentBy', { name: transfer.sent_by?.name ?? '', at: at(transfer.sent_at) })}
+          <span className="flex flex-col gap-1">
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <bdi className="font-medium text-foreground">{transfer.from_branch.name}</bdi>
+              <ArrowLeftIcon aria-label={t('transfers.to')} className="size-4 ltr:rotate-180" />
+              <bdi className="font-medium text-foreground">{transfer.to_branch.name}</bdi>
             </span>
+            <span>{t('transfers.view.sentBy', { name: who(transfer.sent_by), at: at(transfer.sent_at) })}</span>
           </span>
         }
         actions={<TransferActions transfer={transfer} />}
       />
       {transfer.status === 'received' && transfer.received_at && (
         <p className="rounded-2xl border border-success/30 bg-success/8 px-4 py-3 text-sm">
-          {t('transfers.view.receivedBy', { name: transfer.received_by?.name ?? '', at: at(transfer.received_at) })}
+          {t('transfers.view.receivedBy', { name: who(transfer.received_by), at: at(transfer.received_at) })}
         </p>
       )}
       {transfer.status === 'cancelled' && transfer.cancelled_at && (
         <p className="rounded-2xl border bg-muted/40 px-4 py-3 text-sm">
-          {t('transfers.view.cancelledBy', { name: transfer.cancelled_by?.name ?? '', at: at(transfer.cancelled_at) })}
+          {t('transfers.view.cancelledBy', { name: who(transfer.cancelled_by), at: at(transfer.cancelled_at) })}
         </p>
       )}
       {elsewhere && (
