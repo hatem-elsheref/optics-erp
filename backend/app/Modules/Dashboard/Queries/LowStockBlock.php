@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Dashboard\Queries;
 
-use App\Modules\Stock\Queries\BranchStock;
+use App\Modules\Stock\Queries\LowStockCounts;
 use App\Shared\Branching\CurrentBranch;
 
 /** How many rows are low in each branch the viewer may work in. */
 final class LowStockBlock
 {
     public function __construct(
-        private readonly BranchStock $branchStock,
+        private readonly LowStockCounts $lowStock,
         private readonly CurrentBranch $currentBranch,
     ) {}
 
@@ -21,7 +21,7 @@ final class LowStockBlock
      */
     public function handle(array $branchIds): array
     {
-        $byBranch = $this->branchStock->lowCountByBranch($branchIds);
+        $byBranch = $this->lowStock->handle($branchIds);
         // An object in JSON even with no branch at all.
         $blocks = ['low_stock_by_branch' => (object) $byBranch];
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Stock\Queries;
 
-use App\Modules\Catalog\Enums\StockMode;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Data\StockFilters;
@@ -13,7 +12,6 @@ use App\Shared\Branching\CurrentBranch;
 use App\Shared\Http\PageList;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 
 /**
@@ -25,26 +23,14 @@ use Illuminate\Pagination\LengthAwarePaginator as Paginator;
  * Rows are variants with `quantity`, `avg_cost`, `effective_reorder_point` and `is_archived` selected beside them, and
  * `in_transit` (on its way here) set on the page's rows.
  *
- * What a search finds is StockSearch's.
+ * What a search finds is StockSearch's; which rows each status lists is StockRows', the counts StockTotals'.
  */
 final class BranchStock
 {
-    private const QUANTITY = 'coalesce(l.quantity, 0)';
-
-    private const REORDER_POINT = 'coalesce(l.reorder_point, product_variants.reorder_point, p.reorder_point)';
-
-    private const ARCHIVED = '(product_variants.archived_at is not null or p.archived_at is not null)';
-
-    /** Running low: some left of something still sold, at or under its reorder point (none: never low). */
-    private const LOW = 'l.quantity > 0 and not '.self::ARCHIVED.' and l.quantity <= '.self::REORDER_POINT;
-
-    /** Meant to be on the shelf even if it never was: still sold, stocked, with a reorder point of its own or the product's. */
-    private const KEPT = 'not '.self::ARCHIVED.' and p.stock_mode = ?'
-        .' and coalesce(product_variants.reorder_point, p.reorder_point) is not null';
-
     public function __construct(
         private readonly CurrentBranch $branch,
         private readonly StockInTransit $inTransit,
+        private readonly StockTotals $totals,
     ) {}
 
     /**
@@ -57,14 +43,15 @@ final class BranchStock
     {
         $typed = trim($filters->search ?? '');
         $search = $typed === '' ? null : StockSearch::find($typed, $this->branch->id());
-        $totals = $this->totals($filters, $search);
+        $totals = $this->totals->handle($this->branch->id(), $filters, $search);
         $total = $totals[$filters->status->value ?? 'all'];
 
         // `out` sorts most of the catalog (all that never moved), so it sorts ids alone and reads the page's rows after.
         $deferred = $filters->status === StockStatus::Out;
-        $rows = $this->rows($filters->status)->select('product_variants.id')->selectRaw(self::QUANTITY.' as quantity');
+        $rows = StockRows::of($this->branch->id(), $filters->status)
+            ->select('product_variants.id')->selectRaw(StockRows::QUANTITY.' as quantity');
 
-        $this->narrow($rows, $filters, $search);
+        StockRows::narrow($rows, $filters, $search);
 
         if ($filters->sort->column !== 'quantity') {
             $rows->orderBy('p.name', $filters->sort->direction);
@@ -100,9 +87,9 @@ final class BranchStock
      */
     private function endingByName(Builder $rows, StockFilters $filters, ?StockSearch $search, int $last): void
     {
-        $listed = $this->rows(StockStatus::Out)->whereColumn('product_variants.product_id', 'walked.id')
+        $listed = StockRows::of($this->branch->id(), StockStatus::Out)->whereColumn('product_variants.product_id', 'walked.id')
             ->selectRaw('1');
-        $this->narrow($listed, $filters, $search);
+        StockRows::narrow($listed, $filters, $search);
         $direction = $filters->sort->direction;
 
         $name = Product::query()->from('products as walked')->whereExists($listed->toBase())
@@ -125,8 +112,8 @@ final class BranchStock
         return $rows->addSelect('product_variants.*')
             ->addSelect('l.location', 'l.reorder_point as branch_reorder_point')
             ->selectRaw('coalesce(l.avg_cost, 0.0000) as avg_cost')
-            ->selectRaw(self::REORDER_POINT.' as effective_reorder_point')
-            ->selectRaw(self::ARCHIVED.' as is_archived')
+            ->selectRaw(StockRows::REORDER_POINT.' as effective_reorder_point')
+            ->selectRaw(StockRows::ARCHIVED.' as is_archived')
             ->with('product.brand:id,name');
     }
 
@@ -139,7 +126,7 @@ final class BranchStock
     private function withRows(LengthAwarePaginator $page, ?StockStatus $status): LengthAwarePaginator
     {
         $ids = collect($page->items())->map(fn (ProductVariant $variant): string => $variant->id);
-        $found = $this->described($this->rows($status)->selectRaw(self::QUANTITY.' as quantity'))
+        $found = $this->described(StockRows::of($this->branch->id(), $status)->selectRaw(StockRows::QUANTITY.' as quantity'))
             ->whereIn('product_variants.id', $ids->all())->get()->keyBy('id');
 
         return new Paginator(
@@ -148,136 +135,5 @@ final class BranchStock
             $page->perPage(),
             $page->currentPage(),
         );
-    }
-
-    /**
-     * How many variants are running low in each of these branches (the rows `status=low` lists there), in one read; every
-     * branch asked for is there.
-     *
-     * @param  list<string>  $branchIds
-     * @return array<string, int>
-     */
-    public function lowCountByBranch(array $branchIds): array
-    {
-        // Raw joins across the branches asked for: the caller says which the reader may see.
-        $counts = $this->fromLevels()
-            ->whereIn('l.branch_id', $branchIds)
-            ->whereRaw(self::LOW)
-            ->groupBy('l.branch_id')
-            ->selectRaw('l.branch_id, count(*) as total')
-            ->toBase()
-            ->pluck('total', 'branch_id');
-
-        $result = [];
-
-        foreach ($branchIds as $id) {
-            $result[$id] = (int) ($counts[$id] ?? 0);
-        }
-
-        return $result;
-    }
-
-    /**
-     * The levels and what they are of, read in that order: a branch holds far fewer variants than the catalog has, and
-     * left to choose, MySQL starts from the products and looks every variant up.
-     *
-     * @return Builder<ProductVariant>
-     */
-    private function fromLevels(): Builder
-    {
-        return ProductVariant::query()
-            ->from('stock_levels as l')
-            ->straightJoin('product_variants', 'product_variants.id', '=', 'l.variant_id')
-            ->straightJoin('products as p', 'p.id', '=', 'product_variants.product_id');
-    }
-
-    /**
-     * What each status lists (`all`: every variant that has a level here). `out` is the empty levels plus what is meant to
-     * be kept and never moved: all that is meant to be kept, less what of it has a level, so that the whole catalog is
-     * never matched against the levels.
-     *
-     * @return array{all: int, in: int, low: int, out: int}
-     */
-    private function totals(StockFilters $filters, ?StockSearch $search): array
-    {
-        $levels = $this->rows(null);
-        $this->narrow($levels, $filters, $search);
-        $kept = [StockMode::Stocked->value];
-
-        $moved = $levels->toBase()
-            ->selectRaw('count(*) as all_count')
-            ->selectRaw('coalesce(sum(l.quantity > 0), 0) as in_count')
-            ->selectRaw('coalesce(sum('.self::LOW.'), 0) as low_count')
-            ->selectRaw('coalesce(sum(l.quantity = 0), 0) as empty_count')
-            ->selectRaw('coalesce(sum('.self::KEPT.'), 0) as kept_count', $kept)
-            ->first();
-
-        $catalog = ProductVariant::query()
-            ->join('products as p', 'p.id', '=', 'product_variants.product_id')
-            ->whereRaw(self::KEPT, $kept);
-        // What never moved has no shelf to be found by: the catalog, and what is taken off it, are matched without them.
-        $this->narrow($catalog, $filters, $search, shelves: false);
-        $keptHere = (int) ($moved->kept_count ?? 0);
-
-        if ($search?->findsShelves()) {
-            $byItem = $this->rows(null)->whereRaw(self::KEPT, $kept);
-            $this->narrow($byItem, $filters, $search, shelves: false);
-            $keptHere = $byItem->count();
-        }
-
-        $neverMoved = max(0, $catalog->count() - $keptHere);
-
-        return [
-            'all' => (int) ($moved->all_count ?? 0),
-            'in' => (int) ($moved->in_count ?? 0),
-            'low' => (int) ($moved->low_count ?? 0),
-            'out' => (int) ($moved->empty_count ?? 0) + $neverMoved,
-        ];
-    }
-
-    /**
-     * The variants of one status (null: all that have a level here).
-     *
-     * @return Builder<ProductVariant>
-     */
-    private function rows(?StockStatus $status): Builder
-    {
-        $branch = $this->branch->id();
-
-        // Raw joins: each narrows to the branch itself. Only `out` lists variants without a level.
-        $rows = $status === StockStatus::Out
-            ? ProductVariant::query()
-                ->join('products as p', 'p.id', '=', 'product_variants.product_id')
-                ->leftJoin('stock_levels as l', fn (JoinClause $join) => $join
-                    ->on('l.variant_id', '=', 'product_variants.id')
-                    ->where('l.branch_id', $branch))
-            : $this->fromLevels()->where('l.branch_id', $branch);
-
-        $rows->where(fn (Builder $query) => $query->where('l.quantity', '>', 0)->orWhereRaw('not '.self::ARCHIVED));
-
-        match ($status) {
-            StockStatus::In => $rows->where('l.quantity', '>', 0),
-            StockStatus::Low => $rows->whereRaw(self::LOW),
-            StockStatus::Out => $rows->whereRaw(self::QUANTITY.' = 0')
-                ->where(fn (Builder $query) => $query->whereNotNull('l.variant_id')
-                    ->orWhereRaw(self::KEPT, [StockMode::Stocked->value])),
-            null => null,
-        };
-
-        return $rows;
-    }
-
-    /** @param  Builder<ProductVariant>  $rows */
-    private function narrow(Builder $rows, StockFilters $filters, ?StockSearch $search, bool $shelves = true): void
-    {
-        if ($filters->kind !== null) {
-            $rows->where('p.kind', $filters->kind->value);
-        }
-
-        if ($filters->brandId !== null) {
-            $rows->where('p.brand_id', $filters->brandId);
-        }
-
-        $search?->narrow($rows, $shelves);
     }
 }
