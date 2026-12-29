@@ -1,6 +1,6 @@
 # Phase 3 — Sales, cash drawer and job orders (design)
 
-Status: approved by the owner, 2026-12-29. Builds on Phase 0 (tenancy, branches, roles, audit), Phase 1 (customers,
+Status: owner answers in; waiting for the owner's approval of the document, 2026-12-29. Builds on Phase 0 (tenancy, branches, roles, audit), Phase 1 (customers,
 prescriptions), Phase 2 (catalog, stock, suppliers, purchases, transfers). Replaces the old "Phase 3 job orders" and
 "Phase 4 invoices" of the MVP plan: they are one phase because a sale and its job order are one event in a shop.
 
