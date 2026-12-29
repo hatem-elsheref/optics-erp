@@ -778,6 +778,13 @@
         "archived": "Supplier archived",
         "restored": "Supplier restored",
         "opening_set": "Supplier opening balance set"
+      },
+      "receipt": {
+        "created": "Purchase receipt drafted",
+        "updated": "Purchase receipt draft changed",
+        "deleted": "Purchase receipt draft deleted",
+        "posted": "Purchase receipt posted",
+        "voided": "Purchase receipt voided"
       }
     },
     "fields": {
@@ -961,6 +968,9 @@
     "multiple_of": "Must be in steps of {{value}}.",
     "not_zero": "Cannot be zero.",
     "opening_already_set": "This supplier's opening balance is already set; it can be set only once.",
+    "not_draft": "Only a draft can be changed, and this receipt is no longer a draft.",
+    "already_void": "This receipt is already void.",
+    "supplier_archived": "This supplier is archived. Restore them first to record purchases from them.",
     "prohibited": "Leave this empty here.",
     "prohibited_if": "Leave this empty here.",
     "prohibited_if_accepted": "Leave this empty here.",

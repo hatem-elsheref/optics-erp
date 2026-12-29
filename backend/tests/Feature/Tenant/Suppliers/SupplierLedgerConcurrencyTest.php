@@ -46,35 +46,6 @@ it('refuses to lock or post outside a transaction', function () {
         ->and(DB::table('supplier_ledger')->where('supplier_id', $this->supplier->id)->count())->toBe(0);
 });
 
-/** Two connections to the tenant database that give up on a lock after a second. */
-function twoLedgerConnections(Closure $test): void
-{
-    $original = DB::getDefaultConnection();
-
-    foreach (['first', 'second'] as $name) {
-        config(["database.connections.{$name}" => config('database.connections.tenant')]);
-        DB::connection($name)->statement('set session innodb_lock_wait_timeout = 1');
-    }
-
-    try {
-        $test();
-    } finally {
-        DB::setDefaultConnection($original);
-
-        foreach (['first', 'second'] as $name) {
-            DB::connection($name)->rollBack(0);
-            DB::purge($name);
-        }
-    }
-}
-
-function onLedger(string $connection, Closure $work): mixed
-{
-    DB::setDefaultConnection($connection);
-
-    return $work();
-}
-
 it('makes a second payment wait for the first, so the balance is the ledger sum every round', function () {
     twoLedgerConnections(function (): void {
         for ($round = 1; $round <= 5; $round++) {

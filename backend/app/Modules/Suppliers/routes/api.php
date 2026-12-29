@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Suppliers\Controllers\SupplierAccountController;
 use App\Modules\Suppliers\Controllers\SupplierController;
+use App\Modules\Suppliers\Controllers\SupplierPricesController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,10 +28,12 @@ Route::middleware('staff')->group(function (): void {
     |
     | GET /             Paged list and search (q, archived, sort = name | -balance | last_activity, with or without -)
     | GET /{supplier}   Show
+    | GET /{supplier}/prices?variant_ids=a,b   Last prices paid, for a receipt's lines (purchases.manage or costs.view)
     |
     */
     Route::get('/', [SupplierController::class, 'index'])->name('suppliers.index');
     Route::get('{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
+    Route::get('{supplier}/prices', [SupplierPricesController::class, 'index'])->name('suppliers.prices');
     /*
     |----- Reads — END ------------------------------------------------------
     */

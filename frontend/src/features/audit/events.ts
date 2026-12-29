@@ -49,4 +49,9 @@ export const EVENTS = [
   'supplier.archived',
   'supplier.restored',
   'supplier.opening_set',
+  'receipt.created',
+  'receipt.updated',
+  'receipt.deleted',
+  'receipt.posted',
+  'receipt.voided',
 ] as const

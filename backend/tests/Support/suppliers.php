@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Modules\Auth\Models\Role;
 use App\Modules\Auth\Models\User;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Suppliers\Actions\PostSupplierEntry;
 use App\Modules\Suppliers\Enums\LedgerType;
 use App\Modules\Suppliers\Models\Supplier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 // Shared by the supplier tests. `test()->branch` is the branch requests are made from.
@@ -61,4 +63,133 @@ function expectLedgerConsistent(): void
         expect([$supplier->id => $supplier->balance])->toBe([$supplier->id => (string) ($sums[$supplier->id] ?? '0.00')])
             ->and($last ?? '0.00')->toBe($supplier->balance);
     }
+}
+
+/** @param  list<string>  $permissions */
+function receiptClerk(array $permissions = ['suppliers.view', 'purchases.manage', 'products.view']): User
+{
+    return supplierClerk($permissions);
+}
+
+/** @param  array<string, mixed>  $data */
+function receiptWrite(string $method, string $path = '', array $data = []): TestResponse
+{
+    return test()->withHeader('X-Branch-Id', test()->branch->id)
+        ->json($method, test()->tenantUrl('/api/receipts'.$path), $data);
+}
+
+function receiptGet(string $path = ''): TestResponse
+{
+    return test()->withHeader('X-Branch-Id', test()->branch->id)->getJson(test()->tenantUrl('/api/receipts'.$path));
+}
+
+/**
+ * A receipt's body: lines as [variant, quantity, unit cost].
+ *
+ * @param  list<array{0: ProductVariant, 1: int, 2: string}>  $lines
+ * @param  array<string, mixed>  $extra
+ * @return array<string, mixed>
+ */
+function receiptBody(Supplier $supplier, array $lines, array $extra = []): array
+{
+    return [
+        'supplier_id' => $supplier->id,
+        'received_on' => now('Africa/Cairo')->toDateString(),
+        'lines' => array_map(fn (array $line): array => [
+            'variant_id' => $line[0]->id, 'quantity' => $line[1], 'unit_cost' => $line[2],
+        ], $lines),
+        ...$extra,
+    ];
+}
+
+/**
+ * Saves a draft and returns its id.
+ *
+ * @param  list<array{0: ProductVariant, 1: int, 2: string}>  $lines
+ * @param  array<string, mixed>  $extra
+ */
+function draftReceipt(Supplier $supplier, array $lines, array $extra = []): string
+{
+    return receiptWrite('POST', '', receiptBody($supplier, $lines, $extra))->assertCreated()->json('data.id');
+}
+
+/**
+ * A payment recorded before any receipt took it, as Task 5's RecordPayment will: a row, and a `payment` entry.
+ */
+function unallocatedPayment(Supplier $supplier, string $amount, string $paidOn = '2027-01-01'): string
+{
+    $id = strtolower((string) Str::ulid());
+
+    DB::transaction(function () use ($supplier, $amount, $paidOn, $id): void {
+        DB::table('supplier_payments')->insert([
+            'id' => $id,
+            'branch_id' => test()->branch->id,
+            'number' => 'SP-TEST-'.substr($id, -8),
+            'supplier_id' => $supplier->id,
+            'amount' => $amount,
+            'method' => 'cash',
+            'paid_on' => $paidOn,
+            'status' => 'posted',
+            'user_id' => null,
+            'created_at' => now(),
+        ]);
+        app(PostSupplierEntry::class)->handle(
+            Supplier::lockForPosting($supplier->id),
+            LedgerType::Payment,
+            '-'.$amount,
+            CarbonImmutable::parse($paidOn),
+            test()->branch->id,
+            'supplier_payment',
+            $id,
+        );
+    });
+
+    return $id;
+}
+
+/** Every receipt's `paid` is the sum of its allocations, and no payment is allocated beyond its amount. */
+function expectAllocationsConsistent(): void
+{
+    $allocated = DB::table('supplier_payment_allocations')->groupBy('goods_receipt_id')
+        ->selectRaw('goods_receipt_id, sum(amount) as total')->pluck('total', 'goods_receipt_id');
+
+    foreach (DB::table('goods_receipts')->get(['id', 'paid', 'total']) as $receipt) {
+        expect([$receipt->id => $receipt->paid])->toBe([$receipt->id => (string) ($allocated[$receipt->id] ?? '0.00')])
+            ->and(bccomp($receipt->paid, $receipt->total, 2))->toBeLessThanOrEqual(0);
+    }
+
+    $over = DB::table('supplier_payments as p')
+        ->leftJoin('supplier_payment_allocations as a', 'a.payment_id', '=', 'p.id')
+        ->groupBy('p.id', 'p.amount')->havingRaw('coalesce(sum(a.amount), 0) > p.amount')->get(['p.id'])->count();
+
+    expect($over)->toBe(0);
+}
+
+/** Two connections to the tenant database that give up on a lock after a second. */
+function twoLedgerConnections(Closure $test): void
+{
+    $original = DB::getDefaultConnection();
+
+    foreach (['first', 'second'] as $name) {
+        config(["database.connections.{$name}" => config('database.connections.tenant')]);
+        DB::connection($name)->statement('set session innodb_lock_wait_timeout = 1');
+    }
+
+    try {
+        $test();
+    } finally {
+        DB::setDefaultConnection($original);
+
+        foreach (['first', 'second'] as $name) {
+            DB::connection($name)->rollBack(0);
+            DB::purge($name);
+        }
+    }
+}
+
+function onLedger(string $connection, Closure $work): mixed
+{
+    DB::setDefaultConnection($connection);
+
+    return $work();
 }

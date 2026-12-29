@@ -6,6 +6,7 @@ namespace App\Modules\Stock\Resources;
 
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockMovement;
+use App\Modules\Suppliers\Models\GoodsReceipt;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,7 +25,11 @@ final class MovementResource extends JsonResource
     {
         $movement = $this->resource;
         $source = $movement->getRelation('source');
-        $adjustment = $source instanceof StockAdjustment ? $source : null;
+        [$number, $date] = match (true) {
+            $source instanceof StockAdjustment => [$source->number, $source->adjusted_on->toDateString()],
+            $source instanceof GoodsReceipt => [$source->number, $source->received_on->toDateString()],
+            default => [null, null],
+        };
 
         return [
             'id' => $movement->id,
@@ -36,8 +41,8 @@ final class MovementResource extends JsonResource
             'source' => [
                 'type' => $movement->source_type,
                 'id' => $movement->source_id,
-                'number' => $adjustment?->number,
-                'date' => $adjustment?->adjusted_on->toDateString(),
+                'number' => $number,
+                'date' => $date,
             ],
             'note' => $movement->note,
             ...$this->costs($request, ['unit_cost' => $movement->unit_cost, 'avg_cost_after' => $movement->avg_cost_after]),

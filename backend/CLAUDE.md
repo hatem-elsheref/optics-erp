@@ -21,7 +21,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `meta {current_page, per_page, total, last_page, from, to}`. `total` counts under the list's filters and reach; a page
   past the last is empty with `from`/`to` null. Order ends with `id`.
 - Morph types are short keys (`user`, `role`, `branch`, `brand`, `product`, `variant`, `stock_adjustment`, `supplier`,
-  `supplier_ledger`), enforced in `AppServiceProvider`: add a model there before auditing it.
+  `supplier_ledger`, `goods_receipt`, `supplier_payment`), enforced in `AppServiceProvider`: add a model there before auditing it.
 - A bare date filter (`Y-m-d`) means that day in `Africa/Cairo`; timestamps carry `Z` or an offset. Stored in UTC.
 - Errors: `{message, errors: {field: [{code, params}]}}`. Codes: `tenant_suspended` (402), `branch_required` (422),
   `branch_unknown` (422), `branch_forbidden` (403), `account_inactive`, `limit_branches`, `limit_users`, `code_locked`,
@@ -38,7 +38,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `too_many_attempts` (429), `unauthenticated` (401),
   `branch_not_shop` (422, field `branch`), `forbidden` (403), `not_found` (404), `method_not_allowed` (405), `csrf_mismatch` (419), `too_many_requests` (429),
   `stock_insufficient` (`params.available`), `variant_archived`, `cost_required`, `date_in_future`, `invalid` (no rule name to give),
-  `opening_already_set` (field `amount`).
+  `opening_already_set` (field `amount`), `not_draft` and `already_void` (field `receipt`), `supplier_archived` (field
+  `supplier_id`).
   A failed Laravel rule is its name (`required`, `unique`, `exists`, …).
 - Sign-in is a Sanctum SPA session stored in the tenant database. Routes for signed-in people use the `staff` middleware.
 - Remember me: `POST /api/auth/login` takes `remember` (boolean, default false); lifetime `AUTH_REMEMBER_DAYS` (30). The
@@ -289,6 +290,53 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `supplier.archived {balance}`, `supplier.restored`, `supplier.opening_set {amount, occurred_on}`.
 - Timings: `tests/Perf/SuppliersPerfTest.php` (2,000 suppliers, 100,000 entries): list 3–4 ms, `-last_activity` ~50 ms,
   searches ≤ 20 ms (2026-12-29).
+
+## Goods receipts (purchases)
+- `goods_receipts` (`GoodsReceipt`, `BelongsToBranch`; status `draft` | `posted` | `void`; `paid` = sum of its
+  allocations) and `goods_receipt_lines` (`GoodsReceiptLine`, `Immutable` model: a draft's lines are replaced, and
+  `net_unit_cost` set at posting, by query-builder writes in the receipt Actions, only on a draft locked in their
+  transaction). `supplier_payments` (`SupplierPayment`, `BelongsToBranch`) and `supplier_payment_allocations` (unique
+  `payment_id, goods_receipt_id`) exist for allocation; recording and voiding payments come with Task 5.
+- Arithmetic (`Support\SpreadDiscount`): line total = quantity × unit cost to the piaster (half up), subtotal = their
+  sum, total = subtotal − discount (≤ subtotal, else `max` `params.max` on `discount`) + tax. Posting spreads the
+  discount over the lines by value (tax is no cost): cost per unit to 4 places, Σ cost × quantity = subtotal − discount;
+  the remainder goes per unit to the costed line with the fewest units (exact for a line of one; off by at most that
+  quantity × 0.00005 otherwise).
+- Actions: `SaveReceiptDraft` (new or the whole draft replaced; `supplier_archived`), `DeleteReceiptDraft`,
+  `PostReceipt` (number `GRN-<BRANCH>-<year of received_on>-…`; `MoveStock` `receipt` per line at its `net_unit_cost`;
+  `PostSupplierEntry` `receipt` +total, none for a free receipt; `supplier_variant_prices` = the line's invoiced unit
+  cost, not replaced by a receipt dated earlier than the one recorded; then `AllocatePayments`), `VoidReceipt`
+  (`receipt_void` per line at its `net_unit_cost`, `stock_insufficient` on `lines.<i>.quantity`; ledger
+  `receipt_void` −total dated today in Cairo; allocations deleted, `paid` 0, then `AllocatePayments` for the other
+  receipts). `not_draft` (edit, delete, post of a posted/void receipt; void of a draft), `already_void`; MoveStock
+  refusals on `lines.<i>.variant_id|quantity`; a receipt edited between the first read and the locks: 409 `try_again`.
+  `receipt_has_returns` arrives with supplier returns (Task 5).
+- Lock order of `PostReceipt`: the branch's `receipt` sequence → supplier (`lockForPosting`) → this receipt → products
+  and levels (`MoveStock`) → the supplier's receipts (allocations). `VoidReceipt`: supplier → receipt → stock → its
+  allocations → other receipts. A draft save/delete locks only that receipt.
+- `AllocatePayments::toReceipts(lockedSupplier, ?list<Data\Allocation> $picked)`: shop-wide; unallocated payment
+  amounts read with a locking read. Without `picked`: receipts (posted, `paid < total`, locked in id order) oldest
+  `received_on`, then number; payments oldest `paid_on`, then saving order. With `picked`: exactly those amounts,
+  funded newest payment first, `allocation_exceeds` (`params.left`) on `allocations.<i>.amount`, `exists` on
+  `allocations.<i>.receipt_id` for a receipt not posted. Payment status (`Enums\PaymentStatus::of`): nothing left →
+  `paid`, some paid → `partial`, else `unpaid`; posted receipts only.
+- API (`staff`): `GET /api/receipts` (`suppliers.view`, `X-Branch-Id`: the current branch; `all_branches=1` every
+  allowed branch; `supplier_id`, `status`, `payment_status` = comma list of unpaid|partial|paid, `q` contains in number
+  or supplier invoice no, `from`/`to` on `received_on`, `sort` = `received_on` (default `-received_on`) | `total` |
+  `created_at`, then save time and id) → `ReceiptListResource` (`lines_count`, `paid`, `left`, `payment_status`).
+  `GET /api/receipts/{id}` (`suppliers.view`, any branch, spec §15.1) → `ReceiptResource`; line `unit_cost`,
+  `line_total`, `net_unit_cost` absent without `purchases.manage` or `costs.view` (header amounts are money owed).
+  Writes (`purchases.manage`, `X-Branch-Id`, receipts of that branch only, else 404): `POST /api/receipts` (201) and
+  `PATCH /api/receipts/{id}` (the whole draft) `{supplier_id, supplier_invoice_no?, supplier_invoice_date?, received_on,
+  discount?, tax?, note?, lines[≤500]{variant_id, quantity 1–100,000, unit_cost ≤4 places}}` (dates `date_in_future`);
+  `DELETE /api/receipts/{id}` → `{data: null}`; `POST /api/receipts/{id}/post`; `POST /api/receipts/{id}/void {reason}`.
+  `GET /api/suppliers/{id}/prices?variant_ids=a,b` (`purchases.manage` or `costs.view`, ≤500 ids) → `[{variant_id,
+  last_unit_cost, last_received_on}]` for the receipt form.
+- Audit: `receipt.created|updated|deleted {supplier_id, total, lines?}`, `receipt.posted {number, supplier_id, total,
+  lines}` and `receipt.voided {number, supplier_id, total, released}` (with `amount_minor`; void `reason`). Stock
+  movements name the receipt as `source` (`goods_receipt`, number, `received_on`).
+- Timings: `tests/Perf/ReceiptsPerfTest.php` (30,000 receipts, 90,000 lines, 2 branches): list 49 ms, page 50 83 ms,
+  all branches 53 ms, unpaid+partial 60 ms, `q` 60–62 ms, others ≤ 12 ms (2026-12-29).
 
 ## Dashboard
 - One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and

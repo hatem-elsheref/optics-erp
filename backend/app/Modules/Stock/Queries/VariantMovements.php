@@ -8,6 +8,7 @@ use App\Modules\Auth\Models\User;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Stock\Models\StockAdjustment;
 use App\Modules\Stock\Models\StockMovement;
+use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Shared\Http\ApiError;
 use App\Shared\Http\PageList;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -54,6 +55,8 @@ final class VariantMovements
             $sources[$type] = match ($type) {
                 'stock_adjustment' => StockAdjustment::query()->acrossBranches()
                     ->where('branch_id', $branchId)->whereKey($ids)->get()->keyBy('id'),
+                'goods_receipt' => GoodsReceipt::query()->acrossBranches()
+                    ->where('branch_id', $branchId)->whereKey($ids)->get(['id', 'number', 'received_on'])->keyBy('id'),
                 default => collect(),
             };
         }
