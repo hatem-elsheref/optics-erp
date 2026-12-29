@@ -308,3 +308,59 @@ full frontend gate.
    Receipts carry `paid` (sum of allocations) and a computed status `unpaid` | `partial` | `paid`; a supplier return
    linked to a receipt lowers what is left on it. New view: outstanding receipts per supplier and shop-wide, oldest
    first. `goods_receipt_id` on `supplier_payments` is replaced by the allocations.
+
+## 17. Addendum for part 2b (owner, 2026-12-29)
+
+The owner asked whether stock can live in a warehouse, not only a shop, whether a location system is worth it, and
+where purchases sit. Decided: (a) a branch is a shop or a warehouse, (b) a simple shelf location per item per branch,
+(c) no full bin system, (d) transfers between branches move from V2 into 2b, since a warehouse is useless without them.
+Purchases are the goods receipts of §7.8: the menu shows **المشتريات** (receipts and supplier returns) and
+**الموردين** (suppliers, payments, statements). Everything else in this document stands.
+
+### 17.1 Shop or warehouse
+- `branches.kind` = `shop` (default; existing branches) | `warehouse`. Set on create and edit (`branches.manage`),
+  shown on the branches screen and the branch switcher.
+- A warehouse holds stock: receipts, supplier returns, adjustments, transfers, stock reads, labels. It does not record
+  prescriptions or (Phase 4) sales: those writes with a warehouse as `X-Branch-Id` are refused `branch_not_shop` (422,
+  field `branch`). Customers stay shop-wide and readable from anywhere. Lead's call: a branch may change kind; its
+  history keeps its branch.
+- The SPA hides customer/prescription actions while a warehouse is the active branch (menu items stay, reads work).
+
+### 17.2 Shelf location
+- `stock_levels.location` (string, ≤ 40, nullable), free text such as "درج 3" or "رف B2", per branch and variant.
+- `PATCH /api/stock/levels/{variant}` (`stock.adjust`, `X-Branch-Id`) `{location?, reorder_point?}`: sets the current
+  branch's shelf and reorder-point override (the override already read by §7.4 but never settable until now); creates
+  the level row at quantity 0 if missing. Never touches quantity, average cost or movements (those stay `MoveStock`'s).
+  Audited `stock.level_updated {variant, before, after}`.
+- Shown on `/stock` (column, searchable by `q`), beside each line on receipts, transfers and adjustments, and on the
+  variant's stock-by-branch tab.
+- Not a bin system: no stock per shelf, no shelf-to-shelf moves, no counts per shelf (lead's call, recorded as V2 if
+  ever needed).
+
+### 17.3 Transfers between branches
+- `stock_transfers` + `stock_transfer_lines`; number `TR-<FROM BRANCH>-<year>-000001`; `from_branch_id`,
+  `to_branch_id` (different, both active), `status` `sent` → `received` | `cancelled`, `sent_by/at`,
+  `received_by/at`, `cancelled_by/at`, `note`. Lines: `variant_id`, `quantity` (> 0), `unit_cost` (the source's average
+  at sending, 4 places). Lines immutable; the header changes only by those status steps.
+- Send (`stock.transfer`, `X-Branch-Id` = the source): takes stock out of the source at its average now
+  (`transfer_out`; `stock_insufficient` per line). In transit it belongs to neither branch's quantity; `/stock` shows
+  an "in transit" count per variant for the destination.
+- Receive (`stock.transfer`, `X-Branch-Id` = the destination): all lines in at their carried cost (`transfer_in`,
+  weighed into the destination's average). A shortage or breakage on arrival is an adjustment afterwards (lead's
+  call: no partial receipt in 2b). Archived variant or product on arrival: still received (it is already the shop's
+  stock), unlike a supplier receipt.
+- Cancel (`stock.transfer`, source branch, only while `sent`): lines go back into the source at their carried cost
+  (`transfer_cancel`).
+- Lists: `GET /api/stock/transfers?direction=out|in&status=` for the current branch; show page with lines; cost keys
+  only with `costs.view`. Audit `stock.transfer_sent|received|cancelled`. New permission `stock.transfer` (group
+  `inventory`; storekeeper gets it in new shops).
+- The movement types grow by `transfer_out`, `transfer_in`, `transfer_cancel`; `MoveStock` keeps its rules (inbound
+  weighed by its own cost; outbound at the average).
+
+### 17.4 First task of 2b: cleanup before new screens
+- Frontend: split the main bundle (1.18 MB today, the one Borshama problem we still share): vendor chunks and lazy
+  heavy pieces, so the first load is ≤ 500 KB raw; measure before and after.
+- Backend: split `GetDashboard` (415 lines) into one Query per home block, the action only assembling them; same
+  response, same query count or fewer.
+- Carried from 2a: hide edit/restore on variants of an archived product; a product picked by name whose variants are
+  still loading counts as pending (Save waits).
