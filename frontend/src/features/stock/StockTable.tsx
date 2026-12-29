@@ -62,7 +62,7 @@ export function useStockColumns(onShelf: (row: StockRow, opener: HTMLElement) =>
           <span className="block">
             <VariantLabel variant={variant} kind={product.kind} />
           </span>
-          <span dir="ltr" className="block text-xs text-muted-foreground tabular-nums">
+          <span dir="ltr" className="block text-xs whitespace-nowrap text-muted-foreground tabular-nums">
             {variant.sku}
           </span>
         </div>
