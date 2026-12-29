@@ -2,6 +2,7 @@ import { Controller, FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { OpenedInBanner } from '@/components/OpenedInBanner'
@@ -40,6 +41,12 @@ export function ReturnForm({ receipt, branchId, onRestart }: Props) {
   const linked = receipt !== null
   const linesMessage = errors.lines?.message ?? errors.lines?.root?.message
   const dirty = form.formState.isDirty || (!linked && lines.fields.length > 0)
+  usePageTitle(
+    t('purchases.returns.newTitle'),
+    receipt
+      ? [{ label: receipt.number ?? t('purchases.view.draft'), to: receiptPath(receipt) }]
+      : [{ label: t('purchases.tabs.returns'), to: `${screens.purchases.path}?view=returns` }],
+  )
 
   return (
     <FormProvider {...form}>

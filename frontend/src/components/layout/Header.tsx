@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 
 import { AlertsBell } from './AlertsBell'
-import { BranchLine } from './BranchLine'
 import { Breadcrumb } from './Breadcrumb'
 import { LanguageToggle } from './LanguageToggle'
 import { ThemeToggle } from './ThemeToggle'
@@ -13,13 +12,10 @@ import { UserMenu } from './UserMenu'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
 
-type HeaderProps = {
-  /** No sidebar (phone and tablet): the active branch goes on a line under the title. */
-  compact?: boolean
-  onOpenPalette: () => void
-}
+type HeaderProps = { onOpenPalette: () => void }
 
-export function Header({ compact = false, onOpenPalette }: HeaderProps) {
+/** The bar over every screen: where you are, search, alerts and the person. The branch is in the sidebar or "more". */
+export function Header({ onOpenPalette }: HeaderProps) {
   const { t } = useTranslation()
 
   return (
@@ -27,9 +23,8 @@ export function Header({ compact = false, onOpenPalette }: HeaderProps) {
       data-app-header
       className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-5 lg:px-7"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-none md:basis-56 xl:basis-72">
+      <div className="flex min-w-0 flex-1 md:flex-none md:basis-56 lg:basis-72 xl:basis-96">
         <Breadcrumb />
-        {compact && <BranchLine />}
       </div>
 
       <div className="hidden min-w-0 flex-1 justify-center md:flex">

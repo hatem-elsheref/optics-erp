@@ -14,7 +14,7 @@ import { useNavEnd, usePrimaryScreens } from './useScreens'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
-/** "More" on a phone: the screens the bar has no room for, the branch, theme, language and sign-out. */
+/** "More" on a phone or tablet: the active branch first, the screens the bar has no room for, theme, language, sign-out. */
 export function MoreSheet({ open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const { rest } = usePrimaryScreens()
@@ -33,6 +33,7 @@ export function MoreSheet({ open, onOpenChange }: Props) {
       >
         <span aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-border" />
         <SheetTitle className="sr-only">{t('shell.more')}</SheetTitle>
+        <BranchSwitcher />
         <nav aria-label={t('shell.more')}>
           <ul className="grid grid-cols-3 gap-2.5">
             {rest.map(({ path, label, icon: Icon }) => (
@@ -55,7 +56,6 @@ export function MoreSheet({ open, onOpenChange }: Props) {
             ))}
           </ul>
         </nav>
-        <BranchSwitcher />
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={toggleTheme}>
             {light ? <MoonIcon aria-hidden /> : <SunIcon aria-hidden />}

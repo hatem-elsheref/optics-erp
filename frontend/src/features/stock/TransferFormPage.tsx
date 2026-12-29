@@ -2,6 +2,7 @@ import { FormProvider } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { OpenedInBanner } from '@/components/OpenedInBanner'
 import { ScanLineEntry } from '@/components/ScanLineEntry'
@@ -36,6 +37,7 @@ function TransferForm({ branchId, onRestart }: { branchId: string; onRestart: ()
   const linesMessage = errors.lines?.message ?? errors.lines?.root?.message
   const name = me.branches.find((branch) => branch.id === branchId)?.name ?? ''
   const dirty = form.formState.isDirty || lines.fields.length > 0
+  usePageTitle(t('transfers.form.title'))
 
   return (
     <FormProvider {...form}>

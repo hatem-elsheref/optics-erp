@@ -64,7 +64,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <SuspendedBanner />
         <OfflineBanner />
-        <Header compact={!desktop} onOpenPalette={() => setPaletteOpen(true)} />
+        <Header onOpenPalette={() => setPaletteOpen(true)} />
         <main
           id="main"
           tabIndex={-1}

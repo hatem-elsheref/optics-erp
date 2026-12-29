@@ -190,7 +190,9 @@ describe('settings on a phone', () => {
     await user.click(list.getByRole('link', { name: new RegExp(ar.settings.nav.sidebar) }))
 
     expect(await group(ar.settings.sideLook.title)).toBeTruthy()
-    await user.click(screen.getByRole('link', { name: ar.settings.back }))
+    const crumbs = within(screen.getByRole('navigation', { name: ar.shell.breadcrumb }))
+    expect(crumbs.getByText(ar.settings.nav.sidebar).closest('li')?.getAttribute('aria-current')).toBe('page')
+    await user.click(crumbs.getByRole('link', { name: ar.nav.settings }))
     expect(screen.getByTestId('path').textContent).toBe('/settings')
   })
 })

@@ -1,10 +1,10 @@
-import { ArrowRightIcon, CloudOffIcon, HistoryIcon, LayoutGridIcon, UserRoundXIcon } from 'lucide-react'
+import { CloudOffIcon, HistoryIcon, LayoutGridIcon, UserRoundXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { screens } from '@/components/layout/screens'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
@@ -18,18 +18,6 @@ import { UserHeader } from './UserHeader'
 import { UserOverview } from './UserOverview'
 import { useUserDialogs } from './useUserDialogs'
 
-function Back() {
-  const { t } = useTranslation()
-  return (
-    <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-      <Link to={screens.users.path}>
-        <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-        {t('users.back')}
-      </Link>
-    </Button>
-  )
-}
-
 /** One staff member: who they are, how they sign in, where they work, and what was done to the account. */
 export function UserDetailPage() {
   const { t } = useTranslation()
@@ -42,12 +30,12 @@ export function UserDetailPage() {
   const canSeeActivity = can('audit.view')
   const tab = canSeeActivity && params.get('tab') === 'activity' ? 'activity' : 'overview'
   const user = query.data
+  usePageTitle(user?.name)
 
   if (!user) {
     const missing = query.error instanceof ApiError && query.error.status === 404
     return (
       <div className="flex flex-col gap-5">
-        <Back />
         {query.isError ? (
           <EmptyState
             tone={missing ? 'neutral' : 'danger'}
@@ -74,7 +62,6 @@ export function UserDetailPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Back />
       <UserHeader user={user} act={act} busy={busy} />
       <PendingRequestBanner user={user} />
       <Tabs

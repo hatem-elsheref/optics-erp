@@ -45,6 +45,19 @@ describe('a product page', () => {
     expect(screen.queryByRole('button', { name: ar.catalog.archive })).toBeNull()
   })
 
+  it('has no back button: the breadcrumb leads to the products and names this one', async () => {
+    const { user, router } = open()
+    await screen.findByRole('heading', { level: 1, name: product.name })
+
+    const crumbs = within(screen.getByRole('navigation', { name: ar.shell.breadcrumb }))
+    expect(crumbs.getByText(product.name).closest('li')?.getAttribute('aria-current')).toBe('page')
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: ar.nav.products })).toBeNull()
+
+    server.use(http.get(url('/api/products'), () => paged([])))
+    await user.click(crumbs.getByRole('link', { name: ar.nav.products }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/products'))
+  })
+
   it('asks for the product as the active branch stocks it', async () => {
     let branch: string | null = null
     server.use(

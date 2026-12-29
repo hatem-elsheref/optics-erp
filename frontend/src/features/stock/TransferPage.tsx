@@ -1,11 +1,10 @@
-import { ArrowLeftIcon, ArrowRightIcon, CloudOffIcon, FileXIcon } from 'lucide-react'
+import { ArrowLeftIcon, CloudOffIcon, FileXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { screens } from '@/components/layout/screens'
-import { Button } from '@/components/ui/button'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { RowsSkeleton } from '@/components/ui/skeleton'
@@ -25,16 +24,11 @@ export function TransferPage() {
   const { t } = useTranslation()
   const query = useTransfer(id)
   const transfer = query.data
+  usePageTitle(transfer?.number)
   const missing = query.error instanceof ApiError && query.error.status === 404
 
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={screens.transfers.path}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('nav.transfers')}
-        </Link>
-      </Button>
       {!transfer && query.isError && (
         <EmptyState
           tone={missing ? 'neutral' : 'danger'}

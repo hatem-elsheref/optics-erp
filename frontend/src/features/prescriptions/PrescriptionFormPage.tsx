@@ -1,17 +1,12 @@
-import {
-  ArrowRightIcon,
-  ArchiveIcon,
-  CloudOffIcon,
-  FileQuestionIcon,
-  FileCheck2Icon,
-  WarehouseIcon,
-} from 'lucide-react'
+import { ArchiveIcon, CloudOffIcon, FileQuestionIcon, FileCheck2Icon, WarehouseIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
+import { usePageTitle } from '@/components/layout/pageTitle'
+import { screens } from '@/components/layout/screens'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
@@ -23,27 +18,8 @@ import type { CustomerBrief, Prescription } from './api'
 import { useCustomerBrief, usePrescription } from './hooks'
 import { PrescriptionForm } from './PrescriptionForm'
 
-function Back({ customerId }: { customerId: string | undefined }) {
-  const { t } = useTranslation()
-  if (!customerId) return null
-  return (
-    <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-      <Link to={`/customers/${customerId}?tab=prescriptions`}>
-        <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-        {t('prescriptions.form.back')}
-      </Link>
-    </Button>
-  )
-}
-
 /** Loading, missing or failed, before there is anything to fill. */
-function Waiting({
-  queries,
-  customerId,
-}: {
-  queries: { error: unknown; isError: boolean; refetch: () => unknown }[]
-  customerId?: string
-}) {
+function Waiting({ queries }: { queries: { error: unknown; isError: boolean; refetch: () => unknown }[] }) {
   const { t } = useTranslation()
   const failed = queries.find((query) => query.isError)
   let body: ReactNode = (
@@ -70,13 +46,12 @@ function Waiting({
       />
     )
   }
-  return (
-    <div className="flex flex-col gap-5">
-      <Back customerId={customerId} />
-      {body}
-    </div>
-  )
+  return <div className="flex flex-col gap-5">{body}</div>
 }
+
+/** The trail's step back to the customer, once their name is here. */
+const toCustomer = (customer: CustomerBrief | undefined) =>
+  customer ? [{ label: customer.name, to: `${screens.customers.path}/${customer.id}` }] : []
 
 /**
  * The form, once there is a shop to record it in. While the active branch is a warehouse it says so and follows the
@@ -93,7 +68,6 @@ function InShop({ customer, original }: { customer: CustomerBrief; original: Pre
     if (kind === 'shop') setOpened({ branchId: active })
     return (
       <div className="flex flex-col gap-5">
-        <Back customerId={customer.id} />
         <EmptyState icon={WarehouseIcon} title={t('errors.branch_not_shop')} />
       </div>
     )
@@ -117,11 +91,11 @@ export function NewPrescriptionPage() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
   const customer = useCustomerBrief(id)
-  if (!customer.data) return <Waiting queries={[customer]} customerId={id} />
+  usePageTitle(t('prescriptions.form.titleNew'), toCustomer(customer.data))
+  if (!customer.data) return <Waiting queries={[customer]} />
   if (customer.data.archived_at) {
     return (
       <div className="flex flex-col gap-5">
-        <Back customerId={id} />
         <EmptyState
           icon={ArchiveIcon}
           title={t('prescriptions.form.titleNew')}
@@ -139,14 +113,15 @@ export function CorrectPrescriptionPage() {
   const { id = '' } = useParams()
   const original = usePrescription(id)
   const customer = useCustomerBrief(original.data?.customer_id)
-  if (!original.data || !customer.data) {
-    return <Waiting queries={[original, customer]} customerId={original.data?.customer_id} />
-  }
+  usePageTitle(
+    original.data && t('prescriptions.form.titleCorrect', { number: `\u2068${original.data.number}\u2069` }),
+    [{ label: t('nav.customers'), to: screens.customers.path }, ...toCustomer(customer.data)],
+  )
+  if (!original.data || !customer.data) return <Waiting queries={[original, customer]} />
   const correction = original.data.corrected_by
   if (correction) {
     return (
       <div className="flex flex-col gap-5">
-        <Back customerId={original.data.customer_id} />
         <EmptyState
           icon={FileCheck2Icon}
           title={t('errors.already_corrected')}

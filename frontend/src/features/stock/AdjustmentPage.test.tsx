@@ -81,7 +81,7 @@ describe('the adjustment page', () => {
         },
       },
     ])
-    expect(await screen.findByText(saved.number, { exact: false })).toBeTruthy()
+    expect(await within(screen.getByRole('main')).findByText(saved.number, { exact: false })).toBeTruthy()
   })
 
   it("shows the current branch's shelf beside a scanned line", async () => {

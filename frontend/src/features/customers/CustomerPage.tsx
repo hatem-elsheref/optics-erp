@@ -1,5 +1,4 @@
 import {
-  ArrowRightIcon,
   CloudOffIcon,
   FolderOpenIcon,
   GlassesIcon,
@@ -10,11 +9,11 @@ import {
 } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { screens } from '@/components/layout/screens'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
@@ -34,18 +33,6 @@ import { useCustomer, useSetCustomerArchived } from './hooks'
 
 const TABS = ['overview', 'family', 'prescriptions', 'attachments', 'activity'] as const
 type Tab = (typeof TABS)[number]
-
-function Back() {
-  const { t } = useTranslation()
-  return (
-    <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-      <Link to={screens.customers.path}>
-        <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-        {t('customers.page.back')}
-      </Link>
-    </Button>
-  )
-}
 
 type Props = {
   /**
@@ -71,12 +58,12 @@ export function CustomerPage({ prescriptions: Prescriptions }: Props) {
   const asked = params.get('tab') as Tab | null
   const tab: Tab = asked && TABS.includes(asked) && (asked !== 'activity' || canSeeActivity) ? asked : 'overview'
   const customer = query.data
+  usePageTitle(customer?.name)
 
   if (!customer) {
     const missing = query.error instanceof ApiError && query.error.status === 404
     return (
       <div className="flex flex-col gap-5">
-        <Back />
         {query.isError ? (
           <EmptyState
             tone={missing ? 'neutral' : 'danger'}
@@ -118,7 +105,6 @@ export function CustomerPage({ prescriptions: Prescriptions }: Props) {
 
   return (
     <div className="flex flex-col gap-5">
-      <Back />
       <CustomerHeader customer={customer} act={act} busy={archive.isPending} />
       {customer.archived_at && (
         <p className="rounded-xl border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">

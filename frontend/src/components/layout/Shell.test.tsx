@@ -153,8 +153,9 @@ describe('header', () => {
     server.use(http.get(url('/api/audit-events'), () => paged([])))
 
     const crumbs = within(await screen.findByRole('navigation', { name: ar.shell.breadcrumb }))
-    expect(crumbs.getByText(ar.nav.audit).getAttribute('aria-current')).toBe('page')
-    expect(crumbs.getByText('محل')).toBeTruthy()
+    expect(crumbs.getByText(ar.nav.audit).closest('li')?.getAttribute('aria-current')).toBe('page')
+    expect(crumbs.queryByRole('link', { name: ar.nav.audit })).toBeNull()
+    expect(crumbs.getByRole('link', { name: 'محل' }).getAttribute('href')).toBe('/')
   })
 
   it('switches to the light theme and back, and remembers it', async () => {
@@ -246,28 +247,36 @@ describe('phone shell', () => {
     expect(sheet.getByRole('button', { name: ar.auth.signOut })).toBeTruthy()
   })
 
-  it('shows the active branch under the title and switches it there', async () => {
+  it('keeps the branch out of the header: it is the first thing in "more", and switches there', async () => {
     phone()
     signedIn()
     const { user } = app()
 
     const header = within(await screen.findByRole('banner'))
-    await user.click(header.getByRole('combobox', { name: ar.shell.branch }))
+    expect(header.queryByRole('combobox', { name: ar.shell.branch })).toBeNull()
+    expect(header.queryByText('المعادي')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: ar.shell.more }))
+    const sheet = within(await screen.findByRole('dialog'))
+    const branch = sheet.getByRole('combobox', { name: ar.shell.branch })
+    // Before the screens: the first control of the sheet.
+    expect(
+      branch.compareDocumentPosition(sheet.getAllByRole('link')[0]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await user.click(branch)
     await user.click(await screen.findByRole('option', { name: 'مدينة نصر' }))
 
-    await waitFor(() =>
-      expect(header.getByRole('combobox', { name: ar.shell.branch }).textContent).toContain('مدينة نصر'),
-    )
-    expect(localStorage.getItem('optics.branch.u1')).toBe('b2')
+    await waitFor(() => expect(localStorage.getItem('optics.branch.u1')).toBe('b2'))
   })
 
-  it('shows the one branch of a single-branch person as plain text', async () => {
+  it('shows the one branch of a single-branch person in "more", not in the header', async () => {
     phone()
     signedIn(makeMe({ branches: [maadi] }))
-    app()
+    const { user } = app()
 
     const header = within(await screen.findByRole('banner'))
-    expect(await header.findByText('المعادي')).toBeTruthy()
-    expect(header.queryByRole('combobox')).toBeNull()
+    expect(header.queryByText('المعادي')).toBeNull()
+    await user.click(screen.getByRole('button', { name: ar.shell.more }))
+    expect(within(await screen.findByRole('dialog')).getByText('المعادي')).toBeTruthy()
   })
 })

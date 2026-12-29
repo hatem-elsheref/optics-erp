@@ -21,6 +21,17 @@ describe('a receipt', () => {
     server.use(csrf())
   })
 
+  it('has no back button: the breadcrumb leads to the purchases and names the receipt by its number', async () => {
+    open()
+    await heading()
+
+    const crumbs = within(screen.getByRole('navigation', { name: ar.shell.breadcrumb }))
+    const current = crumbs.getByText('GRN-MAA-2026-000001').closest('li')
+    expect(current?.getAttribute('aria-current')).toBe('page')
+    expect(crumbs.getByRole('link', { name: ar.nav.purchases }).getAttribute('href')).toBe('/purchases')
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: ar.nav.purchases })).toBeNull()
+  })
+
   it('shows its lines with costs, and prints a label per unit received', async () => {
     const { user, router } = open()
     await heading()

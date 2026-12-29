@@ -86,7 +86,7 @@ export function BranchSwitcher({ collapsed = false }: { collapsed?: boolean }) {
 type Side = 'top' | 'right' | 'bottom' | 'left'
 
 /** The branches to pick from, in a panel as wide as its trigger. Shared by the card and the phone header line. */
-export function BranchOptions({ side, align }: { side: Side; align?: 'start' | 'center' | 'end' }) {
+function BranchOptions({ side, align }: { side: Side; align?: 'start' | 'center' | 'end' }) {
   const { me } = useAuth()
   return (
     <SelectPrimitive.Portal>

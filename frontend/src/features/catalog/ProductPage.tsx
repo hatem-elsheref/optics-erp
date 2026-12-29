@@ -1,10 +1,10 @@
-import { ArrowRightIcon, CloudOffIcon, PackageXIcon } from 'lucide-react'
+import { CloudOffIcon, PackageXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { screens } from '@/components/layout/screens'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
@@ -20,18 +20,6 @@ import { VariantsTable } from './VariantsTable'
 const TABS = ['overview', 'variants', 'stock', 'movements'] as const
 type Tab = (typeof TABS)[number]
 
-function Back() {
-  const { t } = useTranslation()
-  return (
-    <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-      <Link to={screens.products.path}>
-        <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-        {t('nav.products')}
-      </Link>
-    </Button>
-  )
-}
-
 /** A product: what it is, its variants and their stock. Tab in the URL; a lens ordered from the lab has no stock. */
 export function ProductPage() {
   const { t } = useTranslation()
@@ -39,12 +27,12 @@ export function ProductPage() {
   const query = useProduct(id)
   const [params, setParams] = useSearchParams()
   const product = query.data
+  usePageTitle(product?.name)
 
   if (!product) {
     const missing = query.error instanceof ApiError && query.error.status === 404
     return (
       <div className="flex flex-col gap-5">
-        <Back />
         {query.isError ? (
           <EmptyState
             tone={missing ? 'neutral' : 'danger'}
@@ -75,7 +63,6 @@ export function ProductPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Back />
       <ProductHeader product={product} />
       <Tabs
         value={tab}

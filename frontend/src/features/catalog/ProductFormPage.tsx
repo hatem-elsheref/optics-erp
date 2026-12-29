@@ -1,11 +1,10 @@
-import { ArrowRightIcon, CloudOffIcon, PackageXIcon } from 'lucide-react'
+import { CloudOffIcon, PackageXIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { screens } from '@/components/layout/screens'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CardSkeleton, RowsSkeleton } from '@/components/ui/skeleton'
@@ -37,12 +36,6 @@ function Edit({ id }: { id: string }) {
   const missing = query.error instanceof ApiError && query.error.status === 404
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={screens.products.path}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('nav.products')}
-        </Link>
-      </Button>
       {query.isError ? (
         <EmptyState
           tone={missing ? 'neutral' : 'danger'}

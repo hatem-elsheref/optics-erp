@@ -3,6 +3,7 @@ import { FormProvider, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { OpenedInBanner } from '@/components/OpenedInBanner'
@@ -47,6 +48,10 @@ export function ReceiptForm({ draft, branchId, onRestart }: Props) {
   const scanFirst = supplierId === ''
   const dirty = lines.fields.length > 0 || form.formState.isDirty
   const branchName = me.branches.find((branch) => branch.id === branchId)?.name ?? ''
+  usePageTitle(
+    t(draft ? 'purchases.form.editTitle' : 'purchases.form.newTitle'),
+    draft ? [{ label: draft.number ?? t('purchases.view.draft'), to: receiptPath(draft) }] : [],
+  )
 
   return (
     <FormProvider {...form}>

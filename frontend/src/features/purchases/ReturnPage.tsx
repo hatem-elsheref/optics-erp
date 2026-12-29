@@ -1,12 +1,12 @@
-import { ArrowRightIcon, CloudOffIcon, FileXIcon } from 'lucide-react'
+import { CloudOffIcon, FileXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
 import { Money } from '@/components/Money'
-import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { RowsSkeleton } from '@/components/ui/skeleton'
@@ -25,15 +25,12 @@ export function ReturnPage() {
   const { t } = useTranslation()
   const query = useReturn(id)
   const missing = query.error instanceof ApiError && query.error.status === 404
+  usePageTitle(query.data?.number, [
+    { label: t('purchases.tabs.returns'), to: `${screens.purchases.path}?view=returns` },
+  ])
 
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={`${screens.purchases.path}?view=returns`}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('purchases.tabs.returns')}
-        </Link>
-      </Button>
       {query.data && <ReturnView value={query.data} />}
       {!query.data && query.isError && (
         <EmptyState

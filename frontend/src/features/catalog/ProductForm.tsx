@@ -2,6 +2,7 @@ import { FormProvider, useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { Button } from '@/components/ui/button'
@@ -76,6 +77,10 @@ export function ProductForm({ product, barcode }: { product: Product | null; bar
   const { form, submit, busy, savedId, saved } = useProductForm(product, barcode)
   const kind = useWatch({ control: form.control, name: 'kind' })
   const locked = (product?.variants.length ?? 0) > 0
+  usePageTitle(
+    t(product ? 'catalog.form.titleEdit' : 'catalog.form.titleNew'),
+    product ? [{ label: product.name, to: productPath(product) }] : [],
+  )
 
   return (
     <FormProvider {...form}>

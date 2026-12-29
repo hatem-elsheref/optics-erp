@@ -1,4 +1,4 @@
-import { ArrowLeftRightIcon, ArrowRightIcon, SendIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, SendIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
@@ -47,12 +47,6 @@ export function TransfersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={screens.stock.path}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('nav.stock')}
-        </Link>
-      </Button>
       <PageHeader
         title={t('nav.transfers')}
         description={t('transfers.description', { branch: activeBranch?.name ?? '' })}

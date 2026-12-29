@@ -1,9 +1,10 @@
-import { ArrowRightIcon, HistoryIcon, PlusIcon } from 'lucide-react'
+import { HistoryIcon, PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { useColumns } from '@/components/data/columns'
 import { DataTable } from '@/components/data/DataTable'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
 import { ListPager, ListStatus } from '@/components/ListStatus'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ export function AdjustmentsPage() {
   const params = useListParams<never>([])
   const list = useAdjustments(params.request)
   const rows = list.data?.data
+  usePageTitle(t('adjustment.list'))
   const columns = useColumns('adjustments', useAdjustmentColumns(), rows ?? [], rowId)
 
   const adjust = can('stock.adjust') && (
@@ -40,12 +42,6 @@ export function AdjustmentsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={screens.stock.path}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('nav.stock')}
-        </Link>
-      </Button>
       <PageHeader
         title={t('adjustment.list')}
         description={t('adjustment.listDescription', { branch: activeBranch?.name ?? '' })}

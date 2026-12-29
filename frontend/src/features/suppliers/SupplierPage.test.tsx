@@ -40,6 +40,17 @@ afterEach(() => {
 })
 
 describe('supplier page', () => {
+  it('has no back button: the breadcrumb leads to the suppliers and names this one', async () => {
+    outstandingAre([], '0.00')
+    open()
+
+    const crumbs = within(await screen.findByRole('navigation', { name: ar.shell.breadcrumb }))
+    const name = supplierOf().name
+    expect((await crumbs.findByText(name)).closest('li')?.getAttribute('aria-current')).toBe('page')
+    expect(crumbs.getByRole('link', { name: ar.nav.suppliers }).getAttribute('href')).toBe('/suppliers')
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: ar.nav.suppliers })).toBeNull()
+  })
+
   it('claims no meaning for a balance that is not a number: "—", never "settled"', async () => {
     showSupplier(supplierOf({ balance: 'n/a' }))
     outstandingAre([], '0.00')

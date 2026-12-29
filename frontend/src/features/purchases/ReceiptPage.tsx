@@ -1,12 +1,11 @@
-import { ArrowRightIcon, CloudOffIcon, FileXIcon } from 'lucide-react'
+import { CloudOffIcon, FileXIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
-import { screens } from '@/components/layout/screens'
-import { Button } from '@/components/ui/button'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { RowsSkeleton } from '@/components/ui/skeleton'
@@ -27,16 +26,11 @@ export function ReceiptPage() {
   const { t } = useTranslation()
   const query = useReceipt(id)
   const receipt = query.data
+  usePageTitle(receipt ? (receipt.number ?? t('purchases.view.draft')) : undefined)
   const missing = query.error instanceof ApiError && query.error.status === 404
 
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={screens.purchases.path}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('nav.purchases')}
-        </Link>
-      </Button>
       {!receipt && query.isError && (
         <EmptyState
           tone={missing ? 'neutral' : 'danger'}

@@ -42,7 +42,6 @@
   "settled": "Nothing owed",
   "never": "No activity yet",
   "page": {
-    "back": "Suppliers",
     "notFound": "This supplier does not exist",
     "notFoundHint": "An old link perhaps. Go back to the suppliers list.",
     "archivedNote": "This supplier is archived: not offered for new purchases, but you can still pay them and return goods.",

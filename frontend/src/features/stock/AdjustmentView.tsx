@@ -1,11 +1,11 @@
-import { ArrowRightIcon, CloudOffIcon, FileXIcon } from 'lucide-react'
+import { CloudOffIcon, FileXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { errorMessage } from '@/api/errors'
 import { ApiError } from '@/api/http'
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
-import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { RowsSkeleton } from '@/components/ui/skeleton'
@@ -23,18 +23,13 @@ export function AdjustmentView({ id }: { id: string }) {
   const { t, i18n } = useTranslation()
   const query = useAdjustment(id)
   const adjustment = query.data
+  usePageTitle(adjustment?.number, [{ label: t('adjustment.list'), to: `${screens.stock.path}/adjustments` }])
   const missing = query.error instanceof ApiError && query.error.status === 404
   // Cost keys are absent without `costs.view`, and null on a line going out.
   const costed = adjustment?.lines.some((line) => line.unit_cost != null) ?? false
 
   return (
     <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="self-start ps-2">
-        <Link to={`${screens.stock.path}/adjustments`}>
-          <ArrowRightIcon aria-hidden className="ltr:rotate-180" />
-          {t('adjustment.list')}
-        </Link>
-      </Button>
       {!adjustment && query.isError && (
         <EmptyState
           tone={missing ? 'neutral' : 'danger'}

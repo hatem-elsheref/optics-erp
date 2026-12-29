@@ -3,6 +3,7 @@ import { FormProvider, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { usePageTitle } from '@/components/layout/pageTitle'
 import { screens } from '@/components/layout/screens'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { OpenedInBanner } from '@/components/OpenedInBanner'
@@ -42,6 +43,7 @@ export function AdjustmentForm({ branchId, onRestart }: { branchId: string; onRe
   const total = totalOf(reason, values, seesCosts)
   const linesError = form.formState.errors.lines
   const message = linesError?.message ?? linesError?.root?.message
+  usePageTitle(t('adjustment.title'), [{ label: t('adjustment.list'), to: `${screens.stock.path}/adjustments` }])
 
   return (
     <FormProvider {...form}>

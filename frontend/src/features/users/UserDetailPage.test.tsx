@@ -72,7 +72,10 @@ describe('a staff member', () => {
     expect(within(overview).getByText(nasrCity.name)).toBeTruthy()
     expect(screen.getByText(ar.permissions.audit.view)).toBeTruthy()
     expect(screen.getByText(ar.users.never)).toBeTruthy()
-    expect(screen.getByRole('link', { name: ar.users.back }).getAttribute('href')).toBe('/users')
+    // No back button: the breadcrumb leads back to the list and names the person.
+    const crumbs = within(screen.getByRole('navigation', { name: ar.shell.breadcrumb }))
+    expect(crumbs.getByRole('link', { name: ar.nav.users }).getAttribute('href')).toBe('/users')
+    expect(crumbs.getByText(sara.name).closest('li')?.getAttribute('aria-current')).toBe('page')
   })
 
   it('offers edit, reset and deactivate, and edits in the sheet', async () => {
