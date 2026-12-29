@@ -15,6 +15,7 @@ import { renderApp } from './render'
 import { rowAction } from './rowMenu'
 import { paged } from './paged'
 import { server, url } from './server'
+import { buyerMe, listSuppliers, outstandingAre, showSupplier, supplierOf } from './suppliers'
 
 /** Every text field on screen that has no placeholder (colour pickers, checkboxes and the like do not count). */
 function bare(root: HTMLElement = document.body): string[] {
@@ -118,5 +119,20 @@ describe('placeholders', () => {
     await user.click(screen.getByRole('radio', { name: ar.prescriptions.form.pdMono }))
     await user.click(screen.getByRole('tab', { name: ar.prescriptions.kinds.contact }))
     expect(bare()).toEqual([])
+  })
+
+  it('show on the supplier form and the opening balance', async () => {
+    signedIn(buyerMe())
+    listSuppliers()
+    const list = renderApp(<AppRoutes />, { route: '/suppliers' })
+    await list.user.click(await screen.findByRole('button', { name: ar.suppliers.add }))
+    expect(bare(await screen.findByRole('dialog'))).toEqual([])
+    list.unmount()
+
+    showSupplier(supplierOf())
+    outstandingAre([])
+    const page = renderApp(<AppRoutes />, { route: '/suppliers/s1' })
+    await page.user.click(await screen.findByRole('button', { name: ar.suppliers.overview.opening }))
+    expect(bare(await screen.findByRole('dialog'))).toEqual([])
   })
 })

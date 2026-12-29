@@ -33,6 +33,18 @@ export const queryKeys = {
   prescriptions: domain('prescriptions'),
   /** Products and brands, shop-wide. What a branch holds of them is under `branchDomain('stock')`. */
   catalog: domain('catalog'),
+  /**
+   * Suppliers, shop-wide: `list`, `detail(id)`, and a supplier's account (`account(id, 'statement', params)`: statement,
+   * purchases, prices, outstanding receipts). `all()` after any write that moves a balance.
+   */
+  suppliers: {
+    ...domain('suppliers'),
+    account: (id: string, part: string, params: Record<string, unknown> = {}) =>
+      [...root(), 'suppliers', 'account', id, part, params] as const,
+  },
+  /** Supplier payments and returns, shop-wide lists (`list({ supplier_id, … })`). */
+  supplierPayments: domain('supplier-payments'),
+  supplierReturns: domain('supplier-returns'),
   /** The home screen's summary, always shop-wide (asked without a branch). */
   dashboard: () => [...root(), 'dashboard'] as const,
   /** Matches a branch domain's keys in every branch, for a write that changes all of them (a product's). */

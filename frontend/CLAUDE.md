@@ -201,6 +201,20 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   scan, so the parent adds a line or one more to it. `onPending(true)` while scans are still being looked up or a picked
   product's variants are loading: the document's Save waits (busy, `aria-disabled` and a guard), and a press on it
   does not take the focus, which would drop the pick. Supplier receipts reuse it.
+- Suppliers (`src/features/suppliers`, `suppliers.view`): `/suppliers` (balance column: what the shop owes, `−` a
+  credit; sort `-balance` "owed most"; archive confirmed with what is still owed, Undo toast) and `/suppliers/:id`
+  (header, `?tab=` overview / statement / purchases / payments / returns / prices; the prices tab and every cost column
+  only with `purchases.manage` or `costs.view` — `useSeesCosts`, `format.ts`). The statement draws "brought forward" on
+  its first page and the closing balance on its last; on a phone debit/credit fold into one signed column. Print is the
+  shown page under an A4 `@page` inside the shell's print view (`[data-print='hide']`); the whole period is the CSV
+  (`ExportButton`). `OpeningBalanceDialog` (signed, once: hidden once `opening_balance_set`; `opening_already_set`
+  lands under the amount). `PaymentDialog` (FormSheet): amount starts at the balance, cheque asks number + due date,
+  allocation `auto` (no key) / `pick` (one row per open receipt from `useAllOutstanding`; only filled rows are sent) /
+  `advance` (`allocations: []`); the server's `allocations.<i>.*` count the sent picks and `onPaymentFields` maps
+  them back to the form row, `allocations` to `picks`. No idempotency key: the busy guard stops a second press. A
+  receipt with `returned ≥ total` shows "returned", never "paid" (`receiptState`, `@/lib/suppliers`). Payment void
+  (⋮, reason) only for a posted payment of the active branch. A payment invalidates `suppliers`, `supplier-payments`
+  and every branch's `receipts` keys. `@/lib/suppliers` has the types and `useAllSuppliers()` for pickers.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,

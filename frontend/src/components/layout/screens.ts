@@ -7,6 +7,7 @@ import {
   PackageIcon,
   SettingsIcon,
   ShieldIcon,
+  TruckIcon,
   UserIcon,
   UsersIcon,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ export const screens = {
   customers: { path: '/customers', label: 'nav.customers', icon: ContactRoundIcon, permission: 'customers.view' },
   products: { path: '/products', label: 'nav.products', icon: PackageIcon, permission: 'products.view' },
   stock: { path: '/stock', label: 'nav.stock', icon: BoxesIcon, permission: 'products.view' },
+  suppliers: { path: '/suppliers', label: 'nav.suppliers', icon: TruckIcon, permission: 'suppliers.view' },
   branches: { path: '/branches', label: 'nav.branches', icon: BuildingIcon, permission: 'branches.manage' },
   roles: { path: '/roles', label: 'nav.roles', icon: ShieldIcon, permission: ['roles.manage', 'users.manage'] },
   users: { path: '/users', label: 'nav.users', icon: UsersIcon, permission: 'users.manage' },

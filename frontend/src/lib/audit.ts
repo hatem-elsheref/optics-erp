@@ -55,9 +55,13 @@ export function subjectText(event: Pick<AuditEvent, 'event' | 'subject_label' | 
   return roleLabel({ slug: slugIn(event.data), name: event.subject_label }, t)
 }
 
-/** The page of what an event is about, where one exists (a product's). */
-export const subjectPath = (event: Pick<AuditEvent, 'subject_type' | 'subject_id'>) =>
-  event.subject_type === 'product' && event.subject_id ? `/products/${event.subject_id}` : null
+/** The page of what an event is about, where one exists (a product's, a supplier's). */
+const SUBJECT_PATHS: Record<string, string> = { product: '/products', supplier: '/suppliers' }
+
+export const subjectPath = (event: Pick<AuditEvent, 'subject_type' | 'subject_id'>) => {
+  const base = event.subject_type ? SUBJECT_PATHS[event.subject_type] : undefined
+  return base && event.subject_id ? `${base}/${event.subject_id}` : null
+}
 
 /**
  * A role name recorded in an event's data (`role` of a person, or `name` of a role event), named as `roleLabel`

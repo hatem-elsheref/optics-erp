@@ -23,6 +23,7 @@ const CODED: Record<string, string> = {
   replacement: 'catalog.replacements',
   reason: 'audit.values.reason',
   barcode_source: 'audit.values.barcode_source',
+  method: 'suppliers.payments.methods',
 }
 
 type Names = { t: TFunction; language: string; branches: Map<string, string> }
