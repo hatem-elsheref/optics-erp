@@ -46,15 +46,17 @@ it('voids: stock and balance back, with the reason, audited', function () {
         ->assertJsonPath('data.payment_status', null)
         ->assertJsonPath('data.number', 'GRN-MAADI-2027-000001');
 
-    // Back to the old average, give or take the last place of the averages' rounding.
+    // The value taken out is exactly what came in; the average itself rounds at each move (4 places, MoveStock).
     expect(levelAt($this->branch, $this->a)->quantity)->toBe(2)
-        ->and(levelAt($this->branch, $this->a)->avg_cost)->toBeIn(['9.9999', '10.0000', '10.0001'])
+        ->and(abs((float) bcsub(levelAt($this->branch, $this->a)->avg_cost, '10', 4)))->toBeLessThanOrEqual(0.0003)
         ->and(levelAt($this->branch, $this->b)->quantity)->toBe(0)
         ->and($this->supplier->fresh()->balance)->toBe('0.00');
 
     $voids = DB::table('stock_movements')->where(['source_id' => $id, 'type' => 'receipt_void'])->orderBy('id')->get();
     $ins = DB::table('stock_movements')->where(['source_id' => $id, 'type' => 'receipt'])->orderBy('id')->get();
     expect($voids->pluck('unit_cost')->all())->toBe($ins->pluck('unit_cost')->all())
+        ->and($voids->pluck('quantity')->all())->toBe($ins->pluck('quantity')->map(fn (int $q): int => -$q)->all())
+        ->and(movementsValue($ins))->toBe('110.0000')
         ->and(DB::table('supplier_ledger')->where(['source_id' => $id, 'type' => 'receipt_void'])->value('amount'))->toBe('-115.00');
 
     $audit = AuditEvent::query()->where('event', 'receipt.voided')->sole();

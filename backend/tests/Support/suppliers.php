@@ -165,6 +165,22 @@ function expectAllocationsConsistent(): void
     expect($over)->toBe(0);
 }
 
+/**
+ * What stock movements are worth: Σ unit cost × units (in or out), exactly, 4 places.
+ *
+ * @param  iterable<object{unit_cost: string, quantity: int}>  $movements
+ */
+function movementsValue(iterable $movements): string
+{
+    $sum = '0';
+
+    foreach ($movements as $movement) {
+        $sum = bcadd($sum, bcmul($movement->unit_cost, (string) abs($movement->quantity), 4), 4);
+    }
+
+    return $sum;
+}
+
 /** Two connections to the tenant database that give up on a lock after a second. */
 function twoLedgerConnections(Closure $test): void
 {

@@ -2,25 +2,48 @@
 
 declare(strict_types=1);
 
+use App\Modules\Suppliers\Support\NetCost;
 use App\Modules\Suppliers\Support\SpreadDiscount;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 
 /**
- * Σ cost × quantity, to the piaster.
+ * Σ cost × quantity, exactly (the odd unit included).
  *
  * @param  list<array{qty: int, unit_cost: string}>  $lines
- * @param  list<string>  $costs
+ * @param  list<NetCost>  $costs
  */
 function spreadValue(array $lines, array $costs): string
 {
     $sum = BigDecimal::zero();
 
     foreach ($lines as $i => $line) {
-        $sum = $sum->plus(BigDecimal::of($costs[$i])->multipliedBy($line['qty']));
+        $cost = $costs[$i];
+        $sum = $sum->plus(BigDecimal::of($cost->unit)->multipliedBy($cost->regularUnits($line['qty'])));
+        $sum = $cost->odd === null ? $sum : $sum->plus($cost->odd);
     }
 
-    return (string) $sum->toScale(2, RoundingMode::HalfUp);
+    return (string) $sum;
+}
+
+/** @param  list<array{qty: int, unit_cost: string}>  $lines */
+function expectExactSpread(array $lines, string $discount): void
+{
+    $costs = SpreadDiscount::lines($lines, $discount);
+    $target = BigDecimal::of(SpreadDiscount::subtotal($lines))->minus($discount);
+
+    expect(BigDecimal::of(spreadValue($lines, $costs))->isEqualTo($target))->toBeTrue(
+        'Σ '.spreadValue($lines, $costs).' ≠ '.$target.' for '.json_encode([$lines, $discount]),
+    );
+
+    foreach ($costs as $cost) {
+        expect($cost->unit)->toMatch('/^\d+\.\d{4}$/');
+        expect(BigDecimal::of($cost->unit)->isNegative())->toBeFalse();
+
+        if ($cost->odd !== null) {
+            expect($cost->odd)->toMatch('/^\d+\.\d{4}$/')
+                ->and(BigDecimal::of($cost->odd)->isGreaterThanOrEqualTo($cost->unit))->toBeTrue();
+        }
+    }
 }
 
 it('adds up the lines to the piaster, each rounded half up', function () {
@@ -31,71 +54,79 @@ it('adds up the lines to the piaster, each rounded half up', function () {
     ]))->toBe('45.02');
 });
 
-it('leaves costs as they are without a discount', function () {
-    $lines = [['qty' => 2, 'unit_cost' => '12.50'], ['qty' => 5, 'unit_cost' => '3.3333']];
-
+it('keeps two-place costs as they are without a discount', function () {
     expect(SpreadDiscount::lines([['qty' => 2, 'unit_cost' => '12.50'], ['qty' => 1, 'unit_cost' => '7']], '0'))
-        ->toBe(['12.5000', '7.0000'])
-        ->and(spreadValue($lines, SpreadDiscount::lines($lines, '0')))->toBe(SpreadDiscount::subtotal($lines));
+        ->toEqual([new NetCost('12.5000'), new NetCost('7.0000')]);
 });
 
-it('spreads 10.00 over three odd lines by value, to the piaster (Review Focus 3)', function () {
+it('without a discount, brings four-place costs to the piaster-rounded subtotal exactly', function () {
+    expectExactSpread([['qty' => 2, 'unit_cost' => '12.50'], ['qty' => 5, 'unit_cost' => '3.3333']], '0');
+});
+
+it('spreads 10.00 over three odd lines by value, exactly (Review Focus 3)', function () {
     $lines = [
         ['qty' => 7, 'unit_cost' => '13.37'],
         ['qty' => 3, 'unit_cost' => '9.99'],
         ['qty' => 11, 'unit_cost' => '0.73'],
     ];
-    $costs = SpreadDiscount::lines($lines, '10.00');
 
     expect(SpreadDiscount::subtotal($lines))->toBe('131.59')
-        ->and(spreadValue($lines, $costs))->toBe('121.59')
-        ->and($costs)->each->toMatch('/^\d+\.\d{4}$/')
-        // By value: the dearest line takes the largest share.
-        ->and(bccomp(bcsub('13.37', $costs[0], 4), bcsub('9.99', $costs[1], 4), 4))->toBe(1);
+        ->and(spreadValue($lines, SpreadDiscount::lines($lines, '10.00')))->toBe('121.5900');
+    expectExactSpread($lines, '10.00');
 });
 
-it('lands on the piaster when the line with fewest units has at most 100', function (array $lines, string $discount) {
-    $costs = SpreadDiscount::lines($lines, $discount);
-    $target = bcsub(SpreadDiscount::subtotal($lines), $discount, 2);
+it('posts the remainder exactly with one odd unit on the line of largest value', function () {
+    // Found in review: rounding the carrier per unit left 1,234.40 in stock against 1,234.43 owed.
+    $costs = SpreadDiscount::lines([['qty' => 1000, 'unit_cost' => '1.2345']], '0.07');
 
-    expect(spreadValue($lines, $costs))->toBe($target);
+    expect($costs)->toEqual([new NetCost('1.2344', '1.2644')]);
+    expectExactSpread([['qty' => 1000, 'unit_cost' => '1.2345']], '0.07');
+});
 
-    foreach ($costs as $cost) {
-        expect(bccomp($cost, '0', 4))->toBeGreaterThanOrEqual(0);
-    }
+it('never leaves the carrier below zero (found in review: a 500 on a valid receipt)', function () {
+    expectExactSpread([['qty' => 1000, 'unit_cost' => '1.00'], ['qty' => 1, 'unit_cost' => '0.01']], '0.04');
+    // Rounding the other lines up would have taken more than everything.
+    expectExactSpread([
+        ['qty' => 10000, 'unit_cost' => '0.0001'], ['qty' => 10000, 'unit_cost' => '0.0001'], ['qty' => 10000, 'unit_cost' => '0.0001'],
+    ], '1.50');
+});
+
+it('is exact for these', function (array $lines, string $discount) {
+    expectExactSpread($lines, $discount);
 })->with([
     'one line' => [[['qty' => 3, 'unit_cost' => '10']], '1.00'],
     'thirds' => [[['qty' => 1, 'unit_cost' => '1'], ['qty' => 1, 'unit_cost' => '1'], ['qty' => 1, 'unit_cost' => '1']], '1.00'],
-    'large quantity last' => [[['qty' => 1, 'unit_cost' => '99.99'], ['qty' => 997, 'unit_cost' => '0.37']], '3.33'],
-    'small quantity in the middle' => [
-        [['qty' => 450, 'unit_cost' => '0.11'], ['qty' => 2, 'unit_cost' => '7.77'], ['qty' => 997, 'unit_cost' => '0.37']],
-        '9.99',
-    ],
+    'large quantity' => [[['qty' => 1, 'unit_cost' => '99.99'], ['qty' => 997, 'unit_cost' => '0.37']], '3.33'],
     'four-place costs' => [[['qty' => 3, 'unit_cost' => '1.2345'], ['qty' => 7, 'unit_cost' => '0.0001']], '0.50'],
     'everything off' => [[['qty' => 2, 'unit_cost' => '5'], ['qty' => 1, 'unit_cost' => '10']], '20.00'],
+    'a free line' => [[['qty' => 3, 'unit_cost' => '10'], ['qty' => 1, 'unit_cost' => '0']], '1.00'],
 ]);
 
-it('stays within quantity × 0.00005 when every line has many units', function () {
-    $lines = [['qty' => 997, 'unit_cost' => '0.37'], ['qty' => 333, 'unit_cost' => '1.01']];
-    $costs = SpreadDiscount::lines($lines, '7.77');
-    $exact = bcadd(bcmul($costs[0], '997', 4), bcmul($costs[1], '333', 4), 4);
-    $target = bcsub(SpreadDiscount::subtotal($lines), '7.77', 4);
+it('is exact for many random receipts of many units', function () {
+    mt_srand(20261229);
 
-    expect(abs((int) bcmul(bcsub($exact, $target, 4), '10000')))->toBeLessThanOrEqual((int) ceil(333 * 0.5));
+    for ($round = 0; $round < 300; $round++) {
+        $lines = [];
+
+        foreach (range(1, mt_rand(1, 6)) as $ignored) {
+            $lines[] = ['qty' => mt_rand(1, 2000), 'unit_cost' => sprintf('%d.%04d', mt_rand(0, 500), mt_rand(0, 9999))];
+        }
+
+        $subtotal = SpreadDiscount::subtotal($lines);
+        $discount = bcdiv(bcmul($subtotal, (string) mt_rand(0, 1000), 2), '1000', 2);
+        expectExactSpread($lines, $discount);
+    }
 });
 
-it('gives the remainder to a line with a cost', function () {
-    $costs = SpreadDiscount::lines([
-        ['qty' => 3, 'unit_cost' => '10'],
-        ['qty' => 1, 'unit_cost' => '0'],
-    ], '1.00');
+it('gives the largest line the remainder, the first of equals', function () {
+    $costs = SpreadDiscount::lines([['qty' => 3, 'unit_cost' => '10'], ['qty' => 30, 'unit_cost' => '1']], '1.00');
 
-    expect($costs)->toBe(['9.6667', '0.0000'])
-        ->and(spreadValue([['qty' => 3, 'unit_cost' => '10'], ['qty' => 1, 'unit_cost' => '0']], $costs))->toBe('29.00');
+    expect($costs[1]->odd)->toBeNull()
+        ->and($costs[0])->toEqual(new NetCost('9.8336', '9.8338'));
 });
 
 it('keeps free goods free', function () {
-    expect(SpreadDiscount::lines([['qty' => 4, 'unit_cost' => '0']], '0'))->toBe(['0.0000']);
+    expect(SpreadDiscount::lines([['qty' => 4, 'unit_cost' => '0']], '0'))->toEqual([new NetCost('0.0000')]);
 });
 
 it('refuses a discount above the subtotal', function () {

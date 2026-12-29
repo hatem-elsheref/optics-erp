@@ -42,20 +42,22 @@ it('posts: number, stock at the discounted cost, balance, last prices, audit', f
     expect($response->json('data.posted_by.id'))->not->toBeNull()
         ->and($response->json('data.posted_at'))->not->toBeNull();
 
-    // Review Focus 3: what went on the shelves is worth the subtotal less the discount, to the piaster.
+    // Review Focus 3: what went on the shelves is worth exactly the subtotal less the discount. The largest line (a)
+    // comes in as 6 units and one odd unit.
     $movements = DB::table('stock_movements')->where('source_id', $id)->orderBy('id')->get();
-    $value = $movements->reduce(fn (string $sum, object $m): string => bcadd($sum, bcmul($m->unit_cost, (string) $m->quantity, 4), 4), '0');
-    expect($movements)->toHaveCount(3)
+    expect($movements)->toHaveCount(4)
+        ->and($movements->pluck('quantity')->all())->toBe([6, 1, 3, 11])
         ->and($movements->pluck('type')->unique()->all())->toBe([MovementType::Receipt->value])
         ->and($movements->pluck('source_type')->unique()->all())->toBe(['goods_receipt'])
-        ->and(bcadd($value, '0.005', 2))->toBe('121.59')
-        ->and($response->json('data.lines.0.net_unit_cost'))->toBe($movements[0]->unit_cost);
+        ->and(movementsValue($movements))->toBe('121.5900')
+        ->and($response->json('data.lines.0.net_unit_cost'))->toBe($movements[0]->unit_cost)
+        ->and($response->json('data.lines.0.net_odd_unit_cost'))->toBe($movements[1]->unit_cost)
+        ->and($response->json('data.lines.1.net_odd_unit_cost'))->toBeNull();
 
-    // The average weighs the old 2 at 10 with the new 7 at their discounted cost.
-    $net = $movements[0]->unit_cost;
-    $expected = bcdiv(bcadd('20', bcmul($net, '7', 4), 4), '9', 4);
+    // The average weighs the old 2 at 10 with the new 7 at their discounted cost (rounded at each move).
+    $expected = bcdiv(bcadd('20', movementsValue($movements->take(2)), 4), '9', 4);
     expect(levelAt($this->branch, $this->a))->quantity->toBe(9)
-        ->and(bcsub(levelAt($this->branch, $this->a)->avg_cost, $expected, 4))->toBeIn(['0.0000', '0.0001'])
+        ->and(bcsub(levelAt($this->branch, $this->a)->avg_cost, $expected, 4))->toBeIn(['-0.0001', '0.0000', '0.0001'])
         ->and(levelAt($this->branch, $this->b))->quantity->toBe(3);
 
     expect($this->supplier->fresh()->balance)->toBe('138.61')
@@ -88,7 +90,8 @@ it('keeps the newer last price when an older receipt is posted later', function 
 });
 
 it('refuses an archived variant on its line, an ordered lens and an archived supplier', function () {
-    $id = draftReceipt($this->supplier, [[$this->a, 1, '5'], [$this->b, 1, '5']]);
+    // Line 0 comes in as two moves (an odd unit), so the refused move is the third: still named by its line.
+    $id = draftReceipt($this->supplier, [[$this->a, 7, '3'], [$this->b, 1, '5']], ['discount' => '1.00']);
     $this->b->forceFill(['archived_at' => now()])->save();
     expectCode(receiptWrite('POST', "/{$id}/post"), 'lines.1.variant_id', 'variant_archived');
 
@@ -153,4 +156,24 @@ it('names the receipt on the variant\'s movements', function () {
         ->assertJsonPath('data.0.source.id', $id)
         ->assertJsonPath('data.0.source.number', 'GRN-MAADI-2027-000001')
         ->assertJsonPath('data.0.source.date', '2027-03-01');
+});
+
+it('answers 409 try_again when the draft changed supplier between the first read and the locks', function () {
+    $other = Supplier::factory()->create();
+    $id = draftReceipt($this->supplier, [[$this->a, 2, '5']]);
+    $edited = false;
+
+    // Right after the sequence is taken (the first lock), the draft is moved to another supplier, as a save would.
+    DB::listen(function ($query) use (&$edited, $id, $other) {
+        if (! $edited && str_contains($query->sql, 'document_sequences')) {
+            $edited = true;
+            DB::table('goods_receipts')->where('id', $id)->update(['supplier_id' => $other->id]);
+        }
+    });
+
+    receiptWrite('POST', "/{$id}/post")->assertStatus(409)->assertJsonPath('errors.receipt.0.code', 'try_again');
+    expect($edited)->toBeTrue()
+        ->and(DB::table('goods_receipts')->where('id', $id)->first(['status', 'supplier_id', 'number']))
+        ->toEqual((object) ['status' => 'draft', 'supplier_id' => $this->supplier->id, 'number' => null])
+        ->and(DB::table('stock_movements')->where('source_id', $id)->count())->toBe(0);
 });

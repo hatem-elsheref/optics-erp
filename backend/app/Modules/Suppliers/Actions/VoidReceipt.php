@@ -8,7 +8,6 @@ use App\Modules\Audit\Actions\RecordAudit;
 use App\Modules\Audit\Data\AuditEntry;
 use App\Modules\Auth\Models\User;
 use App\Modules\Stock\Actions\MoveStock;
-use App\Modules\Stock\Data\Move;
 use App\Modules\Stock\Enums\MovementType;
 use App\Modules\Stock\StockRefusal;
 use App\Modules\Suppliers\Enums\LedgerType;
@@ -17,6 +16,8 @@ use App\Modules\Suppliers\Models\GoodsReceipt;
 use App\Modules\Suppliers\Models\GoodsReceiptLine;
 use App\Modules\Suppliers\Models\Supplier;
 use App\Modules\Suppliers\Support\DraftReceipts;
+use App\Modules\Suppliers\Support\NetCost;
+use App\Modules\Suppliers\Support\ReceiptMoves;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -57,15 +58,8 @@ final class VoidReceipt
         DraftReceipts::mustBePosted($receipt);
 
         $lines = $receipt->lines()->get();
-        $this->moveStock->handle($receipt->branch_id, $lines->map(fn (GoodsReceiptLine $line): Move => new Move(
-            variantId: $line->variant_id,
-            type: MovementType::ReceiptVoid,
-            quantity: $line->quantity,
-            unitCost: $line->net_unit_cost,
-            sourceType: $receipt->getMorphClass(),
-            sourceId: $receipt->id,
-            note: $reason,
-        ))->values()->all());
+        $costs = $lines->map(fn (GoodsReceiptLine $line): NetCost => $line->netCost())->values()->all();
+        $this->moveStock->handle($receipt->branch_id, ReceiptMoves::of($receipt, $lines, $costs, MovementType::ReceiptVoid, $reason));
 
         $today = CarbonImmutable::now('Africa/Cairo')->startOfDay();
 

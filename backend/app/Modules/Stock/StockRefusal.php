@@ -7,8 +7,9 @@ namespace App\Modules\Stock;
 use App\Shared\Http\ApiError;
 
 /**
- * Why MoveStock would not make one of its moves: 422 in the error envelope. `move` is that move's position in the list
- * given, so a caller with lines can name the line: `throw $e->forField("lines.{$e->move}.quantity")`.
+ * Why MoveStock would not make one of its moves: 422 in the error envelope. `move` is that move's `line` when it has one,
+ * else its position in the list given, so a caller with lines can name the line:
+ * `throw $e->forField("lines.{$e->move}.quantity")`.
  */
 abstract class StockRefusal extends ApiError
 {

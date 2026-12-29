@@ -93,7 +93,7 @@ final class MoveStock
             }
 
             if (! $product->isStocked()) {
-                throw new VariantNotStockable($move->variantId, 'product_ordered_no_stock', $i);
+                throw new VariantNotStockable($move->variantId, 'product_ordered_no_stock', $move->line ?? $i);
             }
 
             // What is left of something archived can still be taken out.
@@ -102,11 +102,11 @@ final class MoveStock
             }
 
             if ($product->archived_at !== null) {
-                throw new VariantNotStockable($move->variantId, 'product_archived', $i);
+                throw new VariantNotStockable($move->variantId, 'product_archived', $move->line ?? $i);
             }
 
             if ($variant->archived_at !== null) {
-                throw new VariantNotStockable($move->variantId, 'variant_archived', $i);
+                throw new VariantNotStockable($move->variantId, 'variant_archived', $move->line ?? $i);
             }
         }
     }
@@ -146,20 +146,23 @@ final class MoveStock
     {
         $now = CarbonImmutable::now();
         $rows = [];
+        $lineHeld = [];
 
         // Everything is worked out before anything is written, so a refusal writes no movement.
         foreach ($moves as $i => $move) {
             ['quantity' => $quantity, 'average' => $average] = $levels[$move->variantId];
+            // What was there before the line's first move: a line split into moves is refused as a whole.
+            $held = $move->line === null ? $quantity : ($lineHeld[$move->line.'|'.$move->variantId] ??= $quantity);
             $signed = $move->type->isInbound() ? $move->quantity : -$move->quantity;
             $after = $quantity + $signed;
 
             if ($after < 0) {
-                throw new StockInsufficient($move->variantId, $quantity, $i);
+                throw new StockInsufficient($move->variantId, $held, $move->line ?? $i);
             }
 
             // Nothing held and no average: there is no cost to come in at.
             if ($move->unitCost === null && $move->type->isInbound() && $quantity === 0 && $average->isZero()) {
-                throw new CostRequired($move->variantId, $i);
+                throw new CostRequired($move->variantId, $move->line ?? $i);
             }
 
             $cost = $move->unitCost === null ? $average : BigDecimal::of($move->unitCost);

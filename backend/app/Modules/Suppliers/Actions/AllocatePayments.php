@@ -188,10 +188,15 @@ final class AllocatePayments
                 'amount' => (string) $amount->toScale(2), 'created_at' => $now];
         }
 
-        // A payment already on a receipt adds to its row.
-        DB::table('supplier_payment_allocations')->upsert($rows, ['payment_id', 'goods_receipt_id'], [
-            'amount' => DB::raw('supplier_payment_allocations.amount + values(amount)'),
-        ]);
+        // A payment already on a receipt adds to its row (MySQL's row alias; `values()` is deprecated).
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            DB::insert(
+                'insert into supplier_payment_allocations (id, payment_id, goods_receipt_id, amount, created_at) values '
+                    .implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?, ?)'))
+                    .' as new on duplicate key update amount = supplier_payment_allocations.amount + new.amount',
+                array_merge(...array_map(static fn (array $row): array => array_values($row), $chunk)),
+            );
+        }
 
         foreach ($paid as $receiptId => $amount) {
             DB::table('goods_receipts')->where('id', $receiptId)->update(['paid' => DB::raw('paid + '.$amount->toScale(2))]);

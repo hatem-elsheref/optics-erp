@@ -221,7 +221,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   (`supplier_return`, `adjustment_out`, `damaged`, `receipt_void`) carry the average (`unitCost: null`), or their own
   cost, taken back out of it (kept at quantity 0, never below 0). Coming in without a cost where the branch holds 0 at
   average 0 is refused under the lock: `CostRequired` `cost_required` (field `unit_cost`).
-- Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (index); `->forField('lines.0.quantity')` renames
+- Refusals are `ApiError`s (`StockRefusal`) with `variantId` and `move` (the move's `line` when given — a document line
+  made of several moves; `stock_insufficient`'s `available` is then what the line found — else its index);
+  `->forField('lines.0.quantity')` renames
   the field: `StockInsufficient` `stock_insufficient` (`params.available`, field `quantity`), `VariantNotStockable`
   `product_ordered_no_stock` (every move) / `product_archived` / `variant_archived` (inbound only: leftover stock can
   still go out), field `variant_id`. Stock feature tests end with `expectStockConsistent()` (every level = the sum of its
@@ -294,19 +296,24 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 ## Goods receipts (purchases)
 - `goods_receipts` (`GoodsReceipt`, `BelongsToBranch`; status `draft` | `posted` | `void`; `paid` = sum of its
   allocations) and `goods_receipt_lines` (`GoodsReceiptLine`, `Immutable` model: a draft's lines are replaced, and
-  `net_unit_cost` set at posting, by query-builder writes in the receipt Actions, only on a draft locked in their
+  `net_unit_cost`/`net_odd_unit_cost` set at posting, by query-builder writes in the receipt Actions, only on a draft locked in their
   transaction). `supplier_payments` (`SupplierPayment`, `BelongsToBranch`) and `supplier_payment_allocations` (unique
   `payment_id, goods_receipt_id`) exist for allocation; recording and voiding payments come with Task 5.
 - Arithmetic (`Support\SpreadDiscount`): line total = quantity × unit cost to the piaster (half up), subtotal = their
   sum, total = subtotal − discount (≤ subtotal, else `max` `params.max` on `discount`) + tax. Posting spreads the
-  discount over the lines by value (tax is no cost): cost per unit to 4 places, Σ cost × quantity = subtotal − discount;
-  the remainder goes per unit to the costed line with the fewest units (exact for a line of one; off by at most that
-  quantity × 0.00005 otherwise).
+  discount over the lines by value (tax is no cost) so that stock comes in worth **exactly** subtotal − discount: every
+  line but the carrier (largest line value; ties the first) costs its share per unit rounded **down** to 4 places
+  (half up could take more than everything, e.g. 3 × 10,000 at 0.0001 less 1.50); the carrier takes the remainder
+  `rest`: its units at `rest / qty` rounded down to 4 places (`net_unit_cost`) and, when that leaves something, one odd
+  unit at `rest − net_unit_cost × (qty − 1)` (`net_odd_unit_cost`, ≥ `net_unit_cost`; null without one). `Support\
+  ReceiptMoves` turns lines into moves (the odd unit a separate move, last, `Move::$line` naming the line); voids reverse
+  the same two moves. Supplier returns (Task 5) of k units of a line take the odd unit last: regular units first, the
+  odd one only with the return that takes the line's last unit.
 - Actions: `SaveReceiptDraft` (new or the whole draft replaced; `supplier_archived`), `DeleteReceiptDraft`,
-  `PostReceipt` (number `GRN-<BRANCH>-<year of received_on>-…`; `MoveStock` `receipt` per line at its `net_unit_cost`;
+  `PostReceipt` (number `GRN-<BRANCH>-<year of received_on>-…`; `MoveStock` `receipt` per line (two moves with an odd unit);
   `PostSupplierEntry` `receipt` +total, none for a free receipt; `supplier_variant_prices` = the line's invoiced unit
   cost, not replaced by a receipt dated earlier than the one recorded; then `AllocatePayments`), `VoidReceipt`
-  (`receipt_void` per line at its `net_unit_cost`, `stock_insufficient` on `lines.<i>.quantity`; ledger
+  (`receipt_void`, the same moves, `stock_insufficient` on `lines.<i>.quantity` with what the line found; ledger
   `receipt_void` −total dated today in Cairo; allocations deleted, `paid` 0, then `AllocatePayments` for the other
   receipts). `not_draft` (edit, delete, post of a posted/void receipt; void of a draft), `already_void`; MoveStock
   refusals on `lines.<i>.variant_id|quantity`; a receipt edited between the first read and the locks: 409 `try_again`.
@@ -325,7 +332,7 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   or supplier invoice no, `from`/`to` on `received_on`, `sort` = `received_on` (default `-received_on`) | `total` |
   `created_at`, then save time and id) → `ReceiptListResource` (`lines_count`, `paid`, `left`, `payment_status`).
   `GET /api/receipts/{id}` (`suppliers.view`, any branch, spec §15.1) → `ReceiptResource`; line `unit_cost`,
-  `line_total`, `net_unit_cost` absent without `purchases.manage` or `costs.view` (header amounts are money owed).
+  `line_total`, `net_unit_cost`, `net_odd_unit_cost` absent without `purchases.manage` or `costs.view` (header amounts are money owed).
   Writes (`purchases.manage`, `X-Branch-Id`, receipts of that branch only, else 404): `POST /api/receipts` (201) and
   `PATCH /api/receipts/{id}` (the whole draft) `{supplier_id, supplier_invoice_no?, supplier_invoice_date?, received_on,
   discount?, tax?, note?, lines[≤500]{variant_id, quantity 1–100,000, unit_cost ≤4 places}}` (dates `date_in_future`);

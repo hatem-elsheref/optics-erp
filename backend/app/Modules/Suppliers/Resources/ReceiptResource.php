@@ -69,6 +69,7 @@ final class ReceiptResource extends JsonResource
                     'unit_cost' => $line->unit_cost,
                     'line_total' => $line->line_total,
                     'net_unit_cost' => $line->net_unit_cost,
+                    'net_odd_unit_cost' => $line->net_odd_unit_cost,
                 ] : []),
             ])->values()->all(),
             'created_at' => $receipt->created_at->toIso8601String(),
