@@ -89,7 +89,8 @@ it('voids 50 lines in as many queries as 2, updating some prices and dropping th
     $two = $count(2);
     $fifty = $count(50);
 
-    expect($fifty)->toBe($two)->and($fifty)->toBeLessThanOrEqual(35)
+    // 37: the answer's receipt also reads its lines' returned units and shelves (two grouped reads, ShowReceipt).
+    expect($fifty)->toBe($two)->and($fifty)->toBeLessThanOrEqual(37)
         ->and(DB::table('supplier_variant_prices')->where('supplier_id', $this->supplier->id)->count())->toBe(25)
         ->and(DB::table('supplier_variant_prices')->where('last_received_on', '2027-03-01')->count())->toBe(25);
 });

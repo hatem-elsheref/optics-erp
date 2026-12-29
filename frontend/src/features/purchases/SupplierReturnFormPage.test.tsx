@@ -84,4 +84,35 @@ describe('a return from a receipt', () => {
     expect(await within(line).findByText(/المتاح: 1/)).toBeTruthy()
     expect(screen.getByRole('listitem', { name: /راي بان RB5154/ }).textContent).not.toContain('المتاح')
   })
+
+  it('offers only what is left after earlier returns', async () => {
+    const receipt = receiptOf()
+    showReceipt({
+      ...receipt,
+      lines: [
+        { ...receipt.lines[0]!, returned_quantity: 3 },
+        { ...receipt.lines[1]!, returned_quantity: 1 },
+      ],
+    })
+    const { user } = open()
+    await screen.findByRole('heading', { level: 1, name: ar.purchases.returns.newTitle })
+    // The first line went back whole: it is not offered.
+    expect(screen.queryByRole('listitem', { name: /راي بان RB5154/ })).toBeNull()
+    const line = screen.getByRole('listitem', { name: /أوكلي OX8046/ })
+    expect(line.textContent).toContain(`${ar.purchases.returns.returnable} 1`)
+
+    await user.type(screen.getByRole('textbox', { name: ar.purchases.returns.reason }), 'عيب')
+    await user.type(quantityOf('أوكلي OX8046'), '2')
+    await user.click(record())
+    expect(await within(line).findByText(/المتاح: 1/)).toBeTruthy()
+    expect(sent).toEqual([])
+  })
+
+  it('says so when everything on the receipt went back', async () => {
+    const receipt = receiptOf()
+    showReceipt({ ...receipt, lines: receipt.lines.map((line) => ({ ...line, returned_quantity: line.quantity })) })
+    open()
+    expect(await screen.findByText(ar.purchases.returns.nothingLeft)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: ar.purchases.returns.record })).toBeNull()
+  })
 })

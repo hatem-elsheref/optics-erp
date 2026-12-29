@@ -17,6 +17,7 @@ import { useActiveBranch } from '@/lib/useActiveBranch'
 import type { Receipt } from './api'
 import { useDeleteReceipt, usePostReceipt, useVoidReceipt } from './hooks'
 import { lineProblems } from './lineProblems'
+import { returnableOf } from './returnSchema'
 import { VoidReceiptDialog } from './VoidReceiptDialog'
 
 type Props = { receipt: Receipt; onProblems: (lines: Map<number, string>) => void }
@@ -42,7 +43,7 @@ export function ReceiptActions({ receipt, onProblems }: Props) {
   const post = usePostReceipt()
   const voiding = useVoidReceipt()
   const remove = useDeleteReceipt()
-  const writes = can('purchases.manage') && receipt.branch.id === branchId
+  const writes = can('purchases.manage') && can('suppliers.view') && receipt.branch.id === branchId
   const number = receipt.number ?? ''
 
   const refused = (error: unknown) => {
@@ -87,7 +88,8 @@ export function ReceiptActions({ receipt, onProblems }: Props) {
             <PrinterIcon aria-hidden />
             {t('purchases.view.labels')}
           </Button>
-          {writes && (
+          {/* Nothing left on any line once everything went back. */}
+          {writes && returnableOf(receipt) > 0 && (
             <Button asChild variant="outline">
               <Link to={`${screens.purchases.path}/returns/new?receipt=${receipt.id}`}>
                 <Undo2Icon aria-hidden />

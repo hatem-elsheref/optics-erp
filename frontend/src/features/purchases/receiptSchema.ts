@@ -16,7 +16,8 @@ const MONEY = /^\d{1,12}(\.\d{1,2})?$/
 /** What was typed as a plain number: Latin digits, "." for the Arabic decimal mark, no grouping. */
 export const typed = (text: string) => latinDigits(text).replace(/٫/g, '.').replace(/[,\s]/g, '')
 
-const quantityOf = (text: string): number | null => (/^\d{1,6}$/.test(typed(text)) ? Number(typed(text)) : null)
+/** A typed quantity (any digits) as a whole number, or null. */
+export const quantityOf = (text: string): number | null => (/^\d{1,6}$/.test(typed(text)) ? Number(typed(text)) : null)
 
 export type ReceiptLine = {
   variant_id: string
@@ -85,8 +86,8 @@ export const valuesOf = (receipt: Receipt): ReceiptValues => ({
     label: line.variant.label,
     kind: line.product.kind,
     sku: line.variant.sku,
-    location: null,
-    archived: Boolean(line.variant.archived_at),
+    location: line.location_here,
+    archived: Boolean(line.variant.archived_at ?? line.product.archived_at),
     last: null,
   })),
 })

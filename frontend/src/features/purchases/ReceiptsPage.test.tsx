@@ -64,4 +64,12 @@ describe('the purchases list', () => {
     expect(await screen.findByText(ar.errorPages.forbidden.title)).toBeTruthy()
     expect(screen.queryByRole('heading', { level: 1, name: ar.nav.purchases })).toBeNull()
   })
+
+  it('offers no new receipt to purchases.manage without suppliers.view', async () => {
+    signedIn(makeMe({ permissions: ['purchases.manage'], branches: [maadi] }))
+    renderApp(<AppRoutes />, { route: '/purchases' })
+
+    await screen.findByText('GRN-MAA-2026-000001')
+    expect(screen.queryByRole('link', { name: ar.purchases.add })).toBeNull()
+  })
 })

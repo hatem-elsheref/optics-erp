@@ -220,8 +220,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   receipt with `returned ≥ total` shows "returned", never "paid" (`receiptState`, `@/lib/suppliers`). Payment void
   (⋮, reason) only for a posted payment of the active branch. A payment invalidates `suppliers`, `supplier-payments`
   and every branch's `receipts` keys. `@/lib/suppliers` has the types and `useAllSuppliers()` for pickers.
-- Purchases (`src/features/purchases`, `purchases.manage` or `suppliers.view`; writes `purchases.manage` and only
-  for a receipt of the active branch): `/purchases` (receipts of the branch, or `all_branches=1` for someone with
+- Purchases (`src/features/purchases`, `purchases.manage` or `suppliers.view`; the forms and writes need both, and
+  only for a receipt of the active branch): `/purchases` (receipts of the branch, or `all_branches=1` for someone with
   several; `?view=returns` lists supplier returns), `/purchases/new` and `/purchases/:id/edit` (a draft: the whole draft
   is sent each save), `/purchases/:id`, `/purchases/returns/new` (`?receipt=` a posted receipt of the branch, else
   blank) and `/purchases/returns/:id`. The routes live in `src/purchaseRoutes.tsx` / `purchaseScreens.tsx` (each screen
@@ -234,9 +234,10 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   `ScanLineEntry`'s `onUnknown`: with `products.manage` a dialog links (new tab) to `/products/new?barcode=` (the
   first variant starts with it), else a line says who can add it. A refused post or void names its line
   (`lineProblems`: `lines.<i>.*`, e.g. `variant_archived`, `stock_insufficient`). A linked return lists the
-  receipt's variants (summed), caps each at what came, sends only filled lines (`onReturnRows` maps the server's
+  receipt's variants still returnable (summed received − `returned_quantity`), caps each there ("returnable N"); a
+  receipt with nothing left offers no return. Both forms keep an in-flight ref (one request per press). Sends only filled lines (`onReturnRows` maps the server's
   `lines.<i>` back); costs and tax come from the receipt. "Print labels" sends a label per unit received. Receipt
-  states: `ReceiptStateBadge` (`components/Money`, words in bundled `receiptStates`); `receiptPath` / `returnPath`
+  states: `ReceiptStateBadge` (`components/ReceiptStateBadge`, words in bundled `receiptStates`); `receiptPath` / `returnPath`
   (`@/lib/suppliers`) link numbers from the supplier screens. Unit costs show with `costText` (4 places only when
   used). Not yet: what was already returned of a receipt is checked by the server only.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card

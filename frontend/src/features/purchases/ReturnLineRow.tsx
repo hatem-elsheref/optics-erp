@@ -35,9 +35,9 @@ export function ReturnLineRow({ index, linked, costs, onRemove }: Props) {
               {line.sku}
             </span>
           </span>
-          {line.received !== null && (
+          {line.returnable !== null && (
             <span className="text-xs text-muted-foreground">
-              {t('purchases.returns.received')} <span dir="ltr">{line.received}</span>
+              {t('purchases.returns.returnable')} <span dir="ltr">{line.returnable}</span>
             </span>
           )}
           <ShelfTag location={line.location} />

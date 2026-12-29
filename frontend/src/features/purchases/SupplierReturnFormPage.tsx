@@ -14,6 +14,7 @@ import { useActiveBranch } from '@/lib/useActiveBranch'
 import type { Receipt } from './api'
 import { useReceipt } from './hooks'
 import { ReturnForm } from './ReturnForm'
+import { returnableOf } from './returnSchema'
 
 /** `/purchases/returns/new` (blank) or `?receipt=<id>` (from a posted receipt of the active branch). */
 export function SupplierReturnFormPage() {
@@ -29,14 +30,22 @@ function FromReceipt({ id }: { id: string }) {
   const [first, setFirst] = useState<Receipt | null>(null)
   if (query.data && !first) setFirst(query.data)
 
-  if (first && first.status === 'posted' && first.branch.id === branchId) return <ReturnForm receipt={first} />
+  const reason =
+    first === null
+      ? null
+      : first.status !== 'posted'
+        ? t('purchases.returns.notPosted')
+        : first.branch.id !== branchId
+          ? t('purchases.view.otherBranch', { branch: first.branch.name })
+          : returnableOf(first) === 0
+            ? t('purchases.returns.nothingLeft')
+            : null
+  if (first && reason === null) return <ReturnForm receipt={first} />
   if (first) {
     return (
       <EmptyState
         icon={FileXIcon}
-        title={t(first.status === 'posted' ? 'purchases.view.otherBranch' : 'purchases.returns.notPosted', {
-          branch: first.branch.name,
-        })}
+        title={reason}
         action={
           <Button asChild variant="outline">
             <Link to={receiptPath(first)}>{t('purchases.form.openReceipt')}</Link>

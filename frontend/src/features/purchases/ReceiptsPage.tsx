@@ -19,7 +19,8 @@ export function ReceiptsPage() {
   const { can, activeBranch } = useAuth()
   const [params, setParams] = useSearchParams()
   const view: View = params.get('view') === 'returns' ? 'returns' : 'receipts'
-  const manage = can('purchases.manage')
+  // The forms need both rights (their routes ask for both).
+  const manage = can('purchases.manage') && can('suppliers.view')
 
   const newReceipt = manage && (
     <Button asChild>

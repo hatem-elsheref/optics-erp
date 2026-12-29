@@ -11,6 +11,7 @@ use App\Shared\Http\ApiError;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,17 +29,35 @@ final class LinkedReturn
     private function __construct(private readonly GoodsReceipt $receipt, private readonly Collection $lines)
     {
         // Every return to this receipt locks it first (the caller holds it), so these sums cannot move.
-        $rows = DB::table('supplier_return_lines as l')
-            ->join('supplier_returns as r', 'r.id', '=', 'l.supplier_return_id')
-            ->where('r.goods_receipt_id', $receipt->id)
-            ->groupBy('l.goods_receipt_line_id')
-            ->sharedLock()
+        $rows = self::backSoFar($receipt->id)->sharedLock()
             ->get(['l.goods_receipt_line_id as line', DB::raw('sum(l.quantity) as qty'), DB::raw('sum(l.value) as value')]);
         $this->returned = [];
 
         foreach ($rows as $row) {
             $this->returned[(string) $row->line] = ['qty' => (int) $row->qty, 'value' => (string) $row->value];
         }
+    }
+
+    /**
+     * How many units of each line of the receipt went back so far (a read, no lock): one grouped query.
+     *
+     * @return array<string, int> receipt line id → units returned
+     */
+    public static function quantitiesBack(string $receiptId): array
+    {
+        return self::backSoFar($receiptId)
+            ->pluck(DB::raw('sum(l.quantity) as qty'), 'l.goods_receipt_line_id')
+            ->map(fn (mixed $qty): int => (int) $qty)
+            ->all();
+    }
+
+    /** The receipt's return lines, grouped by the receipt line they took from. */
+    private static function backSoFar(string $receiptId): Builder
+    {
+        return DB::table('supplier_return_lines as l')
+            ->join('supplier_returns as r', 'r.id', '=', 'l.supplier_return_id')
+            ->where('r.goods_receipt_id', $receiptId)
+            ->groupBy('l.goods_receipt_line_id');
     }
 
     /** For a receipt locked by the caller. */

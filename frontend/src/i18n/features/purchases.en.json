@@ -111,7 +111,6 @@
     "fromReceipt": "From receipt",
     "blankHint": "Return items to a supplier without a receipt.",
     "linkedHint": "Type how many of each item go back; leave the rest empty.",
-    "received": "Received:",
     "returnedOn": "Returned on",
     "reason": "Reason",
     "record": "Record return",
@@ -120,7 +119,9 @@
     "notPosted": "Only a posted receipt can be returned from.",
     "notFound": "This return does not exist.",
     "value": "Goods value at cost",
-    "totalHint": "At the receipt's prices after its discount, with its share of the receipt's tax."
+    "totalHint": "At the receipt's prices after its discount, with its share of the receipt's tax.",
+    "returnable": "Returnable:",
+    "nothingLeft": "Everything on this receipt went back already; nothing is left to return."
   },
   "unknown": {
     "title": "Unknown item",

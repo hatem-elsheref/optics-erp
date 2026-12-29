@@ -7,7 +7,7 @@ import { cairoToday } from '@/lib/time'
 import type { ProductKind, VariantLookup } from '@/lib/variants'
 
 import type { Receipt, ReturnBody } from './api'
-import { typed } from './receiptSchema'
+import { quantityOf, typed } from './receiptSchema'
 
 const COST = /^\d{1,10}(\.\d{1,4})?$/
 const MONEY = /^\d{1,12}(\.\d{1,2})?$/
@@ -23,8 +23,8 @@ export type ReturnLine = {
   kind: ProductKind
   sku: string
   location: string | null
-  /** Linked: what the receipt brought of it (the server knows what is still left to return). */
-  received: number | null
+  /** Linked: what is still left to return of it (received − returned already, over its receipt lines). */
+  returnable: number | null
 }
 
 export type ReturnValues = {
@@ -36,12 +36,17 @@ export type ReturnValues = {
   lines: ReturnLine[]
 }
 
-/** From a receipt: one line per variant on it (summed over its lines), nothing typed yet. */
+/** What is left to return of a receipt, every line together (0: everything went back). */
+export const returnableOf = (receipt: Receipt) =>
+  receipt.lines.reduce((sum, line) => sum + Math.max(0, line.quantity - line.returned_quantity), 0)
+
+/** From a receipt: one line per variant still returnable (summed over its lines), nothing typed yet. */
 export function fromReceipt(receipt: Receipt | null): ReturnValues {
   const lines = new Map<string, ReturnLine>()
   for (const line of receipt?.lines ?? []) {
+    const left = Math.max(0, line.quantity - line.returned_quantity)
     const known = lines.get(line.variant.id)
-    if (known) known.received = (known.received ?? 0) + line.quantity
+    if (known) known.returnable = (known.returnable ?? 0) + left
     else
       lines.set(line.variant.id, {
         variant_id: line.variant.id,
@@ -51,8 +56,8 @@ export function fromReceipt(receipt: Receipt | null): ReturnValues {
         label: line.variant.label,
         kind: line.product.kind,
         sku: line.variant.sku,
-        location: null,
-        received: line.quantity,
+        location: line.location_here,
+        returnable: left,
       })
   }
   return {
@@ -61,7 +66,7 @@ export function fromReceipt(receipt: Receipt | null): ReturnValues {
     returned_on: cairoToday(),
     reason: '',
     tax: '',
-    lines: [...lines.values()],
+    lines: [...lines.values()].filter((line) => line.returnable !== 0),
   }
 }
 
@@ -74,10 +79,8 @@ export const returnLineOf = (variant: VariantLookup): ReturnLine => ({
   kind: variant.product.kind,
   sku: variant.sku,
   location: variant.location_here ?? null,
-  received: null,
+  returnable: null,
 })
-
-const quantityOf = (text: string) => (/^\d{1,6}$/.test(typed(text)) ? Number(typed(text)) : null)
 
 /** Mirrors `StoreReturnRequest`; linked, a quantity over what the receipt brought or a date before it is refused here. */
 export const returnSchema = (t: TFunction, receivedOn: string | null) =>
@@ -101,12 +104,12 @@ export const returnSchema = (t: TFunction, receivedOn: string | null) =>
       if (typed(values.tax) !== '' && !MONEY.test(typed(values.tax))) refuse(['tax'], t('errors.decimal'))
       let filled = 0
       values.lines.forEach((line, index) => {
-        if (line.received !== null && typed(line.quantity) === '') return
+        if (line.returnable !== null && typed(line.quantity) === '') return
         filled++
         const quantity = quantityOf(line.quantity)
         if (quantity === null || quantity < 1) refuse(['lines', index, 'quantity'], t('errors.min', { min: 1 }))
-        else if (line.received !== null && quantity > line.received)
-          refuse(['lines', index, 'quantity'], errorText('return_exceeds_receipt', { available: line.received }))
+        else if (line.returnable !== null && quantity > line.returnable)
+          refuse(['lines', index, 'quantity'], errorText('return_exceeds_receipt', { available: line.returnable }))
         else if (quantity > MAX_QUANTITY) refuse(['lines', index, 'quantity'], t('errors.max', { max: MAX_QUANTITY }))
         const cost = typed(line.unit_cost)
         if (cost !== '' && !COST.test(cost)) refuse(['lines', index, 'unit_cost'], t('errors.regex'))

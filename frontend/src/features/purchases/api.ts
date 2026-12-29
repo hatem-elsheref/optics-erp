@@ -29,7 +29,7 @@ export type ListQuery = Partial<Record<string, string>> & { page: string; per_pa
 /** A variant and its product as a document line shows them (backend `VariantSummary`). */
 export type LineItem = {
   variant: { id: string; sku: string; barcode: string | null; label: string | null; archived_at?: string | null }
-  product: { id: string; code: string; name: string; kind: ProductKind }
+  product: { id: string; code: string; name: string; kind: ProductKind; archived_at?: string | null }
 }
 
 type Person = { id: string; name: string } | null
@@ -50,6 +50,10 @@ export type Receipt = Omit<ReceiptRow, 'lines_count'> & {
   lines: (LineItem & {
     id: string
     quantity: number
+    /** Units its linked returns took back. */
+    returned_quantity: number
+    /** The current branch's shelf for the item. */
+    location_here: string | null
     unit_cost?: string
     line_total?: string
     net_unit_cost?: string | null

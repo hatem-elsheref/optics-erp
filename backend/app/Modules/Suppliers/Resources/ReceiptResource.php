@@ -53,6 +53,8 @@ final class ReceiptResource extends JsonResource
                 'id' => $line->id,
                 ...VariantSummary::of($line->variant),
                 'quantity' => $line->quantity,
+                'returned_quantity' => (int) $line->getAttribute('returned_quantity'),
+                'location_here' => $line->getAttribute('location_here'),
                 ...($costs ? [
                     'unit_cost' => $line->unit_cost,
                     'line_total' => $line->line_total,

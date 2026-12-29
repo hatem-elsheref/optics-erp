@@ -32,10 +32,17 @@ async function load(feature: Feature, language: Language) {
   loaded.add(key)
 }
 
-/** The current language's words of these features; rejects when a file cannot come (the screen's failure page). */
+/**
+ * The current language's words of these features; rejects when a file cannot come (the screen's failure page). A
+ * language switch that landed while they were coming (it fetched only what was wanted before) is caught up here.
+ */
 export async function featureWords(...features: Feature[]) {
   for (const feature of features) wanted.add(feature)
-  await Promise.all(features.map((feature) => load(feature, languageOf(i18n.language))))
+  let language: Language
+  do {
+    language = languageOf(i18n.language)
+    await Promise.all(features.map((feature) => load(feature, language)))
+  } while (languageOf(i18n.language) !== language)
 }
 
 /** Whether every feature asked for so far has its words in this language, fetching them if need be. */

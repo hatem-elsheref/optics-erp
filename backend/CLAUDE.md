@@ -367,6 +367,9 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
   `created_at`, then save time and id) → `ReceiptListResource` (`lines_count`, `paid`, `left`, `payment_status`).
   `GET /api/receipts/{id}` (`suppliers.view`, any branch, spec §15.1) → `ReceiptResource`; line `unit_cost`,
   `line_total`, `net_unit_cost`, `net_odd_unit_cost` absent without `purchases.manage` or `costs.view` (header amounts are money owed).
+  Each line also has `returned_quantity` (units its linked returns took back; `LinkedReturn::quantitiesBack`, one
+  grouped read, skipped for a draft) and `location_here` (the current branch's shelf, null without one; one read); a
+  line's `product` (`VariantSummary`, as on every supplier document line) carries `archived_at` (`ReceiptShowTest`).
   Writes (`purchases.manage`, `X-Branch-Id`, receipts of that branch only, else 404): `POST /api/receipts` (201) and
   `PATCH /api/receipts/{id}` (the whole draft) `{supplier_id, supplier_invoice_no?, supplier_invoice_date?, received_on,
   discount?, tax?, note?, lines[≤500]{variant_id, quantity 1–100,000, unit_cost ≤4 places}}` (dates `date_in_future`);

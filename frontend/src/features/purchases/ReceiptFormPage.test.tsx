@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -166,5 +166,80 @@ describe('the new receipt form', () => {
 
     expect(await screen.findByText(/إضافة الأصناف لمن لديه صلاحية/)).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('reads a quantity typed in Arabic digits before a repeat scan adds one', async () => {
+    const { user } = open()
+    const field = await scanField()
+    await user.type(field, '2000000000015{Enter}')
+    await waitFor(() => expect(quantity().value).toBe('1'))
+    await user.clear(quantity())
+    await user.type(quantity(), '٣')
+    await user.type(field, '2000000000015{Enter}')
+
+    await waitFor(() => expect(quantity().value).toBe('4'))
+  })
+
+  it('sends one save for two presses in the same moment', async () => {
+    const { user } = open()
+    await scanField()
+    await pick(user, ar.purchases.form.supplier, 'النور للبصريات')
+    await user.type(await scanField(), '2000000000015{Enter}')
+    await waitFor(() => expect(cost().value).toBe('200.0000'))
+    // A press while the scan is still settling is held back on purpose (busy): wait for it to be free.
+    await waitFor(() => expect(saveDraft().getAttribute('aria-disabled')).toBeNull())
+    const form = saveDraft().closest('form')!
+
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(saved).toHaveLength(1)
+  })
+
+  it('after a refused post, a retry replaces the saved draft instead of making another', async () => {
+    const patched: unknown[] = []
+    let refuse = true
+    server.use(
+      http.post(url('/api/receipts/r1/post'), () => {
+        if (refuse) {
+          refuse = false
+          return HttpResponse.json(
+            { message: 'no', errors: { 'lines.0.variant_id': [{ code: 'variant_archived' }] } },
+            { status: 422 },
+          )
+        }
+        posts.push('b1')
+        return HttpResponse.json({ data: posted })
+      }),
+      http.patch(url('/api/receipts/r1'), async ({ request }) => {
+        patched.push(await request.json())
+        return HttpResponse.json({ data: { ...posted, status: 'draft', number: null } })
+      }),
+    )
+    const { user, router } = open()
+    await scanField()
+    await pick(user, ar.purchases.form.supplier, 'النور للبصريات')
+    await user.type(await scanField(), '2000000000015{Enter}')
+    await waitFor(() => expect(cost().value).toBe('200.0000'))
+
+    await user.click(post())
+    const line = screen.getByRole('listitem', { name: new RegExp(name) })
+    expect(await within(line).findByText(ar.errors.variant_archived)).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/purchases/new')
+
+    await user.click(post())
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/purchases/r1'))
+    expect(saved).toHaveLength(1)
+    expect(patched).toMatchObject([{ supplier_id: 's1', lines: [{ variant_id: 'v1', quantity: 1 }] }])
+    expect(posts).toEqual(['b1'])
+  })
+
+  it('is closed to purchases.manage without suppliers.view', async () => {
+    signedIn(buyerMe(['purchases.manage']))
+    open()
+    expect(await screen.findByText(ar.errorPages.forbidden.title)).toBeTruthy()
   })
 })

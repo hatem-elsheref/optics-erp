@@ -9,7 +9,8 @@ import { productPath } from '@/lib/variants'
 
 import type { ItemSummary } from './api'
 
-export { Money, ReceiptStateBadge } from '@/components/Money'
+export { Money } from '@/components/Money'
+export { ReceiptStateBadge } from '@/components/ReceiptStateBadge'
 
 /** A balance with its meaning: owed (the shop owes), in the shop's favour, or nothing. */
 export function Balance({ value, className }: { value: string; className?: string }) {

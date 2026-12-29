@@ -73,6 +73,7 @@ describe('translations', () => {
       const [arabic, english] = pair
       expect(keys(english).sort()).toEqual(keys(arabic).sort())
       expect(Object.hasOwn(ar, name)).toBe(false)
+      expect(Object.hasOwn(en, name)).toBe(false)
     },
   )
 

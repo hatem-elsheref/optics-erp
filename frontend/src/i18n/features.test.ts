@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { switchLanguage } from '.'
 import { featureWords } from './features'
+import purchasesEn from './features/purchases.en.json'
 import suppliersAr from './features/suppliers.ar.json'
 import suppliersEn from './features/suppliers.en.json'
 
@@ -29,5 +30,13 @@ describe("a feature's words", () => {
     await expect(switchLanguage('en')).resolves.toBe(true)
 
     expect(i18next.t(KEY)).toBe(suppliersEn.add)
+  })
+
+  it('catch up with a language switch that lands while they are coming', async () => {
+    const coming = featureWords('purchases')
+    await i18next.changeLanguage('en')
+    await coming
+
+    expect(i18next.t('purchases.view.return')).toBe(purchasesEn.view.return)
   })
 })

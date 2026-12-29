@@ -12,7 +12,15 @@ import type { VariantLookup } from '@/lib/variants'
 
 import type { Receipt } from './api'
 import { useSubmitReceipt } from './hooks'
-import { blankReceipt, lineOf, receiptSchema, toReceiptBody, valuesOf, type ReceiptValues } from './receiptSchema'
+import {
+  blankReceipt,
+  lineOf,
+  quantityOf,
+  receiptSchema,
+  toReceiptBody,
+  valuesOf,
+  type ReceiptValues,
+} from './receiptSchema'
 import { useLastPrices } from './useLastPrices'
 
 /**
@@ -37,7 +45,7 @@ export function useReceiptForm(draft: Receipt | null) {
   const add = (variant: VariantLookup) => {
     const index = form.getValues('lines').findIndex((line) => line.variant_id === variant.id)
     if (index >= 0) {
-      const now = Number(form.getValues(`lines.${index}.quantity`)) || 0
+      const now = quantityOf(form.getValues(`lines.${index}.quantity`)) ?? 0
       form.setValue(`lines.${index}.quantity`, String(now + 1), { shouldDirty: true })
       form.clearErrors(`lines.${index}.quantity`)
       return
@@ -50,6 +58,8 @@ export function useReceiptForm(draft: Receipt | null) {
   // Both buttons submit (so a press waits for scans the same way); the one pressed says whether to post. Enter in a
   // field presses the first, Save draft: never a post by accident.
   const posting = useRef(false)
+  // A second press before the first one's request started (validation is async) must not send twice.
+  const inFlight = useRef(false)
 
   const send = (event: FormEvent) => {
     event.preventDefault()
@@ -57,7 +67,8 @@ export function useReceiptForm(draft: Receipt | null) {
     posting.current = false
     if (scanning) return
     void form.handleSubmit((values) => {
-      if (submit.isPending || branchId === null) return
+      if (inFlight.current || branchId === null) return
+      inFlight.current = true
       submit.mutate(
         { id: savedId, body: toReceiptBody(values), post, branchId },
         {
@@ -74,6 +85,7 @@ export function useReceiptForm(draft: Receipt | null) {
             const rest = applyServerErrors(form, error)
             if (rest) toast.error(rest)
           },
+          onSettled: () => void (inFlight.current = false),
         },
       )
     })(event)

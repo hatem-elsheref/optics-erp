@@ -98,4 +98,21 @@ describe('a receipt', () => {
 
     expect(await screen.findByText(/رُحّل الإذن/)).toBeTruthy()
   })
+
+  it('offers no return once every unit went back', async () => {
+    const receipt = receiptOf({ returned: '1000.00', left: '0.00', payment_status: 'paid' })
+    showReceipt({ ...receipt, lines: receipt.lines.map((line) => ({ ...line, returned_quantity: line.quantity })) })
+    open()
+    await heading()
+    expect(screen.queryByRole('link', { name: ar.purchases.view.return })).toBeNull()
+    expect(screen.getByRole('button', { name: ar.purchases.view.labels })).toBeTruthy()
+  })
+
+  it('offers a return while some units are left', async () => {
+    const receipt = receiptOf({ returned: '600.00', left: '400.00' })
+    showReceipt({ ...receipt, lines: [{ ...receipt.lines[0]!, returned_quantity: 3 }, receipt.lines[1]!] })
+    open()
+    await heading()
+    expect(screen.getByRole('link', { name: ar.purchases.view.return })).toBeTruthy()
+  })
 })

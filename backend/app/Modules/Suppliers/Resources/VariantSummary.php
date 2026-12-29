@@ -28,6 +28,7 @@ final class VariantSummary
                 'code' => $product->code,
                 'name' => $product->name,
                 'kind' => $product->kind->value,
+                'archived_at' => $product->archived_at?->toIso8601String(),
             ],
         ];
     }

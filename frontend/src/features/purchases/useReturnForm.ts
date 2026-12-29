@@ -12,6 +12,7 @@ import type { VariantLookup } from '@/lib/variants'
 
 import type { Receipt } from './api'
 import { useRecordReturn } from './hooks'
+import { quantityOf } from './receiptSchema'
 import { fromReceipt, onReturnRows, returnLineOf, returnSchema, toReturnBody, type ReturnValues } from './returnSchema'
 
 /**
@@ -29,6 +30,8 @@ export function useReturnForm(receipt: Receipt | null) {
   })
   const lines = useFieldArray({ control: form.control, name: 'lines' })
   const saved = useRef(false)
+  // A second press before the first one's request started (validation is async) must not send twice.
+  const inFlight = useRef(false)
   const [scanning, setScanning] = useState(false)
   const record = useRecordReturn()
 
@@ -40,12 +43,13 @@ export function useReturnForm(receipt: Receipt | null) {
       form.clearErrors('lines')
       return
     }
-    const now = Number(form.getValues(`lines.${index}.quantity`)) || 0
+    const now = quantityOf(form.getValues(`lines.${index}.quantity`)) ?? 0
     form.setValue(`lines.${index}.quantity`, String(now + 1), { shouldDirty: true })
   }
 
   const send = (values: ReturnValues) => {
-    if (scanning || record.isPending || branchId === null) return
+    if (scanning || inFlight.current || branchId === null) return
+    inFlight.current = true
     const { body, rows } = toReturnBody(values)
     record.mutate(
       { body, branchId },
@@ -59,6 +63,7 @@ export function useReturnForm(receipt: Receipt | null) {
           const rest = applyServerErrors(form, onReturnRows(error, rows))
           if (rest) toast.error(rest)
         },
+        onSettled: () => void (inFlight.current = false),
       },
     )
   }

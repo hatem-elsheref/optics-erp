@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { ReceiptStateBadge } from '@/components/Money'
+import { ReceiptStateBadge } from '@/components/ReceiptStateBadge'
 import { Badge } from '@/components/ui/badge'
 import type { ReceiptRow } from '@/lib/suppliers'
 

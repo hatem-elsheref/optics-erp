@@ -8,7 +8,7 @@ import { server, url } from './server'
 
 const item = (variant: string, name: string, barcode: string) => ({
   variant: { id: variant, sku: `V-${variant}`, barcode, label: 'Black' },
-  product: { id: `p-${variant}`, code: `P-${variant}`, name, kind: 'frame' as const },
+  product: { id: `p-${variant}`, code: `P-${variant}`, name, kind: 'frame' as const, archived_at: null },
 })
 
 /** Backend `ReceiptResource` as `purchases.manage` sees it: posted, two lines, unpaid. */
@@ -43,6 +43,8 @@ export const receiptOf = (over: Partial<Receipt> = {}): Receipt => ({
       id: 'l1',
       ...item('v1', 'راي بان RB5154', '2000000000015'),
       quantity: 3,
+      returned_quantity: 0,
+      location_here: null,
       unit_cost: '200.0000',
       line_total: '600.00',
     },
@@ -50,6 +52,8 @@ export const receiptOf = (over: Partial<Receipt> = {}): Receipt => ({
       id: 'l2',
       ...item('v2', 'أوكلي OX8046', '2000000000022'),
       quantity: 2,
+      returned_quantity: 0,
+      location_here: null,
       unit_cost: '200.0000',
       line_total: '400.00',
     },
