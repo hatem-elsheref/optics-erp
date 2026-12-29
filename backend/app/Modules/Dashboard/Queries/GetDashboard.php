@@ -27,6 +27,7 @@ final class GetDashboard
         private readonly BranchesTodayBlock $branchesToday,
         private readonly UnassignedUsersBlock $unassigned,
         private readonly LowStockBlock $lowStock,
+        private readonly TransfersIncomingBlock $transfersIncoming,
         private readonly AttentionBlock $attention,
     ) {}
 
@@ -62,8 +63,17 @@ final class GetDashboard
             }
         }
 
-        if ($viewer->can('viewAny', StockLevel::class)) {
-            $dashboard += $this->lowStock->handle($viewer);
+        $lowStock = $viewer->can('viewAny', StockLevel::class);
+        $transfers = $viewer->hasPermission('stock.transfer');
+        // Read once for both stock blocks.
+        $branchIds = $lowStock || $transfers ? $viewer->allowedBranchIds() : [];
+
+        if ($lowStock) {
+            $dashboard += $this->lowStock->handle($branchIds);
+        }
+
+        if ($transfers) {
+            $dashboard += $this->transfersIncoming->handle($branchIds);
         }
 
         $dashboard['attention'] = $this->attention->handle($viewer, $tenant, $now, $dashboard);

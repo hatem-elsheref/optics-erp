@@ -55,6 +55,23 @@ describe('the stock page', () => {
     expect(screen.getByRole('link', { name: ar.stock.adjustments }).getAttribute('href')).toBe('/stock/adjustments')
   })
 
+  it('shows what is on its way here beside the quantity, and nothing when none is', async () => {
+    server.use(
+      http.get(url('/api/stock'), () =>
+        levels([stockRow({ in_transit: 4 }), stockRow({ variant: { ...stockRow().variant, id: 'v2' } })]),
+      ),
+    )
+    open()
+    const rows = within(await table())
+    expect(rows.getByRole('columnheader', { name: ar.stock.inTransit })).toBeTruthy()
+    expect(rows.getByText('+4')).toBeTruthy()
+    expect(rows.queryAllByText(/^\+/)).toHaveLength(1)
+    // The page's own link, beside the menu's.
+    const links = screen.getAllByRole('link', { name: ar.nav.transfers })
+    expect(links.length).toBeGreaterThan(1)
+    expect(links.every((link) => link.getAttribute('href') === '/stock/transfers')).toBe(true)
+  })
+
   it('filters by status, and clears it', async () => {
     const { user } = open()
     await table()

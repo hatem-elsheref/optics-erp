@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRightIcon,
   BoxesIcon,
   BuildingIcon,
   ContactRoundIcon,
@@ -19,6 +20,12 @@ export const screens = {
   customers: { path: '/customers', label: 'nav.customers', icon: ContactRoundIcon, permission: 'customers.view' },
   products: { path: '/products', label: 'nav.products', icon: PackageIcon, permission: 'products.view' },
   stock: { path: '/stock', label: 'nav.stock', icon: BoxesIcon, permission: 'products.view' },
+  transfers: {
+    path: '/stock/transfers',
+    label: 'nav.transfers',
+    icon: ArrowLeftRightIcon,
+    permission: ['products.view', 'stock.transfer'],
+  },
   suppliers: { path: '/suppliers', label: 'nav.suppliers', icon: TruckIcon, permission: 'suppliers.view' },
   purchases: {
     path: '/purchases',

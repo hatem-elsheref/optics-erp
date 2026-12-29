@@ -88,7 +88,10 @@
       "password_reset_requestsAction": "Review requests",
       "low_stock": "Items running low ({{n}})",
       "low_stockHint": "Order them before they run out.",
-      "low_stockAction": "Show the items"
+      "low_stockAction": "Show the items",
+      "transfers_incoming": "Transfers on the way to this branch ({{n}})",
+      "transfers_incomingHint": "Goods another branch sent that have not been received here yet.",
+      "transfers_incomingAction": "Receive transfers"
     },
     "error": "Could not load the home screen",
     "plan": {
@@ -179,7 +182,8 @@
       "last": "The latest was “{{event}}” by <b>{{name}}</b> at {{time}}.",
       "lastAnon": "The latest was “{{event}}” at {{time}}.",
       "readLog": "Read the whole log",
-      "lowStock": "<w>Items running low ({{n}})</w> in this branch."
+      "lowStock": "<w>Items running low ({{n}})</w> in this branch.",
+      "transfersIncoming": "<w>Transfers on the way ({{n}})</w> to this branch, waiting for you to receive them."
     },
     "brief": {
       "kicker": "Today's brief",
@@ -337,7 +341,8 @@
         "afternoon": "Good afternoon, {{name}}",
         "evening": "Good evening, {{name}}"
       },
-      "lowStock": "Check the items running low"
+      "lowStock": "Check the items running low",
+      "transfersIncoming": "Receive incoming transfers"
     },
     "branches": {
       "title": "Your branches",
@@ -459,7 +464,8 @@
     "settings": "Settings",
     "stock": "Stock",
     "suppliers": "Suppliers",
-    "purchases": "Purchases"
+    "purchases": "Purchases",
+    "transfers": "Transfers"
   },
   "shell": {
     "branch": "Branch",
@@ -1280,6 +1286,8 @@
     "bc": "8.60",
     "dia": "14.2",
     "scan": "Scan a barcode or type a product name",
+    "transferTo": "Pick a branch or warehouse",
+    "transferNote": "e.g. swap for the frames in the window",
     "note": "e.g. end-of-month count",
     "unitCost": "e.g. 350.00",
     "shelf": "e.g. drawer 3",
@@ -2015,6 +2023,7 @@
     "empty": "This branch has no stock yet.",
     "emptyHint": "Record opening stock or an adjustment and it shows here.",
     "adjustments": "Adjustments",
+    "inTransit": "On the way",
     "location": "Shelf",
     "editShelf": "Edit shelf and reorder point",
     "reorderHint": "Leave it empty to follow the item’s own.",

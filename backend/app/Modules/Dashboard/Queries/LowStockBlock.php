@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Dashboard\Queries;
 
-use App\Modules\Auth\Models\User;
 use App\Modules\Stock\Queries\BranchStock;
 use App\Shared\Branching\CurrentBranch;
 
@@ -16,10 +15,13 @@ final class LowStockBlock
         private readonly CurrentBranch $currentBranch,
     ) {}
 
-    /** @return array{low_stock_by_branch: object, low_stock?: int} */
-    public function handle(User $viewer): array
+    /**
+     * @param  list<string>  $branchIds  the branches the viewer may work in
+     * @return array{low_stock_by_branch: object, low_stock?: int}
+     */
+    public function handle(array $branchIds): array
     {
-        $byBranch = $this->branchStock->lowCountByBranch($viewer->allowedBranchIds());
+        $byBranch = $this->branchStock->lowCountByBranch($branchIds);
         // An object in JSON even with no branch at all.
         $blocks = ['low_stock_by_branch' => (object) $byBranch];
 

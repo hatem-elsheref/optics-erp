@@ -1,1 +1,61 @@
-{}
+{
+  "description": "What {{branch}} sent to other branches and what was sent to it.",
+  "add": "New transfer",
+  "direction": "Direction",
+  "ways": {
+    "all": "All",
+    "in": "Incoming",
+    "out": "Outgoing"
+  },
+  "statuses": {
+    "sent": "On the way",
+    "received": "Received",
+    "cancelled": "Cancelled"
+  },
+  "columns": {
+    "number": "Number",
+    "with": "Branch",
+    "sentAt": "Sent",
+    "by": "Sent by",
+    "quantity": "Units",
+    "status": "Status"
+  },
+  "from": "From",
+  "to": "To",
+  "empty": "No transfers yet",
+  "emptyHint": "Send goods to another branch or warehouse; they show here until received.",
+  "form": {
+    "title": "Transfer goods",
+    "from": "The goods leave {{branch}} now and join the other branch's stock when received.",
+    "details": "Transfer details",
+    "to": "To branch",
+    "warehouse": "Warehouse",
+    "noDestinations": "No other open branch",
+    "note": "Note",
+    "lines": "Items",
+    "noLines": "Scan at least one item.",
+    "available": "Here:",
+    "quantity": "Quantity",
+    "quantityOf": "Quantity of {{name}}",
+    "remove": "Remove {{name}}",
+    "send": "Send transfer",
+    "sent": "Transfer {{number}} sent"
+  },
+  "view": {
+    "lines": "Transfer items",
+    "total": "Total",
+    "notFound": "We could not find this transfer.",
+    "sentBy": "Sent by {{name}} · {{at}}",
+    "receivedBy": "Received by {{name}} · {{at}}",
+    "cancelledBy": "Cancelled by {{name}} · {{at}}; the goods went back to the sending branch.",
+    "switchToReceive": "To receive it, pick {{branch}} in the branch menu.",
+    "receive": "Receive",
+    "cancel": "Cancel transfer",
+    "receiveTitle": "Receive transfer {{number}}?",
+    "receiveBody": "Everything sent from {{branch}} joins this branch's stock now. If something is missing, record it with an adjustment afterwards.",
+    "cancelTitle": "Cancel transfer {{number}}?",
+    "cancelBody": "{{branch}} will not receive it, and the items go back into this branch's stock.",
+    "receiveDone": "Transfer {{number}} received",
+    "cancelDone": "Transfer {{number}} cancelled"
+  }
+}

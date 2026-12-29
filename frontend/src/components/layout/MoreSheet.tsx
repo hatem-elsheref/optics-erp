@@ -10,7 +10,7 @@ import { useLogout } from '@/lib/useSignOut'
 import { cn } from '@/lib/utils'
 
 import { BranchSwitcher } from './BranchSwitcher'
-import { usePrimaryScreens } from './useScreens'
+import { useNavEnd, usePrimaryScreens } from './useScreens'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
@@ -18,6 +18,7 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 export function MoreSheet({ open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const { rest } = usePrimaryScreens()
+  const navEnd = useNavEnd()
   const light = useTheme() === 'light'
   const language = useLanguageSwitch()
   const logout = useLogout()
@@ -38,6 +39,7 @@ export function MoreSheet({ open, onOpenChange }: Props) {
               <li key={path}>
                 <NavLink
                   to={path}
+                  end={navEnd(path)}
                   onClick={close}
                   className={({ isActive }) =>
                     cn(

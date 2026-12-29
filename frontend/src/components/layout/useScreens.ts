@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router'
+
 import { canAny, useAuth } from '@/lib/session'
 
 import { screens } from './screens'
@@ -15,6 +17,15 @@ export const screenOf = (pathname: string): Screen | undefined =>
   Object.values(screens)
     .filter(({ path }) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)))
     .sort((a, b) => b.path.length - a.path.length)[0]
+
+/**
+ * A menu link's `end` (exact match only): the home, and any screen the current path does not belong to. A screen inside
+ * another (`/stock/transfers` in `/stock`) lights itself, not the outer one too.
+ */
+export function useNavEnd(): (path: string) => boolean {
+  const current = screenOf(useLocation().pathname)?.path
+  return (path) => path === '/' || current !== path
+}
 
 /** What a phone shows in the bar: home, then the busiest screens this person can open. The rest is in "more". */
 const ORDER: string[] = [

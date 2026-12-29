@@ -14,7 +14,7 @@ plans in `docs/superpowers`. Owner standards: `~/.claude/rules/engineering/`.
   with `--manifest`, after removing the old manifest; a failed build is a failed bundle step, never measured): the static import closure of the entry plus, for login, `LoginPage`; for home, `AppShell`,
   `HomePage` and the default layout (`Brief`). Raw kB (1,000 bytes) fail over **login 850**, **home 1,000**; gzip is
   printed beside. Raise a budget only with a written reason. A renamed screen file fails the step with its key: update
-  the script. 2026-12-29: login 828 / 266 kB, home 948 / 320 kB; after suppliers (ar.json +11 kB) 840 / 269, 960 / 323.
+  the script. 2026-12-29: login 828 / 266 kB, home 948 / 320 kB; after suppliers (ar.json +11 kB) 840 / 269, 960 / 323; after transfers (phase 2b task 10) 843 / 270, 965 / 326.
 - Pre-commit hook (`.githooks/pre-commit`), on staged files only (added, copied, modified, renamed): Pint `--test` on
   backend PHP, Prettier `--check` on frontend code, JSON, CSS and Markdown, oxlint (`--deny-warnings`) on frontend
   code. It checks the staged content (copied with `git checkout-index` into a temp tree beside the tools' config),

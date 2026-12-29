@@ -15,6 +15,9 @@ import { EmptySlots, UnassignedStrip } from './Aside'
 import { BranchPanel } from './BranchPanel'
 import { openSlots } from './slots'
 
+/** What the active branch itself should act on, shown above its panels. */
+const BRANCH_CODES: string[] = ['low_stock', 'transfers_incoming']
+
 function Header({ data }: { data?: Dashboard }) {
   const { t } = useTranslation()
   return (
@@ -62,7 +65,7 @@ export function BranchesLayout({ data }: { data: Dashboard }) {
     <div className="flex flex-col gap-6">
       <Header data={data} />
       {/* The count is of the branch in use; the panels below say the rest branch by branch. */}
-      <AttentionChips items={data.attention.filter((item) => item.code === 'low_stock')} />
+      <AttentionChips items={data.attention.filter((item) => BRANCH_CODES.includes(item.code))} />
       {branches.length === 0 ? (
         <EmptyState icon={BuildingIcon} title={t('home.branches.none')} description={t('home.branches.noneHint')} />
       ) : single ? (

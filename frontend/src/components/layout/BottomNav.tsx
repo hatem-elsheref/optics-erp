@@ -4,12 +4,13 @@ import { NavLink } from 'react-router'
 
 import { cn } from '@/lib/utils'
 
-import { usePrimaryScreens } from './useScreens'
+import { useNavEnd, usePrimaryScreens } from './useScreens'
 
 /** The phone's navigation, fixed at the bottom, clear of the iPhone home bar. */
 export function BottomNav({ onMore }: { onMore: () => void }) {
   const { t } = useTranslation()
   const { primary } = usePrimaryScreens()
+  const navEnd = useNavEnd()
   const item =
     'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-medium transition-colors active:scale-95'
 
@@ -23,7 +24,7 @@ export function BottomNav({ onMore }: { onMore: () => void }) {
           <li key={path} className="flex flex-1">
             <NavLink
               to={path}
-              end={path === '/'}
+              end={navEnd(path)}
               className={({ isActive }) =>
                 cn(item, isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground')
               }

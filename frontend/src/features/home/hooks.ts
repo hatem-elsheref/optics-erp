@@ -8,7 +8,7 @@ import { getDashboard } from './api'
 
 /**
  * Fresh enough for half a minute, and read again whenever the person comes back to the tab. What runs low in the
- * active branch joins `attention` as one more item.
+ * active branch, and the transfers on their way to it, join `attention` as items of their own (never a zero).
  */
 export function useDashboard() {
   const query = useQuery({
@@ -19,12 +19,14 @@ export function useDashboard() {
   })
   const branchId = useActiveBranch()
   const low = (branchId && query.data?.low_stock_by_branch?.[branchId]) || 0
-  const data = useMemo(
-    () =>
-      query.data && low > 0
-        ? { ...query.data, attention: [...query.data.attention, { code: 'low_stock', params: { count: low } }] }
-        : query.data,
-    [query.data, low],
-  )
+  const incoming = (branchId && query.data?.transfers_incoming_by_branch?.[branchId]) || 0
+  const data = useMemo(() => {
+    if (!query.data || (low === 0 && incoming === 0)) return query.data
+    const added = [
+      ...(low > 0 ? [{ code: 'low_stock', params: { count: low } }] : []),
+      ...(incoming > 0 ? [{ code: 'transfers_incoming', params: { count: incoming } }] : []),
+    ]
+    return { ...query.data, attention: [...query.data.attention, ...added] }
+  }, [query.data, low, incoming])
   return { ...query, data }
 }

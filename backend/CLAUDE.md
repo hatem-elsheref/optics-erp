@@ -249,6 +249,8 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - Transfers (`stock_transfers` + `stock_transfer_lines`, spec §17.3): no `branch_id` (two branches, no branch scope;
   every read names its side: `from_branch_id`, `to_branch_id`, `StockTransfer::touching`). Status `sent` → `received`
   | `cancelled`; only those steps change the header; lines `Immutable`, `unit_cost` = the source's average when sent.
+  `GET /api/stock/transfer-destinations` (`stock.transfer`, `X-Branch-Id`) → every active branch of the shop but the
+  current one `{id, code, name, kind}` by name (the sender need not work there; `TransferDestinations`, one read).
   `POST /api/stock/transfers` (`stock.transfer`, `X-Branch-Id` = source) `{to_branch_id, note?, lines[{variant_id,
   quantity 1–1,000,000}]}` (≤ 1000 lines, one per variant: `distinct`) → 201 `sent`: `transfer_out` per line at the
   average; `same_branch`, `branch_inactive`, `exists`, `stock_insufficient` on `lines.<i>.quantity`. Number
@@ -463,14 +465,17 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 
 ## Dashboard
 - One Query per block in `Modules/Dashboard/Queries` (`<Block>Block`); `GetDashboard` only decides who gets which and
-  assembles. Keep the order of the reads. `DashboardQueryCountTest` holds a full-permission read to 25 queries.
+  assembles. Keep the order of the reads. `DashboardQueryCountTest` holds a full-permission read to 26 queries.
 - First load of the SPA (frontend `CLAUDE.md`, "Bundle"), raw JS: the entry file went from 1,182 kB to 109 kB, what the
   login page downloads to 819 kB (368 → 263 kB gzip), the home page to 920 kB (310 kB gzip).
 - `GET /api/dashboard` (`staff`, `branch:optional`) → `data`: `tenant {name, status, trial_ends_at}`, `attention[] {code, params}`,
   and only for those allowed: `staff {active, max}` (`users.manage`), `branches {active, max}` (`branches.manage|all`),
   `activity {today, failed_logins_24h, latest[6]}` (`audit.view`), `low_stock` (`products.view` and a current branch:
   how many rows `GET /api/stock?status=low` lists there), `low_stock_by_branch {branch_id: n}` (`products.view`, header
-  or not: that count for every branch the reader may work in, zeros included, one grouped read). Without `branches.all` counts cover the reader's reach.
+  or not: that count for every branch the reader may work in, zeros included, one grouped read),
+  `transfers_incoming_by_branch {branch_id: n}` and, with a current branch, `transfers_incoming` (`stock.transfer`:
+  transfers still `sent` to each branch the reader may work in, zeros included, one grouped read,
+  `TransfersIncomingBlock`; the allowed branches are read once for both stock blocks). Without `branches.all` counts cover the reader's reach.
   `X-Branch-Id` narrows `activity`, `today` and `failed_logins` only; limits are the tenant's. "Today" and hours are
   Cairo; 24h is rolling. Home-page blocks (contract `../.superpowers/home-layouts-contract.md`):
   - `today {first_event_at, events[≤300] {id, event, occurred_at, actor {id, name}|null, subject_label, subject_type,

@@ -153,7 +153,8 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   (`facts.ts` gathers the dashboard, `sentences.ts` builds lines from i18n templates rendered by `<Say>`, `lanes.ts`
   is the timeline's pure lanes/clusters, `LayoutSwitch`, `PlanMeters`, `AttentionChips`). Never word a block the server
   left out. The summary is shop-wide and carries `low_stock_by_branch`: `useDashboard` adds the active branch's
-  to `attention` as `low_stock` (one request; a new layout gets it from there). Stock and product writes invalidate
+  to `attention` as `low_stock`, and with `stock.transfer` the active branch's `transfers_incoming_by_branch` as
+  `transfers_incoming` (only when above zero; one request; a new layout gets them from there). Stock and product writes invalidate
   `queryKeys.dashboard()`. Tests: fixtures in `@/test/dashboard`.
 - PWA: `src/pwa.config.ts` (manifest, icons in `public/icons`, app-shell precache only: never `/api`, `/sanctum`,
   `/storage`, no runtime caches). `registerServiceWorker()` in `main.tsx` toasts "new version — reload".
@@ -241,6 +242,18 @@ reducedMotion="user"` in Providers. Screens fade in from the reading side; tab/s
   (`@/lib/suppliers`) link numbers from the supplier screens. Unit costs show with `costText` (4 places only when
   used). A linked return's form is seeded from a read made on opening (`useReceipt(id, { fresh: true })`), never a
   cached copy whose `returned_quantity` may be stale.
+- Transfers (`src/features/stock`, `transfer*` files; read with `products.view` or `stock.transfer`, send with
+  `stock.transfer`): `/stock/transfers` (the active branch's, `?direction=in|out` a `Segmented` view, `?status=` the one
+  filter), `/stock/transfers/new` and `/stock/transfers/:id`. Routes in `src/transferRoutes.tsx` / `transferScreens.tsx`
+  (`withWords(…, 'transfers')`). Keyed `branchDomain('transfers')`; a write invalidates every branch's transfers, the
+  stock of both sides and the dashboard. The form follows the live branch (header, destinations, the same-branch check):
+  destinations come from `GET /api/stock/transfer-destinations` (every other active branch of the shop, warehouses marked
+  with `BranchIcon`, whether or not the sender works there); lines come from `ScanLineEntry` (a repeat scan adds one)
+  with what the branch held (`quantity_here`, a cap checked before sending; the server's `stock_insufficient` lands on
+  `lines.<i>`), in-flight ref, `LeaveGuard`. The page offers Receive at the destination and Cancel at the source (each
+  confirmed, one request per press); a refusal (`not_in_transit`) toasts and the transfer is read again; at another of
+  the person's branches it says which branch to switch to. `/stock` has an "on the way" column (`in_transit`). Menus
+  light only the innermost screen (`useNavEnd`), so `/stock/transfers` lights Transfers, not Stock.
 - Labels (`/labels`, the kept selection; `?variants=a,b&qty=1,2` wins when present; `products.view`): outside the shell and printed like the exam card
   (`LabelsPage` + `LabelSheet`; `@page` while mounted). `useLabelVariants` asks `GET /api/variants?ids=` (blocks of
   200). Two layouts, remembered per browser (`useStoredFlag('optics.labels.a4')`): thermal 38×25 mm, a page per label,

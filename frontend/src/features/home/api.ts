@@ -13,6 +13,8 @@ export type AttentionCode =
   | 'password_reset_requests'
   /** Not the server's: made here from `low_stock`, so every layout says it as it says the rest. */
   | 'low_stock'
+  /** Not the server's either: the active branch's count from `transfers_incoming_by_branch`. */
+  | 'transfers_incoming'
 
 /** Something the shop should look at. A code added to the backend later still arrives; the screen skips it. */
 export type Attention = { code: AttentionCode | (string & {}); params: Record<string, number> }
@@ -68,6 +70,8 @@ export type Dashboard = {
   attention: Attention[]
   /** How many variants run low in each branch the viewer may work in; only with `products.view`. */
   low_stock_by_branch?: Record<string, number>
+  /** How many transfers are on their way to each branch the viewer may work in; only with `stock.transfer`. */
+  transfers_incoming_by_branch?: Record<string, number>
   today?: Today
   branches_today?: BranchToday[]
   unassigned_users?: (PersonRef & { created_at: string | null })[]

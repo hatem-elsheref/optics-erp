@@ -1,4 +1,4 @@
-import { BoxesIcon, HistoryIcon, PlusIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, BoxesIcon, HistoryIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -55,6 +55,12 @@ export function StockPage() {
         description={t('stock.description', { branch: activeBranch?.name ?? '' })}
         actions={
           <>
+            <Button asChild variant="outline">
+              <Link to="/stock/transfers">
+                <ArrowLeftRightIcon aria-hidden />
+                {t('nav.transfers')}
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link to="/stock/adjustments">
                 <HistoryIcon aria-hidden />

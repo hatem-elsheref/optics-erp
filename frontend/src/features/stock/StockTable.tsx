@@ -13,7 +13,7 @@ import { productPath } from '@/lib/variants'
 
 import type { StockRow } from './api'
 
-/** A variant in the branch: product (opens it), variant, quantity with its status, reorder point, value. */
+/** A variant in the branch: product (opens it), variant, quantity with its status, on its way here, reorder point, value. */
 export function useStockColumns(onShelf: (row: StockRow, opener: HTMLElement) => void): Column<StockRow>[] {
   const { t, i18n } = useTranslation()
   const { can } = useAuth()
@@ -97,6 +97,21 @@ export function useStockColumns(onShelf: (row: StockRow, opener: HTMLElement) =>
       header: t('catalog.quantity'),
       sort: 'quantity',
       cell: (row) => <StockDot status={row.status} quantity={row.quantity} words={row.status === 'low'} />,
+    },
+    {
+      id: 'inTransit',
+      header: t('stock.inTransit'),
+      numeric: true,
+      hideable: true,
+      // Sent here and not yet received: not part of the quantity.
+      cell: (row) =>
+        row.in_transit > 0 ? (
+          <span dir="ltr" className="font-medium text-primary">
+            +{row.in_transit}
+          </span>
+        ) : (
+          <EmptyValue />
+        ),
     },
     {
       id: 'reorder',

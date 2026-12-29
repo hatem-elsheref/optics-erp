@@ -11,6 +11,7 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { withWords } from '@/i18n/features'
 
 import { purchaseRoutes } from './purchaseRoutes'
+import { transferRoutes } from './transferRoutes'
 
 // No screen is in the first file: each loads on first visit. Arriving at the sign-in page, its file is asked for at
 // once, beside the first one's, so that it does not wait for the app to start.
@@ -150,6 +151,7 @@ export function AppRoutes() {
             <Route path={screens.suppliers.path} element={<SuppliersPage />} />
             <Route path={`${screens.suppliers.path}/:id`} element={<SupplierPage />} />
           </Route>
+          {transferRoutes}
           {purchaseRoutes}
           <Route element={<RequirePermission permission="customers.view" />}>
             <Route element={<RequirePermission permission="prescriptions.create" />}>

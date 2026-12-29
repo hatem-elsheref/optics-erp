@@ -70,12 +70,15 @@ Route::middleware('staff')->group(function (): void {
     /*
     |----- Transfers — START (stock.transfer) --------------------------------
     |
+    | GET  /stock/transfer-destinations           Active branches but X-Branch-Id {id, code, name, kind}
     | POST /stock/transfers                       Send from X-Branch-Id {to_branch_id, note?, lines[{variant_id, quantity}]}
     | POST /stock/transfers/{transfer}/receive    At the destination (X-Branch-Id), else 404
     | POST /stock/transfers/{transfer}/cancel     At the source, while still sent, else 404
     |
     */
     Route::middleware('branch')->group(function (): void {
+        Route::get('stock/transfer-destinations', [TransferController::class, 'destinations'])
+            ->name('stock.transfers.destinations');
         Route::post('stock/transfers', [TransferController::class, 'store'])->name('stock.transfers.store');
         Route::post('stock/transfers/{transfer}/receive', [TransferController::class, 'receive'])->name('stock.transfers.receive');
         Route::post('stock/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('stock.transfers.cancel');

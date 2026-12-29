@@ -2,6 +2,7 @@ import {
   BuildingIcon,
   HistoryIcon,
   KeyRoundIcon,
+  PackageCheckIcon,
   PackageMinusIcon,
   ShieldAlertIcon,
   ShieldIcon,
@@ -75,6 +76,15 @@ export function useLauncherItems(data: Dashboard): { needs: LauncherItem[]; acti
     })
   }
 
+  if (facts.transfersIn && can('stock.transfer')) {
+    needs.push({
+      id: 'transfersIn',
+      label: t('home.launcher.transfersIncoming'),
+      icon: PackageCheckIcon,
+      badge: facts.transfersIn,
+      run: go('/stock/transfers?direction=in&status=sent'),
+    })
+  }
   if (facts.lowStock && can('products.view')) {
     needs.push({
       id: 'lowStock',

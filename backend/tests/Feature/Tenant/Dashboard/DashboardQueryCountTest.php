@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 it('reads the whole dashboard of a full-permission reader in no more queries than this', function () {
     $branches = Branch::factory()->count(3)->create();
     $owner = User::factory()->create(['role_id' => Role::factory()->create([
-        'permissions' => ['users.manage', 'branches.manage', 'branches.all', 'audit.view', 'products.view'],
+        'permissions' => ['users.manage', 'branches.manage', 'branches.all', 'audit.view', 'products.view', 'stock.transfer'],
     ])->id]);
     $staff = User::factory()->count(3)->create();
     $staff->each(fn (User $user) => $user->branches()->attach($branches->modelKeys()));
@@ -41,6 +41,6 @@ it('reads the whole dashboard of a full-permission reader in no more queries tha
 
     expect(array_keys($data))->toBe([
         'tenant', 'staff', 'branches', 'activity', 'today', 'password_requests', 'branches_today', 'unassigned_users',
-        'low_stock_by_branch', 'low_stock', 'attention',
-    ])->and(count($queries))->toBeLessThanOrEqual(25);
+        'low_stock_by_branch', 'low_stock', 'transfers_incoming_by_branch', 'transfers_incoming', 'attention',
+    ])->and(count($queries))->toBeLessThanOrEqual(26);
 });

@@ -89,6 +89,16 @@ export function needLines(facts: Facts, context: Context): Line[] {
       tone: 'neutral',
     })
   }
+  if (facts.transfersIn !== null) {
+    lines.push({
+      id: 'transfersIn',
+      phrases: [{ key: 'home.say.transfersIncoming', values: { n: facts.transfersIn } }],
+      link: can('stock.transfer')
+        ? { to: '/stock/transfers?direction=in&status=sent', label: 'home.attention.transfers_incomingAction' }
+        : undefined,
+      tone: 'neutral',
+    })
+  }
   if (facts.lowStock !== null) {
     lines.push({
       id: 'lowStock',

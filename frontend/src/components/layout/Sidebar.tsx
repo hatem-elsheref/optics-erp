@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 import { BranchSwitcher } from './BranchSwitcher'
 import { BrandMark } from './BrandMark'
-import { useScreens } from './useScreens'
+import { useNavEnd, useScreens } from './useScreens'
 
 type SidebarProps = {
   /** The icon rail (desktop, folded). */
@@ -28,6 +28,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collap
   const { t, i18n } = useTranslation()
   const { me } = useAuth()
   const screens = useScreens()
+  const navEnd = useNavEnd()
   const { sideLook } = useAppearance()
   const rtl = i18n.dir() === 'rtl'
   const tipSide = rtl ? 'left' : 'right'
@@ -56,7 +57,7 @@ export function Sidebar({ collapsed = false, onToggleCollapsed, pinned = !collap
               <Hint label={t(label)} side={tipSide} disabled={!collapsed}>
                 <NavLink
                   to={path}
-                  end={path === '/'}
+                  end={navEnd(path)}
                   className={cn(
                     'group relative flex h-(--nav-h) items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150',
                     'text-(--side-muted) hover:bg-(--side-hover) hover:text-(--side-ink)',

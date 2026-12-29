@@ -34,6 +34,18 @@ describe('sidebar', () => {
     expect((await menu()).getByRole('link', { name: ar.nav.users }).getAttribute('aria-current')).toBe('page')
   })
 
+  it('lights a screen inside another (transfers in stock) and not the outer one too', async () => {
+    signedIn(makeMe({ permissions: ['products.view', 'stock.transfer'] }))
+    server.use(http.get(url('/api/stock/transfers'), () => paged([], { total: 0 })))
+    app('/stock/transfers')
+
+    const links = await menu()
+    await waitFor(() =>
+      expect(links.getByRole('link', { name: ar.nav.transfers }).getAttribute('aria-current')).toBe('page'),
+    )
+    expect(links.getByRole('link', { name: ar.nav.stock }).getAttribute('aria-current')).toBeNull()
+  })
+
   it('shows every screen to an owner', async () => {
     signedIn()
     app()

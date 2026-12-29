@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Stock\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Branches\Models\Branch;
 use App\Modules\Stock\Actions\CancelTransfer;
 use App\Modules\Stock\Actions\ReceiveTransfer;
 use App\Modules\Stock\Actions\SendTransfer;
 use App\Modules\Stock\Queries\ListTransfers;
 use App\Modules\Stock\Queries\ShowTransfer;
+use App\Modules\Stock\Queries\TransferDestinations;
 use App\Modules\Stock\Requests\ListTransfersRequest;
 use App\Modules\Stock\Requests\StoreTransferRequest;
+use App\Modules\Stock\Requests\TransferDestinationsRequest;
 use App\Modules\Stock\Requests\TransferStepRequest;
 use App\Modules\Stock\Requests\ViewTransferRequest;
 use App\Modules\Stock\Resources\TransferListResource;
@@ -32,6 +35,17 @@ final class TransferController extends Controller
     public function show(ViewTransferRequest $request, string $transfer, ShowTransfer $showTransfer): JsonResponse
     {
         return response()->json(['data' => new TransferResource($showTransfer->handle($transfer, $request->user()))]);
+    }
+
+    /** Active branches of the shop but the current one: `{id, code, name, kind}`. */
+    public function destinations(TransferDestinationsRequest $request, TransferDestinations $destinations): JsonResponse
+    {
+        return response()->json(['data' => $destinations->handle()->map(fn (Branch $branch): array => [
+            'id' => $branch->id,
+            'code' => $branch->code,
+            'name' => $branch->name,
+            'kind' => $branch->kind->value,
+        ])->values()->all()]);
     }
 
     public function store(StoreTransferRequest $request, SendTransfer $send, ShowTransfer $showTransfer): JsonResponse
