@@ -86,7 +86,10 @@ describe('customers list', () => {
     await pick(user, ar.customers.status, ar.customers.archivedOnly)
     // The family filter is used less: behind "Filters".
     await pick(user, ar.customers.family, ar.customers.withFamily, await moreFilters(user))
+    // The picker's list closes on its pick; then Escape closes the "Filters" panel, which has its own Clear.
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
     await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: ar.list.moreFilters })).toBeNull())
     await waitFor(() => expect(asked.at(-1)).toEqual({ due: 'overdue', has_family: '1', archived: '1' }))
     expect(clearButton()).toHaveProperty('disabled', false)
 
