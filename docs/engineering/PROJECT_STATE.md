@@ -3,10 +3,24 @@
 _Kept by the project-quality skill. Update at the end of every working session._
 
 ## Stage
-**B — Building**, MVP phase 2b (suppliers, purchases, transfers). Confirmed by the owner's plan (MVP phases 0–6,
-hardening before the first real customer).
-Evidence: phases 0, 1, 2a merged into local `main`; phase 2b complete on `phase-2b-suppliers` (10 tasks, final review + fix wave done), waiting for the
-owner's merge decision; no production deploy; `origin` holds only an old branch.
+**B — Building**, MVP phase 3 part A (cash drawer, sales invoice, payments, returns) on branch `phase-3a-cash-sales`.
+Phases 0, 1, 2a, 2b, the breadcrumb/brands/sidebar work are merged into `main`. Pushed to `origin` on 2026-12-30
+(owner moved to a cloud session).
+
+## Resume here (cloud session)
+- Plan: `docs/superpowers/plans/2026-12-29-phase-3a-cash-sales.md` (10 tasks). Spec:
+  `docs/superpowers/specs/2026-12-29-phase-3-sales-jobs-design.md` (owner-approved).
+- Work log (ledger, rulings, briefs, reports): `docs/superpowers/notes/phase-3a-sdd/progress.md` — the local
+  `.superpowers/` folder is git-ignored and did not travel.
+- Done and reviewed: Task 1 (shifts, dbd8af7), Task 2 (customer ledger, a02b633), Task 3 (invoice pricing, 4c077da).
+  Also on the branch: toolbar alignment (f436787) and the UI polish round (846f099..13004b8).
+- Stopped mid-way: making Pest run in parallel. Its unfinished, unreviewed work is on branch `wip/parallel-tests`
+  (not merged into `phase-3a-cash-sales`). Finish it (3 green parallel runs, same test count as serial) or drop it.
+- Next: Task 4 (post invoice, payments, allocation, void, refund) with the Task 3 carry-overs listed in the ledger.
+- Owner's speed-up rulings: full review only for Tasks 4–6; Tasks 7+8 and 9+10 dispatched together, reviewed in the
+  final whole-branch review; implementers run area tests while working, the full gate once before committing.
+- Local-only: MySQL credentials and the demo password are in git-ignored files on the owner's machine; a cloud
+  session needs its own MySQL/Redis to run the backend gate.
 
 ## Stack
 Backend: Laravel 13, PHP (Herd), MySQL, stancl/tenancy (database per tenant, prefix `ahmed_tenant_` in dev), Sanctum
