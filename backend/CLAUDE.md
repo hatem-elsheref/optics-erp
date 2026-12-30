@@ -619,8 +619,25 @@ Spec: `../docs/superpowers/specs/2026-12-27-phase-0-foundation-design.md`.
 - `.env.example` ships the dev prefix `TENANCY_DB_PREFIX=ahmed_tenant_`; production must set its own.
 
 ## Checks
-- `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest. Must pass before commit.
+- `composer check` = Pint + PHPCS (line length 140) + PHPStan level 6 (no baseline) + Pest in parallel
+  (`scripts/pest-parallel`, also `composer test:parallel`). Must pass before commit.
   The whole repo's gate (backend, frontend, bundle budget) is `../scripts/gate`: see `../CLAUDE.md`, "Quality gate".
+- Parallel tests: `scripts/pest-parallel [pest args]` runs `pest --parallel --exclude-group=perf` with one worker per CPU
+  core, at most `PEST_MAX_PROCESSES` (default 8: more was no faster on a 12-core machine, MySQL is the limit), or exactly
+  `PEST_PROCESSES`. Paratest gives each worker a token (`TEST_TOKEN`); `tests/Support/ParallelWorker`, through Laravel's
+  `ParallelTesting::setUpTestCase` hook (registered in `Tests\TestCase::createApplication`), points the worker at its
+  own central database `optics_central_test_test_<token>` (created if missing, migrated fresh once per process), its own
+  tenant databases (`blueprint_test_<id>_<token>`, `TestTenants::database`), `tenancy.database.prefix` + `w<token>_` for
+  shops onboarded by tests, and tenant storage `storage/tenant_w<token>_<id>`; Laravel itself splits the cache prefix,
+  compiled views and `Storage::fake` roots. Copies of the `tenant` or central connection (two-connection race tests)
+  inherit the worker's database. A serial run (`php artisan test`, `vendor/bin/pest`) is untouched: no token, the
+  names stay `optics_central_test` / `blueprint_test_<id>`. Never hard-code a database name, storage path or any other
+  global name in a test: derive it from config, `TestTenants::database()` or `ParallelWorker::suffix()`. MySQL
+  `GET_LOCK` names are server-wide: a test using one must stay in one file.
+  Leftovers: tenant databases are dropped when each worker exits; the central `optics_central_test_test_<n>` stay (one
+  per worker, reused next run). Drop them with `scripts/pest-parallel --drop-databases` (after the run) or
+  `--recreate-databases` (before), or by hand: `drop database optics_central_test_test_<n>`. A crashed worker can leave
+  `blueprint_test_*_<n>`: the next run on that token replaces it.
 - Timings on a large shop (50,000 variants): `vendor/bin/pest tests/Perf --group=perf` (not part of `composer check`).
 - Mixed-sequence integrity (`tests/Feature/Tenant/Suppliers/MixedSequenceTest.php`, group `integrity`, part of
   `composer check`, ~3 s): 200 seeded random steps (receipts posted and voided, linked and unlinked returns, payments

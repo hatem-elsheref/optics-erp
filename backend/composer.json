@@ -84,8 +84,9 @@
         "check": [
             "@lint",
             "@analyse",
-            "pest --exclude-group=perf"
-        ]
+            "scripts/pest-parallel"
+        ],
+        "test:parallel": "scripts/pest-parallel"
     },
     "extra": {
         "laravel": {

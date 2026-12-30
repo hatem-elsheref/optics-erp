@@ -5,7 +5,8 @@ plans in `docs/superpowers`. Owner standards: `~/.claude/rules/engineering/`.
 
 ## Quality gate
 - `scripts/gate` runs level 1 of the owner's quality gate and must be green before every commit: backend `composer
-  check` (Pint, PHPCS, PHPStan, Pest on MySQL), then the frontend's typecheck, lint (zero warnings), tests, build and
+  check` (Pint, PHPCS, PHPStan, Pest on MySQL in parallel: one worker per core up to 8, `PEST_PROCESSES` to override,
+  each on its own databases; see `backend/CLAUDE.md`, "Checks"), then the frontend's typecheck, lint (zero warnings), tests, build and
   format check, then the first-load budget. Every step runs even after a failure; each prints one line (`ok` / `FAIL`
   with its log, the last 25 lines shown); the exit code is non-zero if any failed. `scripts/gate backend` or
   `scripts/gate frontend` runs one side. Logs go to `$GATE_LOGS` if set, else a temp dir. Git, MySQL and Redis need
