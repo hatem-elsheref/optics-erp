@@ -23,7 +23,7 @@ trait UsesTenant
 
     protected function setUpUsesTenant(): void
     {
-        $this->addTestTenantMigrations();
+        TestTenants::addTestMigrations();
         Relation::morphMap(['branch_owned_thing' => BranchOwnedThing::class]);
 
         tenancy()->initialize(TestTenants::shared());
@@ -90,14 +90,5 @@ trait UsesTenant
     private function wrapsTenantInTransaction(): bool
     {
         return ! in_array(WithoutTenantTransaction::class, class_uses_recursive($this), true);
-    }
-
-    private function addTestTenantMigrations(): void
-    {
-        $path = __DIR__.'/migrations/tenant';
-
-        if (is_dir($path)) {
-            config()->push('tenancy.migration_parameters.--path', $path);
-        }
     }
 }

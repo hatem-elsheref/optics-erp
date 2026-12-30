@@ -3,15 +3,32 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Tests\Support\ParallelWorker;
 
 it('runs inside the reused test tenant', function () {
     expect(tenancy()->initialized)->toBeTrue()
         ->and(tenant('id'))->toBe('test')
         ->and($this->tenant()->id)->toBe('test')
-        ->and(DB::connection()->getDatabaseName())->toBe('blueprint_test_test')
+        ->and(DB::connection()->getDatabaseName())->toBe('blueprint_test_test'.ParallelWorker::suffix())
         ->and($this->tenantUrl('/api/me'))->toBe('http://test.optics.test:8000/api/me');
 
     DB::table('settings')->insert(['key' => 'harness.probe', 'value' => '1']);
+});
+
+it('keeps a parallel worker to its own databases and storage', function () {
+    $token = ParallelWorker::token();
+    $central = DB::connection(config('tenancy.database.central_connection'))->getDatabaseName();
+
+    if ($token === null) {
+        expect($central)->not->toContain('_test_')->and(config('tenancy.filesystem.suffix_base'))->toBe('tenant');
+
+        return;
+    }
+
+    expect($central)->toEndWith("_test_{$token}")
+        ->and(DB::connection()->getDatabaseName())->toBe("blueprint_test_test_{$token}")
+        ->and((string) config('tenancy.database.prefix'))->toEndWith("w{$token}_")
+        ->and(storage_path())->toEndWith("tenant_w{$token}_test");
 });
 
 it('keeps the tenant and rolls back the previous test writes', function () {

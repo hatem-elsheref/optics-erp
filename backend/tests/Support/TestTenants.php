@@ -40,10 +40,25 @@ final class TestTenants
     public static function create(string $id): Tenant
     {
         self::drop($id);
+        self::addTestMigrations();
 
         app(TenantSetup::class)->run($id, app(TenantDomains::class)->forTenant($id), self::database($id));
 
         return Tenant::findOrFail($id);
+    }
+
+    /**
+     * Tables only tests need (tests/Support/migrations/tenant), for every tenant made from here on in this application.
+     * Also done here, not only by UsesTenant: the first test of a process to create the tenant may be a central one.
+     */
+    public static function addTestMigrations(): void
+    {
+        $path = __DIR__.'/migrations/tenant';
+        $paths = (array) config('tenancy.migration_parameters.--path');
+
+        if (is_dir($path) && ! in_array($path, $paths, true)) {
+            config()->push('tenancy.migration_parameters.--path', $path);
+        }
     }
 
     public static function drop(string $id): void
@@ -63,10 +78,10 @@ final class TestTenants
         }
     }
 
-    /** "blueprint_test_" so it can never collide with a real tenant's database. */
-    private static function database(string $id): string
+    /** "blueprint_test_" so it can never collide with a real tenant's database; a parallel worker's token after. */
+    public static function database(string $id): string
     {
-        return "blueprint_test_{$id}";
+        return "blueprint_test_{$id}".ParallelWorker::suffix();
     }
 
     private static function prepare(): void
@@ -90,6 +105,12 @@ final class TestTenants
         // The test's application is gone by now, so boot one to clean up.
         register_shutdown_function(static function () use ($bootstrap): void {
             (require $bootstrap)->make(Kernel::class)->bootstrap();
+
+            // A parallel worker cleans up in its own central database.
+            if (($token = ParallelWorker::token()) !== null) {
+                ParallelWorker::isolate($token);
+            }
+
             self::drop(self::OTHER);
             self::drop(self::SHARED);
         });

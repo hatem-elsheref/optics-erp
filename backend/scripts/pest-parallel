@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The backend suite in parallel (paratest through Pest): one worker per CPU core, at most PEST_MAX_PROCESSES (8),
+# or exactly PEST_PROCESSES when set. Each worker has its own central and tenant databases (tests/Support/ParallelWorker).
+# Extra arguments go to Pest, e.g. scripts/pest-parallel --filter=Supplier.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+cores="$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+max="${PEST_MAX_PROCESSES:-8}"
+processes="${PEST_PROCESSES:-$((cores < max ? cores : max))}"
+
+exec vendor/bin/pest --parallel --processes="$processes" --exclude-group=perf "$@"
