@@ -7,7 +7,7 @@ _Kept by the project-quality skill. Update at the end of every working session._
 Phases 0, 1, 2a, 2b, the breadcrumb/brands/sidebar work are merged into `main`. Pushed to `origin` on 2026-12-30
 (owner moved to a cloud session).
 
-## Resume here (cloud session)
+## Resume here (cloud session) — handbook: `docs/engineering/HANDBOOK_REMOTE_SESSION.md`
 - Plan: `docs/superpowers/plans/2026-12-29-phase-3a-cash-sales.md` (10 tasks). Spec:
   `docs/superpowers/specs/2026-12-29-phase-3-sales-jobs-design.md` (owner-approved).
 - Work log (ledger, rulings, briefs, reports): `docs/superpowers/notes/phase-3a-sdd/progress.md` — the local
