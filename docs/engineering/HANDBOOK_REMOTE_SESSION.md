@@ -15,12 +15,11 @@ machine to the cloud.
   - Every string in ar + en; numbers in `dir="ltr"`; no underlines; skeletons; no raw colours (tokens).
   - Never push/merge/deploy without the owner's yes. Never commit secrets or `.env`.
 
-## 2. Branches on origin
-| Branch | What |
-|---|---|
-| `main` | phases 0, 1, 2a, 2b + breadcrumb, brands by kind, sidebar groups |
-| `phase-3a-cash-sales` | **work here.** Part A Tasks 1–3 done and reviewed, UI polish round, notes |
-| `wip/parallel-tests` | unfinished parallel Pest (stopped mid-way, unreviewed). Not merged |
+## 2. Branches
+Everything is merged into `main` (2026-12-30, owner's request): phases 0–2b, breadcrumb, brands by kind, sidebar
+groups, part A Tasks 1–3, the UI polish round, and the parallel-tests work. Start the next work on a new branch from
+`main` (e.g. `phase-3a-cont`); the old branches are kept but add nothing. Gate on `main` after the merge: backend all
+green (Pest 1469 in 85 s, now parallel), frontend all green (Vitest 873, login 848 / home 979 kB).
 
 ## 3. Environment you need
 - PHP 8.4+ with the Laravel extensions, Composer, Node 20 + npm, **MySQL 8** and **Redis** (tests need both).
@@ -46,8 +45,8 @@ machine to the cloud.
   route, never in `ar.json`.
 
 ## 5. What to do next, in order
-1. **Parallel tests:** check `wip/parallel-tests`. Finish it (three green parallel runs with the same test count as
-   serial, workers never share DBs, race tests still work) and merge it into `phase-3a-cash-sales`, or drop it.
+1. **Parallel tests:** merged into `main` unreviewed (it ran green once, 1469 tests in 85 s). Give it a review and two
+   more full parallel runs with the same count as serial; check race tests still use the worker's own DB.
 2. **Task 4** — post invoice, payments, allocation, void, refund credit. Carry the Task 3 review items listed in the
    ledger: random-cart test checks the spread rule and per-line gross/net; `Move` refuses a cost on `Sale`; the
    request bounds prices/qty/subtotal to `DECIMAL(14,2)`; `VariantMovements` + the SPA `SourceType` know
